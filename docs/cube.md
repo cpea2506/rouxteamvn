@@ -21,7 +21,7 @@ flowchart LR
 | [`notation.ts`](../src/lib/cube/notation.ts) | Reading and inverting algorithms                 |
 | [`player.ts`](../src/lib/cube/player.ts)     | The timeline of one algorithm                    |
 | [`renderer.ts`](../src/lib/cube/renderer.ts) | Camera and 3D drawing                            |
-| [`arrows.ts`](../src/lib/cube/arrows.ts)     | Arrows between two stickers                      |
+| [`arrows.ts`](../src/lib/cube/arrows.ts)     | Drawing arrows, straight or bent                 |
 | [`hit.ts`](../src/lib/cube/hit.ts)           | Which sticker is under the pointer               |
 | [`grab.ts`](../src/lib/cube/grab.ts)         | Whether a press is a click or turns the cube     |
 | [`spin.ts`](../src/lib/cube/spin.ts)         | The turn that goes on after a flick              |
@@ -57,8 +57,9 @@ A small letter means something else on each cube, as cubers write it in the less
 | `Rr`          | not a move   | both layers        |
 | `M`, `E`, `S` | middle layer | both middle layers |
 
-A case is stored as the algorithm that solves it. Its start is the solved cube with the inverted algorithm
-applied, so the picture and the moves cannot disagree.
+A case is stored as moves, never as a drawn position. Without a scramble, its start is the solved cube with the
+inverted algorithm applied, so the picture and the moves cannot disagree. With a scramble, the start is what the
+scramble gives, and Studio warns when the algorithm does not solve it.
 
 ## Drawing
 
@@ -97,8 +98,13 @@ cube shows the state after two moves, with the third 40% on its way. Stepping, s
 backwards only change that number.
 
 `tick` moves it on by the time that passed, 520 ms for a quarter turn and 760 ms for a half turn. The
-turn is eased only when it is drawn. A pause settles on the nearest whole move, so a cube never rests half
-turned. The player does not touch the page, so tests can run it without a browser.
+turn is eased only when it is drawn. A reader can choose half or double the speed for every cube at once. A pause
+settles on the nearest whole move, so a cube never rests half turned. The player does not touch the page, so tests can
+run it without a browser.
+
+[`playback.ts`](../src/lib/cube/playback.ts) decides when a cube plays by itself, repeats and stops because somebody
+took over. It gets its clock from outside for the same reason. [`canvas.ts`](../src/lib/cube/canvas.ts) puts a frame on
+the page, and [`CubeView.svelte`](../src/lib/CubeView.svelte) joins them with the pointer and the keys.
 
 ## Touching
 
@@ -124,9 +130,14 @@ People who ask their device for less motion get no autoplay, no flick, and steps
 
 ## Arrows
 
-An arrow goes from one sticker to another and is stored by their names, such as `UFL>UFR`. It belongs to the
-start of a case, so it fades during the first move and comes back with it. An arrow is drawn after the
-cube, and only when both of its stickers face the camera.
+An arrow is stored as text, such as `UFL>UFR:red:bend=45:heads=both`. Each end is a sticker, by its name, or a place
+beside the cube, such as `@80,-50`. Such a place counts in hundredths of half the picture from its middle, so it holds
+at every size. After the colour come only the parts that differ from a plain arrow. They are the bend, the width, whether
+both ends have a head, and whether the head is filled. A plain arrow is thin, with one filled head.
+
+An arrow belongs to the start of a case, so it fades during the first move and comes back with it. It is drawn after the
+cube, with a light rim that keeps it apart from a sticker of its own colour, and only when every sticker it ends on faces
+the camera.
 
 ## Many cubes on one page
 
@@ -136,10 +147,10 @@ as soon as nothing moves.
 
 ## Checking it
 
-- `bun run verify` looks for impossible pieces in the lessons. It also solves the example on the home page
-  with [cubing.js](https://github.com/cubing/cubing.js), since a mistake of this engine would agree with
-  itself.
-- `bun run test` covers the moves of both sizes, the player, dragging and how the editor stores a cube.
+- `bun run verify` looks for impossible pieces in the lessons.
+- `bun run test` covers the moves of both sizes, the player, dragging and how the editor stores a cube. It also
+  compares the turns with [cubing.js](https://github.com/cubing/cubing.js), since a mistake of this engine
+  would agree with itself.
 
 ## Limits
 

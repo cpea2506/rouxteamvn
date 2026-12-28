@@ -13,53 +13,90 @@ flowchart LR
     db -->|every week| backup[(Private R2 bucket)]
 ```
 
-No secret and no id is in this repository. `.env` holds the ids on your computer, and Cloudflare holds the
-secrets. The `cf` tool needs Node.js, and `bunx cf auth login` once.
+No secret, id or address is in this repository. `.env` holds the ids and addresses on your computer, and Cloudflare
+holds the secrets. The `cf` tool needs Node.js, and `bunx cf auth login` once.
 
 ## The site
 
 The site is a Worker that only serves the files in `dist/`, set up in `cloudflare.config.ts`. Import the
 repository under Workers & Pages and set:
 
-| Setting         | Value                                     |
-| --------------- | ----------------------------------------- |
-| Build command   | `bun run pull && bun run ci`              |
-| Build variable  | `STUDIO_DATABASE`, the id of the database |
-| Deploy command  | `bun run deploy`                          |
-| Preview command | `bunx cf previews deploy ./dist`          |
+| Setting         | Value                                                              |
+| --------------- | ------------------------------------------------------------------ |
+| Build command   | `bun run pull && bun run ci`                                       |
+| Build variables | `SITE_URL`, `STUDIO_URL` and `STUDIO_DATABASE`, as in `.env` below |
+| Deploy command  | `bun run deploy`                                                   |
+| Preview command | `bunx cf previews deploy ./dist`                                   |
 
 The build token has to be allowed to read D1. A build that fails a check leaves the site as it was.
 
-Link previews and the sitemap name the address in `scripts/build-pages.ts`, which the build variable
-`SITE_URL` replaces. To publish from your computer, run `bun run pull`, `bun run ci` and `bun run deploy`.
+Link previews and the sitemap name the site by `SITE_URL`, and the form for readers sends to Studio at `STUDIO_URL`.
+A build without them names your own computer, which is enough to try it, and `bun run deploy` refuses to put it online.
+It also refuses a build whose lessons are not the ones that are published now.
+To publish from your computer, run `bun run pull`, `bun run ci` and `bun run deploy`.
+
+Studio takes reports from the public address of the site only, so they cannot be sent from a preview. Put a new Studio online before the site
+when both change, or the form has nowhere to send to.
 
 ## Studio
 
-Studio is a second Worker, `rouxmethodvn-studio`, behind Cloudflare Access. Only people on its list can
-open any part of it. Its settings are in `.env`:
+Studio is a second Worker, `rouxmethodvn-studio`. Everybody can open its sign-in page, and only the people on the
+list in Studio get further, with their email and password. Its settings are in `.env`:
 
 ```sh
 STUDIO_ACCOUNT=   # id of the Cloudflare account
 STUDIO_DATABASE=  # id of the database, from `bunx cf d1 list`
-STUDIO_TEAM=      # sign-in address, such as https://name.cloudflareaccess.com
-STUDIO_AUDIENCE=  # audience tag of the Access application
+SITE_URL=         # address of the site, such as https://example.com/
+STUDIO_URL=       # address of Studio, such as https://studio.example.com/studio/
 ```
 
 1. Create the tables with `bunx cf d1 migrations apply <id>`. Repeat this for each new file in `migrations/`.
-2. Add yourself as the first publisher, who can then add the others in Studio:
-   `bunx cf d1 query <id> --sql "INSERT INTO people VALUES ('<your email>', 'publisher')"`
-3. In Zero Trust, turn on the one-time PIN. Add an Access application for the address of Studio, with a
-   policy that lists the email addresses of the owner and the editors, and nobody else.
-4. Create the private bucket `rouxmethodvn-backups` in R2.
-5. Run `bun run deploy:studio`, and again whenever the code of Studio changes.
-6. Add two secrets to the Worker in the dashboard:
+2. Create the private bucket `rouxmethodvn-backups` in R2.
+3. Add yourself as an administrator, as described under [Adding somebody](#adding-somebody).
+4. Run `bun run deploy:studio`, and again whenever the code of Studio changes. Apply new files in `migrations/` before
+   it, since the code expects their tables, and the command stops when one is missing. `bun run build:studio` only
+   builds it, without any id.
+5. Add two secrets to the Worker in the dashboard:
     - `DEPLOY_HOOK`, a deploy hook made under Settings > Builds of the site.
-    - `BACKUP_TOKEN`, an API token that may only edit D1, which exporting asks for.
+    - `BACKUP_TOKEN`, an API token with the permission to edit D1 and no other. Exporting asks for it, but it can
+      change the database as well, so keep it as safe as a password.
+
+A Studio that is still behind Cloudflare Access keeps its Access application until steps 1, 3 and 4 are done and
+signing in with a password works. Until then the old code lets nobody in without Access.
+
+### Adding somebody
+
+1. Run `bun run studio`, open `People` and press `Add a person`. Studio makes a password.
+2. Copy the message with the address of Studio, the email and the password. The password is shown only once.
+3. Run `bun run accounts`. It lists the accounts that the web does not have yet, and copies them after you agree.
+4. Send the message. Studio sends no email itself.
+
+An administrator who is signed in on the web can also add people there, without step 3.
+
+An account goes over only when its password was set later than the one on the web, so a password that somebody
+changed since then stays. The list says when a copy also changes a role or ends a suspension. Suspending and deleting never go over, so do both on the web. Somebody deleted there but
+still on the list of your computer is offered again as a new account.
+
+### When a password is lost
+
+An administrator presses `Reset password` in the menu of the person and sends the new one. If nobody can sign in any
+more, reset your own account in Studio on your computer and run `bun run accounts`. That also ends a suspension.
+
+A reset signs the person out everywhere. Within 15 minutes, one network may try 10 times for the same email and 30 times
+in all. An email can be tried 300 times from everywhere, so that nobody can easily lock somebody else out.
+
+### Letting somebody go
+
+Suspend the person or delete them under `People` on the web, which counts at once.
 
 ## Backup
 
 Every Sunday night in Vietnam, Studio copies the whole database to the bucket as one file of SQL, named by
-its day. The file holds the email addresses of the editors, so the bucket must stay private.
+its day. The file holds the email addresses of the people in Studio and what their passwords are checked against, so
+the bucket must stay private.
+
+Studio shows the day of the last copy to administrators, under `Settings`, `Help`, and warns them when it is more
+than 8 days old.
 
 D1 can also go back to any minute of the last days by itself with `bunx cf d1 time-travel`, which is the
 quicker way after a slip. The files are for what is found out later, or for a lost database.
