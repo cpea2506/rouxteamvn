@@ -18,7 +18,7 @@ export async function buildStudio(): Promise<string> {
     const results = await Promise.all([
         Bun.build({
             entrypoints: ["./src/studio/index.html"],
-            outdir: `${WORKER}/assets/studio`,
+            outdir: `${WORKER}/assets`,
             minify: true,
             splitting: true,
             conditions: ["production"],
@@ -35,15 +35,15 @@ export async function buildStudio(): Promise<string> {
         console.log(message);
     }
 
-    await writeFonts(`${WORKER}/assets/studio`);
+    await writeFonts(`${WORKER}/assets`);
 
-    // Every lesson has an address in Studio, and all of them open the one page at the root.
-    const page = Bun.file(`${WORKER}/assets/studio/index.html`);
+    // Only on the own computer Studio shares its address with the site, and lies in a folder there.
+    const file = `${WORKER}/assets/index.html`;
+    const page = (await Bun.file(file).text()).replace('<base href="/studio/"', '<base href="/"');
     // Studio asks the site itself when a page is online.
-    const policy = policyOf(await page.text(), { connect: [new URL(SITE_URL).origin], isFramed: false });
+    const policy = policyOf(page, { connect: [new URL(SITE_URL).origin], isFramed: false });
 
-    await Bun.write(`${WORKER}/assets/index.html`, page);
-    await page.delete();
+    await Bun.write(file, page);
 
     return policy;
 }

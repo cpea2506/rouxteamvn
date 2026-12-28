@@ -36,10 +36,6 @@ async function rebuild({ DEPLOY_HOOK }: Env): Promise<void> {
 async function respond(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
 
-    if (pathname === "/") {
-        return new Response(null, { status: 302, headers: { Location: "/studio/" } });
-    }
-
     if (/^\/(api|media)\//.test(pathname)) {
         return answer(request, {
             db: env.DB,

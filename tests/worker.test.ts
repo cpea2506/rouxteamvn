@@ -149,7 +149,7 @@ describe("the weekly run", () => {
 });
 
 test("an address without encryption leads to the one with it", async () => {
-    const response = await worker.fetch(new Request(`${STUDIO.replace("https", "http")}/studio/fb/?a=1`), envOf());
+    const response = await worker.fetch(new Request(`${STUDIO.replace("https", "http")}/fb/?a=1`), envOf());
 
-    expect([response.status, response.headers.get("location")]).toEqual([308, `${STUDIO}/studio/fb/?a=1`]);
+    expect([response.status, response.headers.get("location")]).toEqual([308, `${STUDIO}/fb/?a=1`]);
 });

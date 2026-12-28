@@ -47,7 +47,7 @@ list in Studio get further, with their email and password. Its settings are in `
 STUDIO_ACCOUNT=   # id of the Cloudflare account
 STUDIO_DATABASE=  # id of the database, from `bunx cf d1 list`
 SITE_URL=         # address of the site, such as https://example.com/
-STUDIO_URL=       # address of Studio, such as https://studio.example.com/studio/
+STUDIO_URL=       # address of Studio, such as https://studio.example.com/
 ```
 
 1. Create the tables with `bunx cf d1 migrations apply <id>`. Repeat this for each new file in `migrations/`.

@@ -310,7 +310,7 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
         // The own computer has its own copies, and only administrators can look after those on the web.
         ...(person.role === "publisher" && !host.email && { backup: await lastBackup(host.db) }),
         site: host.site,
-        studio: host.studio ?? new URL("/studio/", request.url).href,
+        studio: host.studio ?? new URL("/", request.url).href,
         canSignOut: !host.email,
     });
 

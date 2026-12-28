@@ -85,7 +85,7 @@ describe("signing in", () => {
             email: WRITER,
             name: "Minh",
             canSignOut: true,
-            studio: "https://studio.test/studio/",
+            studio: "https://studio.test/",
         });
     });
 
@@ -455,8 +455,7 @@ test("on the web the page is open, and its data is not", async () => {
 
     const at = (path: string) => worker.fetch(new Request(`https://studio.test${path}`), env);
 
-    expect(await (await at("/studio/")).text()).toBe("page");
-    expect((await at("/studio/")).headers.get("X-Frame-Options")).toBe("DENY");
+    expect(await (await at("/")).text()).toBe("page");
+    expect((await at("/")).headers.get("X-Frame-Options")).toBe("DENY");
     expect((await at("/api/menu")).status).toBe(401);
-    expect((await at("/")).status).toBe(302);
 });
