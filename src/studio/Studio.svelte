@@ -94,6 +94,8 @@
     let signIn = $state<SignIn>();
     /** Set while nobody is signed in, where no session has ended that a message could be about. */
     const isGate = $derived(!session.me && isShut(session.alert?.failure));
+    /** Set until the server knows somebody, who may be nobody that should see Studio. */
+    const isUnknown = $derived(!session.me && (!session.alert || isGate));
     /** Set once somebody chose to lose what is not saved, so the browser does not ask as well. */
     let isLeaving = false;
     /** The page the address last asked for. */
@@ -842,6 +844,7 @@
     ondone={() => inSight?.hasCursor && inSight.view?.focus()}
 />
 
+{#if isUnknown}<div class="cover"></div>{/if}
 {#if stop}<Intro canPublish={session.isPublisher} />{/if}
 
 <Tooltip />
@@ -862,6 +865,13 @@
     .grip,
     .chip.details {
         display: none;
+    }
+
+    .cover {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: var(--bg);
     }
 
     .shell {
