@@ -1,22 +1,26 @@
 import { closeHistory, undoDepth } from "prosemirror-history";
 import type { Node } from "prosemirror-model";
-import { EditorState, NodeSelection, TextSelection, type Command } from "prosemirror-state";
+import { AllSelection, EditorState, NodeSelection, TextSelection, type Command } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
+import { isCalm } from "../lib/calm.ts";
 import { i18n, setLocale } from "../lib/i18n.svelte.ts";
-import { LOCALES } from "../lib/types.ts";
-import type { Locale, Localized } from "../lib/types.ts";
-import { TRANSLATED, blockAt, findCube } from "./commands.ts";
+import type { Credits, CreditsChoice, PageLayout } from "../lib/content/types.ts";
+import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../lib/types.ts";
+import type { WidgetSite } from "../lib/widgets/site.ts";
+import { blockAt, findCube, insertAfter, withoutLastLine } from "./blocks.ts";
+import { insertButton, removeButton, rowOf } from "./buttons.ts";
+import { TRANSLATED } from "./commands.ts";
 import { blocksOf, cubeOf, documentOf } from "./document.ts";
-import { draftOf, type CubeDraft } from "./draft.ts";
-import { nameHeadings, showBlocks, writtenIn } from "./incoming.ts";
+import { draftOf, newCube, type CubeDraft } from "./draft.ts";
+import { keepOriginals, nameHeadings, showBlocks, writtenIn } from "./incoming.ts";
 import type { Lesson, SaveResult } from "./lessons.ts";
 import { say } from "./messages.ts";
-import { focusAlg } from "./panel.svelte.ts";
+import { chosenOf, focusAlg, focusButton, panel } from "./panel.svelte.ts";
 import { cubeIds, cubePrefixOf, nextId, pluginsOf, writeBelow } from "./plugins.ts";
 import { nodes, schema } from "./schema.ts";
-import { mergedLesson } from "./shared/merge.ts";
-import type { Stored } from "./shared/pages.ts";
-import { nodeViews } from "./views.svelte.ts";
+import { mergedLesson, stable } from "./shared/merge.ts";
+import { headingOf, type Stored } from "./shared/pages.ts";
+import { nodeViewsOf } from "./views.svelte.ts";
 
 /** Longest pause within one step of undo, the same as for text. */
 const PAUSE = 500;
@@ -31,7 +35,14 @@ export class LessonEditor {
     /** Whether the writer has been in the text, since a lesson opens with a cursor nobody sees. */
     hasCursor = $state(false);
 
+    /** Counts what the writer does in the text, for whatever follows where they are. */
+    visits = $state(0);
+
     version = "";
+    /** Who wrote the saved copy, which a page shows unless it has names of its own. */
+    history = $state.raw<Credits>();
+    /** What was last saved, by anybody. */
+    private base: Stored | undefined;
     /** The document as it was last saved, in each language it can show. */
     private saved = $state.raw<Node[]>([]);
     private rename = { name: "", at: 0, burst: -1 };
@@ -39,14 +50,31 @@ export class LessonEditor {
     readonly title = $derived(this.state.doc.attrs.title as Localized<string>);
     readonly banner = $derived(this.state.doc.attrs.banner as Localized<string>);
 
+    readonly description = $derived(this.state.doc.attrs.description as string);
+
     readonly color = $derived((this.state.doc.attrs.color as string) || undefined);
 
-    readonly isDirty = $derived(Boolean(this.path) && !this.saved.some((doc) => doc.eq(this.state.doc)));
+    readonly layout = $derived((this.state.doc.attrs.layout as PageLayout | null) ?? undefined);
 
-    mount(target: HTMLElement, props: { onfiles: (files: File[], at?: number) => boolean }) {
+    readonly credits = $derived((this.state.doc.attrs.credits as CreditsChoice | null) ?? undefined);
+
+    /** Whether nothing was written yet. */
+    readonly isEmpty = $derived(
+        Boolean(this.path) && this.state.doc.childCount === 1 && this.state.doc.firstChild?.content.size === 0
+            ? this.state.doc.firstChild.isTextblock
+            : false,
+    );
+
+    readonly isDirty = $derived.by(() => {
+        const now = withoutLastLine(this.state.doc);
+
+        return Boolean(this.path) && !this.saved.some((doc) => withoutLastLine(doc).eq(now));
+    });
+
+    mount(target: HTMLElement, props: { site: WidgetSite; onfiles: (files: File[], at?: number) => boolean }) {
         const view: EditorView = new EditorView(target, {
             state: this.state,
-            nodeViews,
+            nodeViews: nodeViewsOf(props.site),
             attributes: () => ({
                 role: "textbox",
                 "aria-multiline": "true",
@@ -57,7 +85,7 @@ export class LessonEditor {
                     this.hasCursor = true;
                 },
             },
-            handleKeyDown: (_view, event) => this.typeMoves(event),
+            handleKeyDown: (_view, event) => this.typeMoves(event) || this.dropButton(event),
             // Typing over a selected block would replace it, which is never what a letter means.
             handleTextInput: () => this.isBlockSelected,
             dispatchTransaction: (tr) => {
@@ -96,7 +124,15 @@ export class LessonEditor {
 
         this.view = view;
 
+        const visit = () => (this.visits += 1);
+
+        // Heard before the cube or the text, which keep some presses and keys to themselves.
+        target.addEventListener("pointerdown", visit, true);
+        target.addEventListener("keydown", visit, true);
+
         return () => {
+            target.removeEventListener("pointerdown", visit, true);
+            target.removeEventListener("keydown", visit, true);
             view.destroy();
             this.view = undefined;
         };
@@ -122,11 +158,13 @@ export class LessonEditor {
     }
 
     open(lesson: Lesson, locale: Locale): void {
-        const { path, version, title, banner, color, blocks } = lesson;
-        const doc = documentOf(locale, blocks, { title, banner, color });
+        const { path, version, title, description, color, layout, credits, blocks } = lesson;
+        const banner = headingOf(lesson);
+        const doc = documentOf(locale, blocks, { title, banner, description, color, layout, credits });
 
         this.path = path;
         this.version = version;
+        this.history = lesson.history;
         this.hasCursor = this.view?.hasFocus() ?? false;
         this.state = EditorState.create({ doc, plugins: pluginsOf(cubePrefixOf(path), doc) });
         this.view?.updateState(this.state);
@@ -134,11 +172,23 @@ export class LessonEditor {
     }
 
     private remember(doc: Node): void {
-        const { locale, title, banner, color } = doc.attrs;
+        const { locale, title, banner, description, color, layout, credits } = doc.attrs;
         const blocks = blocksOf(locale, doc);
 
+        this.base = {
+            title,
+            banner,
+            ...(description ? { description } : {}),
+            ...(color ? { color } : {}),
+            ...(layout ? { layout } : {}),
+            ...(credits ? { credits } : {}),
+            blocks,
+        };
         // Reading a document drops its empty lines, so the one that was saved is kept as well.
-        this.saved = [doc, ...LOCALES.map((each) => documentOf(each, blocks, { title, banner, color }))];
+        this.saved = [
+            doc,
+            ...LOCALES.map((each) => documentOf(each, blocks, { title, banner, description, color, layout, credits })),
+        ];
     }
 
     /** Shows the other language as one more step of the history, so undo reaches past it. */
@@ -176,6 +226,22 @@ export class LessonEditor {
     }
 
     setName(name: Name, locale: Locale, text: string): void {
+        const old = this.state.doc.attrs[name] as Localized<string>;
+        // A name nobody has translated is the same in every language, and has to stay so.
+        const isShared = (each: Locale) => locale === SOURCE && old[each] === old[SOURCE];
+
+        this.type(
+            name,
+            localized((each) => (each === locale || isShared(each) ? text : old[each])),
+        );
+    }
+
+    setDescription(text: string): void {
+        this.type("description", text);
+    }
+
+    /** Keeps what is typed into a field beside the text, where one word is one step of the history. */
+    private type(field: string, value: unknown): void {
         const { view, rename } = this;
 
         if (!view) {
@@ -183,17 +249,13 @@ export class LessonEditor {
         }
 
         const now = Date.now();
-        const isSameBurst = rename.name === name && now - rename.at < PAUSE;
+        const isSameBurst = rename.name === field && now - rename.at < PAUSE;
 
-        this.rename = { name, at: now, burst: isSameBurst ? rename.burst : rename.burst - 1 };
-
-        const old = this.state.doc.attrs[name] as Localized<string>;
-        // A name nobody has translated is the same in both languages, and has to stay so.
-        const isShared = locale === "vi" && old.en === old.vi;
+        this.rename = { name: field, at: now, burst: isSameBurst ? rename.burst : rename.burst - 1 };
 
         view.dispatch(
             view.state.tr
-                .setDocAttribute(name, { ...old, [locale]: text, ...(isShared ? { en: text } : {}) })
+                .setDocAttribute(field, value)
                 // The history joins changes of one composition, which a name typed letter by letter is.
                 .setMeta("composition", this.rename.burst),
         );
@@ -206,12 +268,114 @@ export class LessonEditor {
         view?.dispatch(view.state.tr.setDocAttribute("color", color));
     }
 
+    /** Chooses what stands around the text, where nothing special is kept as nothing. */
+    setLayout({ width, hides = [] }: PageLayout): void {
+        const { view } = this;
+        const layout = { ...(width ? { width } : {}), ...(hides.length ? { hides } : {}) };
+
+        view?.dispatch(view.state.tr.setDocAttribute("layout", Object.keys(layout).length ? layout : null));
+    }
+
+    setCredits(credits: Record<string, unknown>): void {
+        const { view } = this;
+
+        view?.dispatch(view.state.tr.setDocAttribute("credits", credits));
+    }
+
     lesson(): Lesson {
         const { doc } = this.state;
         const { locale, title, banner } = doc.attrs;
-        const { path, version, color } = this;
+        const { path, version, description, color, layout, credits } = this;
 
-        return { path, version, title, banner, ...(color ? { color } : {}), blocks: blocksOf(locale, doc) };
+        return {
+            path,
+            version,
+            title,
+            banner,
+            ...(description ? { description } : {}),
+            ...(color ? { color } : {}),
+            ...(layout ? { layout } : {}),
+            ...(credits ? { credits } : {}),
+            blocks: blocksOf(locale, doc),
+        };
+    }
+
+    /** Adds a cube after a place, or after what is selected, and opens it for typing. */
+    addCube(at = this.placeForNew): void {
+        const cube = nodes.cube.create(newCube(this.newCubeId(), this.cubeBefore(at)));
+
+        this.run(insertAfter(cube, at), false);
+        requestAnimationFrame(() => {
+            this.reveal();
+            focusAlg();
+        });
+    }
+
+    /** Adds what a command makes at a place, or below the cursor, and brings it into sight. */
+    insert(make: (at?: number) => Command, at = this.placeForNew): void {
+        this.run(make(at));
+        requestAnimationFrame(() => this.reveal());
+    }
+
+    /** The end of the lesson while nobody has put the cursor anywhere, which alone tells where to go on. */
+    private get placeForNew(): number | undefined {
+        return this.hasCursor ? undefined : this.state.doc.content.size;
+    }
+
+    /** Scrolls to what is selected where it is out of sight, since the editor only follows its own cursor. */
+    private reveal(): void {
+        const { view } = this;
+
+        if (!view) {
+            return;
+        }
+
+        const { selection } = view.state;
+
+        const found =
+            selection instanceof NodeSelection ? view.nodeDOM(selection.from) : view.domAtPos(selection.from).node;
+
+        const block = found instanceof Element ? found : found?.parentElement;
+        const { top, bottom } = block?.getBoundingClientRect() ?? { top: 0, bottom: 0 };
+
+        if (top < 0 || bottom > innerHeight) {
+            // A long lesson would take seconds to rush past.
+            const isFar = Math.abs(top) > 3 * innerHeight;
+
+            block?.scrollIntoView({ block: "center", behavior: isFar || isCalm() ? "auto" : "smooth" });
+        }
+    }
+
+    /** Adds a button to the row at a place or a row of its own, and leads to its text. */
+    addButton(at = this.placeForNew): void {
+        this.run(insertButton(at), false);
+        // The new one is the last of its row.
+        panel.button = Infinity;
+        requestAnimationFrame(() => {
+            this.reveal();
+            focusButton();
+        });
+    }
+
+    /** Deletes only the chosen button of a row, where the key would take the whole row with it. */
+    private dropButton({ key }: KeyboardEvent): boolean {
+        const row = this.isBlockSelected ? rowOf(this.current?.node) : undefined;
+
+        if (!row || row.items.length < 2 || (key !== "Delete" && key !== "Backspace")) {
+            return false;
+        }
+
+        this.run(removeButton(chosenOf(row)), false);
+
+        return true;
+    }
+
+    /** Leaves no lesson open, as before the first one. */
+    close(): void {
+        this.path = "";
+        this.hasCursor = false;
+        this.state = EditorState.create({ schema });
+        this.view?.updateState(this.state);
     }
 
     /** Remembers what was sent as saved, since typing can go on while the server writes it. */
@@ -220,10 +384,17 @@ export class LessonEditor {
         const sent = this.lesson();
 
         return ({ version, content }) => {
+            // Typing went on where somebody else changed the text, which the next beat or save tells.
+            if (content && mergedLesson(sent, this.lesson(), content).clashes) {
+                return;
+            }
+
+            const kept = this.settle(doc);
+
             if (content) {
-                this.takeIn(doc, sent, content);
+                this.takeIn(kept, sent, content);
             } else {
-                this.remember(doc);
+                this.remember(kept);
             }
 
             // Comes last, since the next save would undo the changes of others that are not shown here.
@@ -231,8 +402,40 @@ export class LessonEditor {
         };
     }
 
+    /** Notes which English text both languages have by now, and returns the saved document with the same notes. */
+    private settle(sent: Node): Node {
+        const { view } = this;
+        const { tr } = EditorState.create({ doc: sent });
+
+        keepOriginals(tr, sent);
+
+        if (view && tr.docChanged) {
+            const now = view.state.tr.setMeta("addToHistory", false).setMeta(TRANSLATED, true);
+
+            keepOriginals(now, sent);
+            view.dispatch(now);
+        }
+
+        return tr.doc;
+    }
+
+    /** Takes in what somebody else saved, unless it changes a place that was also changed here. */
+    receive(lesson: Lesson): boolean {
+        const { base } = this;
+
+        if (!base || mergedLesson(base, this.lesson(), lesson).clashes) {
+            return false;
+        }
+
+        this.takeIn(this.isDirty ? undefined : this.state.doc, base, lesson);
+        this.version = lesson.version;
+        this.history = lesson.history;
+
+        return true;
+    }
+
     /** Shows what was kept, which holds the changes of others, beside what was typed since. */
-    private takeIn(sentDoc: Node, sent: Lesson, kept: Stored): void {
+    private takeIn(sentDoc: Node | undefined, sent: Stored, kept: Stored): void {
         const { view } = this;
 
         if (!view) {
@@ -257,15 +460,27 @@ export class LessonEditor {
             }
         }
 
+        if ((now.description ?? "") !== (mine.description ?? "").trim()) {
+            tr.setDocAttribute("description", now.description ?? "");
+        }
+
         if (now.color !== mine.color) {
             tr.setDocAttribute("color", now.color ?? "");
+        }
+
+        if (stable(now.layout) !== stable(mine.layout)) {
+            tr.setDocAttribute("layout", now.layout ?? null);
+        }
+
+        if (stable(now.credits) !== stable(mine.credits)) {
+            tr.setDocAttribute("credits", now.credits ?? null);
         }
 
         view.dispatch(tr);
         this.remember(documentOf(doc.attrs.locale, kept.blocks, kept));
 
         // Empty lines are not kept, so the text that was sent has to count as saved with them.
-        if (doc.eq(sentDoc)) {
+        if (sentDoc && doc.eq(sentDoc)) {
             this.saved = [...this.saved, tr.doc];
         }
     }
@@ -288,12 +503,20 @@ export class LessonEditor {
 
     can = (command: Command): boolean => command(this.state);
 
+    /** The text alone, which stays the same while the cursor or a colleague moves. */
+    readonly doc = $derived(this.state.doc);
+
     /** The block the selection is in, which is what the panel shows. */
     readonly current = $derived.by(() => {
         const { doc, selection } = this.state;
 
         if (selection instanceof NodeSelection) {
             return { node: selection.node, pos: selection.from };
+        }
+
+        // The whole page is no block, so the panel then shows the settings of the page.
+        if (selection instanceof AllSelection) {
+            return undefined;
         }
 
         return blockAt(doc, selection.from);
@@ -308,7 +531,7 @@ export class LessonEditor {
                 found = node;
             }
 
-            return node.type === nodes.grid;
+            return !node.isTextblock;
         });
 
         return found && draftOf(cubeOf(found).fields);

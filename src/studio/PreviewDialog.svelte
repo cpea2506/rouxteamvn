@@ -1,7 +1,9 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
+    import CloseButton from "../lib/CloseButton.svelte";
     import Icon from "../lib/Icon.svelte";
-    import Preferences from "../lib/Preferences.svelte";
+    import Languages from "../lib/Languages.svelte";
+    import { dismissible } from "../lib/dismiss.ts";
     import { say } from "./messages.ts";
 
     interface Props {
@@ -12,12 +14,26 @@
         /** Called once the dialog has faded out, for what it showed to be dropped. */
         onclosed: () => void;
         body?: HTMLElement;
-        /** Buttons for what changed since the copy on the site. */
+        /** Whether what changed since the copy on the site is marked. */
+        isMarking: boolean;
+        /** Shows or hides these marks, where there is something to mark. */
+        onmark?: () => void;
+        /** More buttons for what changed. */
         tools?: Snippet;
         children: Snippet;
     }
 
-    let { author, canPublish, onpublish, onclosed, body = $bindable(), tools, children }: Props = $props();
+    let {
+        author,
+        canPublish,
+        onpublish,
+        onclosed,
+        body = $bindable(),
+        isMarking,
+        onmark,
+        tools,
+        children,
+    }: Props = $props();
 
     const id = $props.id();
 
@@ -56,29 +72,35 @@
     }
 </script>
 
-<dialog bind:this={dialog} aria-labelledby={id} onclose={clear}>
+<dialog bind:this={dialog} closedby="any" aria-labelledby={id} onclose={clear} {@attach dismissible}>
     <header>
-        <button
-            type="button"
-            class="icon-button"
-            aria-label={say("dismiss")}
-            data-tip={say("dismiss")}
-            onclick={() => dialog?.close()}
-        >
-            <Icon name="close" />
-        </button>
         <h2 {id}>{say("preview")}</h2>
         <span class="author" data-tip={say("savedBy", { name: author ?? "" })}>
             <Icon name="people" size={16} />{author}
         </span>
-        {#if tools}<div class="tools">{@render tools()}</div>{/if}
+        {#if onmark}
+            <div class="tools">
+                {@render tools?.()}
+                <button
+                    type="button"
+                    class={["icon-button", { active: isMarking }]}
+                    aria-pressed={isMarking}
+                    aria-label={say("changes")}
+                    data-tip={say("changes")}
+                    onclick={onmark}
+                >
+                    <Icon name="marks" />
+                </button>
+            </div>
+        {/if}
         <div class="actions">
-            <Preferences />
+            <Languages />
             {#if canPublish}
                 <button type="button" class="button" onclick={publish}>{say("publish")}</button>
             {/if}
         </div>
     </header>
+    <CloseButton onclick={() => dialog?.close()} />
     <div class="body" role="none" bind:this={body} onclick={stay}>{@render children()}</div>
 </dialog>
 
@@ -90,17 +112,13 @@
     dialog {
         width: min(1240px, calc(100vw - 32px));
         max-width: none;
-        height: calc(100dvh - 32px);
         max-height: none;
         padding: 0;
         overflow: hidden;
 
-        @include floating-dialog;
-
-        &[open] {
-            display: flex;
-            flex-direction: column;
-        }
+        @include floating-dialog(flex);
+        flex-direction: column;
+        height: calc(100dvh - 32px);
     }
 
     header {
@@ -108,14 +126,14 @@
         flex: none;
         gap: 12px;
         align-items: center;
-        padding: 8px 12px;
+        min-height: 64px;
+        padding: 8px 64px 8px 24px;
         border-bottom: 1px solid var(--line);
     }
 
     h2 {
         margin: 0;
-        font-size: var(--size-lead);
-        font-weight: 600;
+        font-size: var(--size-title);
     }
 
     .author {
@@ -135,8 +153,7 @@
         margin-left: auto;
 
         :global(.active) {
-            background: var(--ink);
-            color: var(--bg);
+            @include chosen;
         }
 
         + .actions {
@@ -151,11 +168,7 @@
         margin-left: auto;
 
         .button {
-            min-height: 36px;
-
-            @include touch {
-                min-height: 44px;
-            }
+            @include small-button;
         }
     }
 
@@ -163,9 +176,10 @@
         flex: 1;
         min-height: 0;
         padding: 40px 32px 80px;
-        background: var(--bg);
         overflow: auto;
         overscroll-behavior: contain;
+
+        @include paper;
     }
 
     // Marks change no size, so the lesson keeps the lines it has on the site.
@@ -208,7 +222,7 @@
         header {
             flex-wrap: wrap;
             gap: 6px 8px;
-            padding: 6px 8px;
+            padding: 6px 56px 6px 16px;
         }
 
         // Takes a row of its own below the marks, with the main button in its usual corner.

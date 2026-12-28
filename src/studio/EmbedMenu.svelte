@@ -36,6 +36,7 @@
 </form>
 
 <style lang="scss">
+    @use "mixins" as *;
     @use "studio" as *;
 
     label {
@@ -54,7 +55,7 @@
         margin: 0;
         color: var(--bad);
         font-size: var(--size-small);
-        line-height: 1.5;
+        line-height: var(--leading-note);
         overflow-wrap: anywhere;
     }
 </style>

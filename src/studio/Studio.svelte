@@ -2,40 +2,83 @@
     import { NodeSelection, TextSelection } from "prosemirror-state";
     import { onMount, tick, untrack } from "svelte";
     import { scrollY } from "svelte/reactivity/window";
-    import Icon from "../lib/Icon.svelte";
-    import { i18n, setLocale } from "../lib/i18n.svelte.ts";
+    import Credits from "../lib/Credits.svelte";
+    import CloseButton from "../lib/CloseButton.svelte";
+    import Skeleton from "../lib/Skeleton.svelte";
+    import { i18n, t } from "../lib/i18n.svelte.ts";
+    import { STUDIO_NAME } from "../lib/identity.ts";
+    import { provideWidgetSite } from "../lib/widgets/site.ts";
     import Tooltip from "../lib/Tooltip.svelte";
+    import { LessonPane } from "../lib/lesson-pane.svelte.ts";
+    import Pane from "../lib/Pane.svelte";
     import { Swipe } from "../lib/swipe.svelte.ts";
-    import { navigate, route, startRouter } from "../lib/router.svelte.ts";
+    import { href, navigate, route, startRouter } from "../lib/router.svelte.ts";
     import type { Localized } from "../lib/types.ts";
     import BlockHandle from "./BlockHandle.svelte";
     import ConfirmDialog from "./ConfirmDialog.svelte";
+    import Crowd from "./Crowd.svelte";
     import EmbedMenu from "./EmbedMenu.svelte";
+    import Guide from "./Guide.svelte";
     import Header from "./Header.svelte";
+    import Intro from "./Intro.svelte";
     import LessonTree from "./LessonTree.svelte";
     import Notice from "./Notice.svelte";
     import Panel from "./Panel.svelte";
     import PeopleDialog from "./PeopleDialog.svelte";
+    import ReportsDialog from "./ReportsDialog.svelte";
     import ReviewDialog from "./ReviewDialog.svelte";
     import SettingForm from "./SettingForm.svelte";
     import SettingReview from "./SettingReview.svelte";
+    import SettingsWindow from "./SettingsWindow.svelte";
+    import SignIn from "./SignIn.svelte";
     import Toolbar from "./Toolbar.svelte";
-    import { insertAfter } from "./commands.ts";
-    import { newCube } from "./draft.ts";
-    import { store } from "./lessons.ts";
+    import { blockIn, showCompany } from "./company.ts";
+    import { LessonEditor } from "./editor.svelte.ts";
+    import { FIRST, GUIDE, OWN_PAGES } from "./guide.ts";
+    import { isShut } from "./failures.ts";
+    import { closeIntro, startIntro, stopOf } from "./intro.svelte.ts";
+    import { HOME, store, type Person, type Report } from "./lessons.ts";
     import { addEmbed, addPictures, type Target } from "./media.ts";
     import { say } from "./messages.ts";
-    import { focusAlg } from "./panel.svelte.ts";
-    import { nextUntranslated, stepBack, stepForward } from "./plugins.ts";
-    import { nodes } from "./schema.ts";
-    import { Session } from "./session.svelte.ts";
+    import { nameOfBlock } from "./naming.ts";
+    import { stepBack, stepForward } from "./plugins.ts";
+    import { own } from "./preferences.svelte.ts";
+    import { firstUnfinished } from "./blocks.ts";
+    import { panel } from "./panel.svelte.ts";
+    import { creditsOf } from "./shared/pages.ts";
+    import { AUTOSAVE_MS, Session, ownPage } from "./session.svelte.ts";
+    import { actionOf } from "./shortcuts.ts";
+    import { widgetSiteOf } from "./widgets.ts";
 
+    /** Name under which the browser keeps that the list was put away. */
     const session = new Session();
     const { editor, form } = session;
+    const site = widgetSiteOf(session);
 
-    let isTreeOpen = $state(false);
+    provideWidgetSite(site);
+
+    /** What is tried out in the guide and as a first lesson, which is never saved. */
+    const bench = new LessonEditor();
+    const trial = new LessonEditor();
+
+    /** A page of Studio itself, which lies over the lesson. */
+    const apart = $derived(ownPage());
+    const topic = $derived(apart ? (route.path.split("/")[1] ?? "") : "");
+    /** The editor in sight, if there is one. */
+    const inSight = $derived.by(() => {
+        if (apart === GUIDE) {
+            return !topic || topic === FIRST ? trial : bench;
+        }
+
+        return apart || form.path ? undefined : editor;
+    });
+    /** Only told beside a lesson, whose parts it points at. */
+    const stop = $derived(apart || form.path || !session.path ? undefined : stopOf());
+
+    const pane = new LessonPane();
     let isPanelOpen = $state(false);
-    let header = $state<Header>();
+    let main = $state<HTMLElement>();
+    let tree = $state<LessonTree>();
     let sheet = $state<HTMLElement>();
     let grip = $state<HTMLElement>();
     let details = $state<HTMLButtonElement>();
@@ -44,7 +87,14 @@
     let reviewDialog = $state<ReviewDialog>();
     let settingReview = $state<SettingReview>();
     let peopleDialog = $state<PeopleDialog>();
+    let reportsDialog = $state<ReportsDialog>();
     let confirmDialog = $state<ConfirmDialog>();
+    let settingsWindow = $state<SettingsWindow>();
+    let signIn = $state<SignIn>();
+    /** Set while nobody is signed in, where no session has ended that a message could be about. */
+    const isGate = $derived(!session.me && isShut(session.alert?.failure));
+    /** Set once somebody chose to lose what is not saved, so the browser does not ask as well. */
+    let isLeaving = false;
     /** The page the address last asked for. */
     let requested = $state("");
     /** Where the next chosen picture goes. */
@@ -52,16 +102,11 @@
 
     const isScrolled = $derived((scrollY.current ?? 0) > 0);
     const accent = $derived(session.accentOf(editor.path));
+    const hasLessonsInside = $derived(session.lessons.some(({ path }) => path.startsWith(`${editor.path}/`)));
+    const { presence } = session;
+    const credits = $derived(creditsOf(editor));
 
-    const treeSwipe = new Swipe("x", -1, () => closeTree());
     const panelSwipe = new Swipe("y", 1, () => closePanel());
-
-    /** The list and the panel only move on a small screen, where one is a drawer and one a sheet. */
-    function catchTree(event: PointerEvent): void {
-        if (isTreeOpen && event.pointerType !== "mouse") {
-            treeSwipe.start(event);
-        }
-    }
 
     /** Only the top of the sheet is held, since the rest of it scrolls. */
     function catchPanel(event: PointerEvent): void {
@@ -74,7 +119,7 @@
 
     async function load(path: string): Promise<true> {
         await session.load(path);
-        isTreeOpen = false;
+        pane.isOpen = false;
         isPanelOpen = false;
         scrollTo(0, 0);
 
@@ -100,6 +145,9 @@
         }
     }
 
+    /** Starts over with what did not load. */
+    const retry = (): Promise<void> => (session.me && requested ? open(requested) : session.start());
+
     /** Asks before unsaved changes are lost, and tells whether to go on. */
     const mayLeave = async (): Promise<boolean> =>
         !session.isDirty ||
@@ -109,6 +157,14 @@
                 text: say("confirmLeave"),
                 yes: say("discard"),
                 no: say("stay"),
+                also: {
+                    name: say("saveAndGo"),
+                    act: async () => {
+                        await session.save();
+
+                        return !session.isDirty;
+                    },
+                },
             }),
         );
 
@@ -128,9 +184,44 @@
         await (lesson ? reviewDialog?.show(lesson, opener) : settingReview?.show(link, opener));
     }
 
-    async function showPeople(): Promise<void> {
-        if (await session.loadPeople()) {
-            peopleDialog?.show();
+    function showPeople(): void {
+        peopleDialog?.show();
+        void session.loadPeople();
+    }
+
+    async function removePerson(person: Person): Promise<boolean> {
+        const isSure = await confirmDialog?.ask({
+            title: say("deletePersonTitle", { name: person.name || person.email }),
+            text: say("deletePersonText"),
+            yes: say("deletePerson"),
+            no: say("cancel"),
+        });
+
+        return Boolean(isSure) && session.removePerson(person.email);
+    }
+
+    function showReports(): void {
+        reportsDialog?.show();
+        void session.loadReports();
+    }
+
+    async function removeReport(report: Report): Promise<void> {
+        const isSure = await confirmDialog?.ask({
+            title: say("deleteReportTitle"),
+            text: say("deleteReportText"),
+            yes: say("deleteReport"),
+            no: say("cancel"),
+        });
+
+        if (isSure) {
+            await session.removeReport(report);
+        }
+    }
+
+    async function signOut(): Promise<void> {
+        if ((await mayLeave()) && (await session.run(() => store.signOut())) !== undefined) {
+            isLeaving = true;
+            location.reload();
         }
     }
 
@@ -140,7 +231,7 @@
     async function removeLesson(): Promise<void> {
         const isSure = await confirmDialog?.ask({
             title: say("removeTitle", { title: editor.title[i18n.locale] }),
-            text: say("confirmRemove"),
+            text: say(session.link?.published ? "confirmRemove" : "confirmRemoveDraft"),
             yes: say("removeNow"),
             no: say("cancel"),
         });
@@ -152,30 +243,69 @@
 
     $effect(() => session.awaitRelease());
 
-    function addCube(at?: number): void {
-        editor.run(insertAfter(nodes.cube.create(newCube(editor.newCubeId(), editor.cubeBefore(at))), at), false);
-        requestAnimationFrame(() => focusAlg());
+    // Tells the account what was chosen here, once somebody is done choosing.
+    $effect(() => {
+        if (!session.me || !Object.keys(own.unsent).length) {
+            return undefined;
+        }
+
+        const timer = setTimeout(() => void own.send(), 800);
+
+        return () => clearTimeout(timer);
+    });
+
+    // Marks the blocks that others are changing on the open page.
+    $effect(() => {
+        const shown = presence.others.filter(
+            ({ path, activity, isMe }) => path === editor.path && activity === "editing" && !isMe,
+        );
+
+        if (editor.path) {
+            untrack(() => editor.run(showCompany(shown), false));
+        }
+    });
+
+    // Tells the others that something is being written here.
+    $effect(() => {
+        const changed = form.path ? form.content : editor.doc;
+
+        if (changed && session.isDirty) {
+            untrack(() => presence.edit());
+        }
+    });
+
+    // Tells the others at once which page is open now.
+    $effect(() => {
+        if (session.path || apart) {
+            untrack(() => void presence.beat());
+        }
+    });
+
+    /** Names the block at a place that somebody else is in. */
+    function nameAt(place: string): string {
+        const found = form.path ? undefined : blockIn(editor.state.doc, place);
+
+        return found ? nameOfBlock(found.node).slice(0, 60) : "";
     }
+
+    function jumpTo(place: string): void {
+        const found = blockIn(editor.state.doc, place);
+
+        if (found) {
+            pane.isOpen = false;
+            jump(found.pos);
+        }
+    }
+
+    const addCube = (at?: number): void => editor.addCube(at);
 
     function choosePicture(target: Target = {}): void {
         pictureTarget = target;
         files?.click();
     }
 
-    async function translate(): Promise<void> {
-        setLocale("en");
-        // The text changes its language first, which moves every place in it.
-        await tick();
-
-        const { pos } = nextUntranslated(editor.state);
-
-        if (pos !== undefined) {
-            jump(pos, "center");
-        }
-    }
-
     /** Puts the cursor in a block and brings it into view. */
-    function jump(pos: number, block: ScrollLogicalPosition): void {
+    function jump(pos: number): void {
         const { view } = editor;
 
         if (!view) {
@@ -193,14 +323,43 @@
         const dom = view.nodeDOM(pos);
 
         if (dom instanceof HTMLElement) {
-            dom.scrollIntoView({ block });
+            dom.scrollIntoView({ block: "start" });
         }
+    }
+
+    // Leads to what is still empty, once saving was refused because of it.
+    $effect(() => {
+        if (session.alert?.failure === "unfinished") {
+            untrack(() => void showUnfinished());
+        }
+    });
+
+    async function showUnfinished(): Promise<void> {
+        const found = firstUnfinished(editor.state.doc);
+
+        if (!found) {
+            return;
+        }
+
+        jump(found.pos);
+        panel.button = found.entry;
+        isPanelOpen = true;
+        await tick();
+        sheet?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus({ preventScroll: true });
     }
 
     // The address holds the lesson, so the back button and a page reload work as elsewhere.
     $effect(() => {
         const { pages, lessons, isBusy } = session;
-        const known = [...pages, ...lessons].find((each) => each.path === route.path) ?? lessons[0];
+
+        if (apart) {
+            return;
+        }
+
+        const asked = [...pages, ...lessons].find((each) => each.path === route.path);
+        // A page that others deleted stays on screen, for what was written in it to be copied.
+        const isLost = !asked && route.path !== "" && route.path === session.path;
+        const known = isLost ? undefined : (asked ?? lessons[0]);
 
         if (isBusy || !known || known.path === requested) {
             return;
@@ -229,6 +388,27 @@
         });
     });
 
+    // A page of Studio opens from the list, which then makes room for it.
+    $effect(() => {
+        if (apart) {
+            pane.isOpen = isPanelOpen = false;
+            untrack(() => scrollTo(0, 0));
+        }
+    });
+
+    // Saves a while after the last change, for those who want that.
+    $effect(() => {
+        const changed = form.path ? form.content : editor.doc;
+
+        if (!changed || !own.all.autosaves || !session.isDirty) {
+            return undefined;
+        }
+
+        const timer = setTimeout(() => void session.autosave(), AUTOSAVE_MS);
+
+        return () => clearTimeout(timer);
+    });
+
     $effect(() => {
         const { locale } = i18n;
 
@@ -237,16 +417,21 @@
     });
 
     $effect(() => {
-        const title = form.path ? say(`page-${form.path}`) : editor.title[i18n.locale] || editor.title.vi;
+        const title = apart
+            ? say(OWN_PAGES[apart])
+            : form.path
+              ? say(`page-${form.path}`)
+              : editor.title[i18n.locale] || editor.title.vi;
 
-        document.title = title ? `${title} · Roux Method Studio` : "Roux Method Studio";
+        document.title = title ? `${title} · ${STUDIO_NAME}` : STUDIO_NAME;
     });
+
+    /** Where the chosen cube or picture stands, and nothing while the cursor is in text. */
+    const atom = $derived(editor.current?.node.type.isAtom ? editor.current.pos : undefined);
 
     // A cube or a picture is changed in the panel, which a small screen keeps closed.
     $effect(() => {
-        const type = editor.current?.node.type;
-
-        if (type?.isAtom) {
+        if (atom !== undefined) {
             isPanelOpen = true;
         }
     });
@@ -262,17 +447,17 @@
 
         event.preventDefault();
 
-        if (form.path) {
+        if (!apart && form.path) {
             return form.step(isForward);
         }
 
-        editor.run(isForward ? stepForward : stepBack, false);
+        inSight?.run(isForward ? stepForward : stepBack, false);
 
         // Undoing a new cube takes its panel away, and typing has to go on somewhere.
         await tick();
 
         if (document.activeElement === document.body) {
-            editor.view?.focus();
+            inSight?.view?.focus();
         }
     }
 
@@ -285,11 +470,6 @@
         cards.forEach((card) => (card.inert = true));
         // The focus moves right after this event.
         setTimeout(() => cards.forEach((card) => (card.inert = false)));
-    }
-
-    function closeTree(): void {
-        isTreeOpen = false;
-        header?.focusTree();
     }
 
     function closePanel(): void {
@@ -311,10 +491,12 @@
 
         if (session.alert) {
             session.alert = undefined;
-        } else if (isTreeOpen) {
-            closeTree();
+        } else if (pane.isOpen) {
+            pane.close();
         } else if (isPanelOpen && grip?.offsetParent) {
             closePanel();
+        } else if (stop) {
+            closeIntro();
         }
     }
 
@@ -327,25 +509,58 @@
             return closeTop();
         }
 
-        const isShortcut = (event.ctrlKey || event.metaKey) && !event.altKey;
+        const { key, shiftKey } = event;
+        // The combination that some know from other programs, beside the one that can be changed.
+        const isOtherRedo = (event.ctrlKey || event.metaKey) && !event.altKey && shiftKey && key.toLowerCase() === "z";
+        const action = isOtherRedo ? "redo" : actionOf(event);
 
         // The text itself has already answered the ones it handles.
-        if (!isShortcut || event.defaultPrevented) {
+        if (event.defaultPrevented) {
             return;
         }
 
-        const key = event.key.toLowerCase();
-
-        if (key === "s") {
+        if (action === "undo" || action === "redo") {
+            void travel(event, action === "redo");
+        } else if (action === "save" || action === "cube") {
             event.preventDefault();
+            answer(action);
+        }
+    }
+
+    function answer(action: "save" | "cube"): void {
+        if (action === "cube") {
+            // A window over the page would hide where the cube goes.
+            if (!document.querySelector("dialog[open]")) {
+                inSight?.addCube();
+            }
+        } else if (!apart) {
             void session.save();
-        } else if (key === "z" || key === "y") {
-            void travel(event, key === "y" || event.shiftKey);
+        }
+    }
+
+    /** Shows the main places once more, beside the lesson that is open. */
+    function introduce(): void {
+        // The introduction points at the list first.
+        pane.putAway(false);
+        startIntro();
+        navigate(session.path);
+    }
+
+    async function restore(): Promise<void> {
+        const isSure = await confirmDialog?.ask({
+            title: say("restoreAll"),
+            text: say("restoreText"),
+            yes: say("restoreNow"),
+            no: say("cancel"),
+        });
+
+        if (isSure) {
+            own.resetAll();
         }
     }
 
     function onLeave(event: BeforeUnloadEvent): void {
-        if (session.isDirty) {
+        if (session.isDirty && !isLeaving) {
             event.preventDefault();
         }
     }
@@ -354,28 +569,56 @@
         void session.start();
 
         const stopRouter = startRouter();
+        const stopPresence = presence.start();
 
         addEventListener("keydown", onKeydown);
         addEventListener("beforeunload", onLeave);
 
         return () => {
             stopRouter();
+            stopPresence();
             removeEventListener("keydown", onKeydown);
             removeEventListener("beforeunload", onLeave);
         };
     });
 </script>
 
+{#snippet crowd()}
+    {#if session.me}
+        <Crowd
+            me={session.me}
+            others={presence.others}
+            path={session.path}
+            titleOf={session.titleOf}
+            placeOf={nameAt}
+            onjump={jumpTo}
+            onaccount={() => settingsWindow?.show("account")}
+            onsignout={signOut}
+        />
+    {/if}
+{/snippet}
+
 {#snippet embedMenu(close: () => void, at?: number)}
     <EmbedMenu {close} onadd={(address) => addEmbed(editor, address, { at })} />
 {/snippet}
 
+<a
+    class="skip"
+    href="#main"
+    onclick={(event) => {
+        event.preventDefault();
+        main?.focus();
+    }}
+>
+    {t("skipToContent")}
+</a>
 <Header
-    bind:this={header}
-    bind:isTreeOpen
+    {pane}
+    isPlain={Boolean(apart)}
+    {stop}
     site={session.site}
     link={session.link}
-    address={form.path === "home" || form.path === "site" ? "" : session.path}
+    address={form.path || session.path === HOME ? "" : session.path}
     status={session.status}
     isPublisher={session.isPublisher}
     isLocked={session.isStale || session.isBusy}
@@ -383,36 +626,47 @@
     canPublish={session.isDirty || session.isDraft || session.canRetry}
     onsave={() => session.save()}
     onreview={review}
+    {crowd}
 />
 
-<div class={["shell", { plain: form.path }]} style:--accent={accent}>
-    <aside
-        class={["tree", { open: isTreeOpen, dragging: treeSwipe.isDragging }]}
-        style:transform={treeSwipe.transform}
-        onpointerdown={catchTree}
-        onpointermove={(event) => treeSwipe.move(event)}
-        onpointerup={(event) => treeSwipe.end(event)}
-        onpointercancel={(event) => treeSwipe.end(event)}
-    >
+<div class={["shell", { plain: form.path || apart }]} style:--accent={accent}>
+    <Pane {pane} class={stop === "list" ? "shown" : undefined}>
         <LessonTree
-            pages={session.pages}
+            bind:this={tree}
+            settings={session.pages}
             lessons={session.lessons}
             accentOf={session.accentOf}
             problem={session.alertText}
             onask={() => (session.alert = undefined)}
-            path={session.path}
+            path={apart ? "" : session.path}
+            ownPage={apart}
+            opening={session.isBusy && requested !== session.path ? requested : ""}
+            others={presence.others}
+            {crowd}
             canReorder={session.isPublisher}
             onreorder={(paths) => session.reorder(paths)}
             oncreate={create}
             onpeople={session.isPublisher ? showPeople : undefined}
+            reports={presence.reports}
+            onreports={showReports}
+            onsettings={() => settingsWindow?.show()}
         />
-    </aside>
+    </Pane>
 
-    <button class={["scrim", { open: isTreeOpen }]} type="button" aria-label={say("dismiss")} onclick={closeTree}
-    ></button>
-
-    <main>
-        <SettingForm editor={form} lessons={session.lessons} />
+    <main id="main" tabindex="-1" bind:this={main}>
+        {#if apart === GUIDE}
+            <Guide
+                editor={bench}
+                {trial}
+                id={topic}
+                lessons={session.lessons}
+                {site}
+                isPublisher={session.isPublisher}
+                onreal={() => tree?.ask()}
+            />
+        {:else}
+            <SettingForm editor={form} lessons={session.lessons} />
+        {/if}
         <!-- The lesson stays behind a form, because its editor needs its place. -->
         <div class={["tools", { scrolled: isScrolled }]}>
             <Toolbar
@@ -425,32 +679,65 @@
         </div>
 
         <!-- Hidden and not left out before the first lesson, because the text editor needs its place. -->
-        <div class={["page", { waiting: !editor.path }]} bind:this={page}>
-            <textarea
-                class="title"
-                rows="1"
-                aria-label={say("heading")}
-                placeholder={editor.title[i18n.locale]}
-                bind:value={
-                    () => editor.banner[i18n.locale],
-                    (text) => editor.setName("banner", i18n.locale, text.replace(/\s*\n\s*/g, " "))
-                }></textarea>
+        <div
+            class={[
+                "page",
+                {
+                    waiting: !editor.path,
+                    unruled: editor.layout?.hides?.includes("rules"),
+                    shown: stop === "page",
+                },
+            ]}
+            bind:this={page}
+        >
+            {#if !editor.layout?.hides?.includes("title")}
+                <textarea
+                    class="title"
+                    rows="1"
+                    aria-label={say("heading")}
+                    placeholder={say("heading")}
+                    bind:value={
+                        () => editor.banner[i18n.locale],
+                        (text) => editor.setName("banner", i18n.locale, text.replace(/\s*\n\s*/g, " "))
+                    }></textarea>
+            {/if}
             <div
-                class="document"
+                class={["document", { empty: editor.isEmpty }]}
                 role="none"
                 {@attach (target) =>
-                    untrack(() => editor.mount(target, { onfiles: (all, at) => addPictures(session, all, { at }) }))}
+                    untrack(() =>
+                        editor.mount(target, { site, onfiles: (all, at) => addPictures(session, all, { at }) }),
+                    )}
             ></div>
+            {#if editor.isEmpty}
+                <div class="begin">
+                    <p class="note">{say(hasLessonsInside ? "emptyGroup" : "emptyPage")}</p>
+                    <button type="button" class="chip" onclick={() => addCube()}>{say("addCube")}</button>
+                    <a class="chip" href={href(`${GUIDE}/${FIRST}`)}>{say("seeSteps")}</a>
+                </div>
+            {/if}
+            {#if credits}<Credits {...credits} />{/if}
             {#if page && editor.path}
                 <BlockHandle {editor} {page} oncube={addCube} onpicture={(at) => choosePicture({ at })} {embedMenu} />
             {/if}
         </div>
-        {#if !session.path}<p class="loading">{say("loading")}</p>{/if}
+        {#if !session.path && !apart}
+            <div class="first">
+                {#if session.alert && !session.isBusy}
+                    <p class="note bad">{session.alertText}</p>
+                    <button type="button" class="button" onclick={retry}>{say("tryAgain")}</button>
+                {:else if session.me && !session.isBusy && !session.lessons.length}
+                    <p class="note">{say("noLessons")}</p>
+                {:else}
+                    <Skeleton kind="page" label={say("loading")} />
+                {/if}
+            </div>
+        {/if}
     </main>
 
     <aside
         bind:this={sheet}
-        class={["panel", { open: isPanelOpen, dragging: panelSwipe.isDragging }]}
+        class={["panel", { open: isPanelOpen, dragging: panelSwipe.isDragging, shown: stop === "details" }]}
         style:transform={panelSwipe.transform}
         onpointerdown={catchPanel}
         onpointermove={(event) => panelSwipe.move(event)}
@@ -458,29 +745,17 @@
         onpointercancel={(event) => panelSwipe.end(event)}
     >
         <div class="grip" bind:this={grip}>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label={say("dismiss")}
-                data-tip={say("dismiss")}
-                onclick={closePanel}
-            >
-                <Icon name="close" />
-            </button>
+            <CloseButton onclick={closePanel} />
         </div>
-        {#if editor.path}
+        {#if editor.path && !apart}
             <Panel
                 {editor}
+                lessons={session.lessons}
                 isFixed={session.lesson?.isFixed ?? true}
-                canRemove={session.isPublisher}
+                canRemove={session.canRemove}
                 onreplace={(at) => choosePicture({ at, isReplacing: true })}
                 onremove={removeLesson}
-                ontranslate={translate}
                 onembed={(address, at) => addEmbed(editor, address, { at, isReplacing: true })}
-                onjump={(pos) => {
-                    isPanelOpen = false;
-                    jump(pos, "start");
-                }}
             />
         {/if}
     </aside>
@@ -488,7 +763,7 @@
 
 <button
     type="button"
-    class={["chip details", { spare: form.path }]}
+    class={["chip details", { spare: form.path || apart, shown: stop === "details" }]}
     bind:this={details}
     onclick={() => (isPanelOpen = true)}
 >
@@ -518,80 +793,129 @@
 <SettingReview
     bind:this={settingReview}
     canPublish={session.isPublisher}
-    accentOf={session.accentOf}
-    titleOf={session.titleOf}
     onopen={(path, version) => session.run(() => store.openSetting(path, version))}
     onpublish={(path, version) => session.publish(path, version)}
 />
 <PeopleDialog
     bind:this={peopleDialog}
     people={session.people}
+    own={session.me?.email ?? ""}
+    studio={session.me?.studio ?? ""}
+    isLocal={!session.me?.canSignOut}
     problem={session.alertText}
-    onrole={(email, role) => session.setRole(email, role)}
+    onclear={() => (session.alert = undefined)}
+    onretry={() => session.loadPeople()}
+    onadd={session.addPerson}
+    onchange={session.changePerson}
+    onremove={removePerson}
+/>
+<ReportsDialog
+    bind:this={reportsDialog}
+    reports={session.reports}
+    lessons={session.lessons}
+    site={session.me?.site ?? "/"}
+    canRemove={session.isPublisher}
+    problem={session.alertText}
+    onretry={() => session.loadReports()}
+    onopen={() => (pane.isOpen = false)}
+    onsettle={session.settleReport}
+    onremove={removeReport}
+/>
+<SettingsWindow
+    bind:this={settingsWindow}
+    me={session.me}
+    onname={session.setName}
+    onpassword={session.setPassword}
+    onsignout={signOut}
+    onintro={introduce}
+    onrestore={restore}
 />
 <ConfirmDialog bind:this={confirmDialog} />
+<SignIn
+    bind:this={signIn}
+    {isGate}
+    email={session.me?.email ?? ""}
+    onsignin={session.signIn}
+    ondone={() => inSight?.hasCursor && inSight.view?.focus()}
+/>
+
+{#if stop}<Intro canPublish={session.isPublisher} />{/if}
 
 <Tooltip />
 <Notice
-    alert={session.alert}
+    alert={isGate ? undefined : session.alert}
     isStale={session.isStale}
     ondismiss={() => (session.alert = undefined)}
     onoverwrite={() => session.save(true)}
     onreload={() => session.run(() => load(session.path))}
+    onsignin={() => signIn?.ask()}
+    onbuild={() => session.build()}
 />
 
 <style lang="scss">
     @use "mixins" as *;
     @use "studio" as *;
 
-    .scrim,
     .grip,
-    .details {
+    .chip.details {
         display: none;
     }
 
     .shell {
         display: grid;
         // The panel only widens with room to spare, so the toolbar keeps its one row.
-        grid-template-columns: 230px minmax(0, 1fr) clamp(350px, 100vw - 930px, 400px);
+        --side: clamp(350px, 100vw - 930px, 400px);
+        --list: #{$list};
+        grid-template-columns: var(--list) minmax(0, 1fr) var(--side);
+        transition: grid-template-columns var(--slow) var(--ease);
+    }
+
+    :global([data-list="away"]) .shell {
+        --list: 0px;
     }
 
     // A form needs neither the tools for text nor the panel, and gets their room.
     .plain {
-        grid-template-columns: 230px minmax(0, 1fr);
+        grid-template-columns: var(--list) minmax(0, 1fr);
 
         .tools,
         .page,
         .panel {
             display: none;
         }
-    }
 
-    aside {
-        position: sticky;
-        top: var(--topbar);
-        height: calc(100dvh - var(--topbar));
-        padding: 20px 16px 48px;
-        overflow: auto;
-        overscroll-behavior: contain;
-    }
-
-    .tree {
-        display: flex;
-        flex-direction: column;
-        padding-block: 0;
-        overflow: hidden;
-        border-right: 1px solid var(--line);
+        main {
+            padding-bottom: 0;
+        }
     }
 
     .panel {
-        padding: 20px 20px 24px;
+        position: sticky;
+        top: var(--topbar);
+        height: calc(100dvh - var(--topbar));
+        padding: 16px 20px 24px;
+        overflow: auto;
+        overscroll-behavior: contain;
         border-left: 1px solid var(--line);
+    }
+
+    .skip {
+        @include skip-link;
     }
 
     main {
         min-width: 0;
+        outline: none;
         padding-bottom: 40vh;
+
+        // The space below the text belongs to the text there, so that a press in it goes on writing.
+        &:has(.document:not(.empty)) {
+            padding-bottom: 0;
+        }
+    }
+
+    .document:not(.empty) {
+        --below: 40vh;
     }
 
     .tools {
@@ -599,15 +923,9 @@
         top: var(--topbar);
         z-index: 20;
         padding: 8px 16px;
-        border-bottom: 1px solid transparent;
-        transition: border-color 0.2s;
 
-        @include material(var(--bg), 72%, 20px);
-
-        // The hairline waits until the text slides under the bar, as on the site.
-        &.scrolled {
-            border-bottom-color: var(--line);
-        }
+        // Frosted more than on the site, or a cube behind it looks like a button that is chosen.
+        @include glass-bar(88%);
     }
 
     .page {
@@ -624,6 +942,8 @@
 
     // The large heading of the reading page, as a field.
     .title {
+        @include page-title;
+
         display: block;
         width: 100%;
         // Room for the tails and the stacked accents that the tight lines would cut off.
@@ -632,8 +952,6 @@
         border: 0;
         background: none;
         color: var(--ink);
-        font: 600 clamp(2rem, 4.2vw, 2.9rem) / 1.1 var(--font-text);
-        letter-spacing: -0.03em;
         max-width: 48rem;
         text-wrap: balance;
         field-sizing: content;
@@ -646,13 +964,72 @@
         }
     }
 
-    .loading {
-        padding: 36px 64px;
-        color: var(--muted);
+    // Stands where the lesson will be.
+    .first {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 36px 24px 0 64px;
+
+        .bad {
+            color: var(--bad);
+        }
+
+        .button {
+            margin-top: 12px;
+        }
+
+        @include below($panel) {
+            padding: 28px 16px 0 60px;
+        }
     }
 
     .chip {
         @include chip;
+    }
+
+    // What to do first, where the text will be.
+    .begin {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+
+        p {
+            width: 100%;
+            margin: 0 0 4px;
+            color: var(--muted);
+            font-size: var(--size-control);
+        }
+
+        .chip {
+            text-decoration: none;
+        }
+    }
+
+    .shown,
+    .shell > :global(.tree.shown) {
+        @include shown;
+    }
+
+    // A frame of its own, or the cube that stays in sight there would cover it.
+    .panel.shown {
+        outline: 0;
+
+        &::after {
+            content: "";
+            position: fixed;
+            inset: calc(var(--topbar) + 1px) 1px 1px auto;
+            z-index: 3;
+            box-sizing: border-box;
+            width: calc(var(--side) - 2px);
+            border: 2px solid var(--ink);
+            border-radius: var(--radius-small);
+            pointer-events: none;
+
+            @include below($panel) {
+                content: none;
+            }
+        }
     }
 
     @include below($tree) {
@@ -662,18 +1039,6 @@
 
         .plain {
             grid-template-columns: minmax(0, 1fr);
-        }
-
-        .tree {
-            z-index: 25;
-
-            @include drawer;
-        }
-
-        .scrim {
-            z-index: 24;
-
-            @include scrim;
         }
     }
 
@@ -688,10 +1053,10 @@
             position: sticky;
             top: 0;
             z-index: 3;
-            display: flex;
-            justify-content: flex-end;
+            display: block;
+            // The button lies on the row of the title below, which ends before it.
+            height: 24px;
             margin: 0 -20px;
-            padding: 4px 8px;
             background: var(--surface);
             touch-action: none;
             user-select: none;
@@ -720,19 +1085,22 @@
             background: var(--surface);
             box-shadow: 0 -8px 40px #{"rgb(0 0 0 / 0.2)"};
             transform: translateY(100%);
+            // The button that closes the sheet stands in the row of its title.
+            --corner: 44px;
             @include sliding;
         }
 
-        .details {
+        .chip.details {
             position: fixed;
             right: 16px;
             bottom: 16px;
             z-index: 15;
-            display: block;
+            display: inline-flex;
             padding-inline: 18px;
-            border-radius: 999px;
-            box-shadow: 0 4px 16px #{"rgb(0 0 0 / 0.14)"};
-            @include material(var(--surface), 82%, 24px);
+            border-radius: var(--radius-full);
+
+            @include glass(var(--surface), 80%);
+            @include lifted(0 4px 16px #{"rgb(0 0 0 / 0.14)"});
 
             &.spare {
                 display: none;

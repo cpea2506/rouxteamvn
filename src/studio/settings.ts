@@ -1,31 +1,56 @@
-// Lists what the pages beside the lessons hold, which both their form and their checks follow.
+// Lists what the parts of a page and the whole site hold, which their forms and their checks follow.
+import { MOTION_KINDS, MOTION_NUMBERS, MOTION_PACES, MOTION_SIDES, type Motion } from "../lib/content/motion.ts";
+import { PLAIN_ARROW } from "../lib/content/arrows.ts";
 import type { SettingName, Settings } from "../lib/content/settings.ts";
-import { LOCALES, type Locale, type Localized } from "../lib/types.ts";
-import { buildFigure, cubeSpec, isCubeFields } from "../lib/content/case.ts";
-import { isMove } from "../lib/cube/notation.ts";
+import {
+    ARROW_HEADS,
+    ARROW_TIPS,
+    ARROW_WIDTHS,
+    MAX_BEND,
+    type ArrowStyle,
+    type CreditsChoice,
+} from "../lib/content/types.ts";
+import {
+    BUTTON_ALIGNS,
+    BUTTON_STYLES,
+    type PracticeAnswer,
+    type WidgetKind,
+    type Widgets,
+} from "../lib/content/widgets.ts";
+import { choice, toggle, valueIn, type Control } from "../lib/fields.ts";
+import type { MessageKey } from "../lib/messages.ts";
+import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../lib/types.ts";
 import { targetOf } from "../lib/links.ts";
+import { hasVietnamese } from "../lib/text.ts";
 import type { StudioKey } from "./messages.ts";
-import { isColor, isFields, isLink, isWebAddress } from "./safe.ts";
-
-/** Pages of the site beside the lessons that a link can lead to. */
-export const PAGES = ["practice", "favourites", "contact"] as const;
+import { isFields, isLink } from "./safe.ts";
 
 interface Common {
     label: StudioKey;
     isRequired?: boolean;
     /** Set for words short enough to stand beside other fields. */
     isShort?: boolean;
+    /** Says more than the name can. */
+    help?: StudioKey;
+    /** Stands behind one button with the others that are rarely changed. */
+    isAdvanced?: boolean;
+    /** Tells whether the field makes sense beside what else is chosen. */
+    when?: (content: Record<string, unknown>) => boolean;
 }
 
 export type Field = Common &
     (
         | {
               /** `words` are written in both languages, and every other kind is the same in both. */
-              type: "words" | "text" | "link" | "website" | "lesson" | "moves" | "color" | "cube";
+              type: "words";
+              /** What readers see while the field is empty. */
+              standard?: MessageKey;
           }
-        /** Names from the headings of the lesson that the field `of` holds. */
+        | { type: "text" | "link" | "lesson" }
+        /** Names from the headings of the lesson that the field `of` holds, each with words of its own. */
         | { type: "answers"; of: string }
-        | { type: "group" | "list"; fields: Fields }
+        | { type: "list"; fields: Fields }
+        | Control<StudioKey>
     );
 
 export type Fields = Record<string, Field>;
@@ -34,97 +59,136 @@ export type Fields = Record<string, Field>;
 type FieldsOf<T> = { [Key in keyof T]: Field };
 
 const words = (label: StudioKey, isRequired = false): Field => ({ type: "words", label, isRequired });
+const spare = (label: StudioKey, standard?: MessageKey): Field => ({ type: "words", label, standard });
 const text = (label: StudioKey, isRequired = false): Field => ({ type: "text", label, isRequired });
 const link: Field = { type: "link", label: "link", isRequired: true };
 const list = (label: StudioKey, fields: Fields): Field => ({ type: "list", label, fields });
-const group = (label: StudioKey, fields: Fields): Field => ({ type: "group", label, fields });
 
 const links = { label: { ...words("linkText", true), isShort: true }, href: link };
 
-export const SETTINGS: { [Name in SettingName]: FieldsOf<Settings[Name]> } = {
-    home: {
-        kicker: words("kicker"),
-        title: words("title", true),
-        lead: words("lead"),
-        buttons: list("buttons", links),
-        solve: group("solve", {
-            scramble: { type: "moves", label: "scramble" },
-            inspection: { type: "moves", label: "inspection" },
-            stages: list("stages", {
-                name: text("cubeTitle", true),
-                alg: { type: "moves", label: "algorithm", isRequired: true },
-            }),
-            caption: words("caption"),
+/** What one answer of a question says, whose name comes from the lesson. */
+export const ANSWER: FieldsOf<PracticeAnswer> = {
+    name: text("answer", true),
+    label: { ...spare("answerLabel"), isShort: true },
+    hint: { ...spare("answerHint"), help: "answerHintHelp" },
+};
+
+/** The form of every part of a page, by its kind. */
+export const WIDGETS: { [Kind in WidgetKind]: FieldsOf<Widgets[Kind]> } = {
+    buttons: {
+        items: list("buttons", {
+            ...links,
+            style: choice("buttonStyle", BUTTON_STYLES, (style) => `button-${style}`),
+            hasArrow: toggle("hasArrow"),
+            align: {
+                ...choice("align", BUTTON_ALIGNS, (align) => `at-${align}`),
+                start: "center",
+                when: ({ style }) => style !== "plain",
+            },
         }),
-        steps: group("steps", {
-            title: words("title", true),
-            lead: words("lead"),
-            items: list("entries", {
-                name: text("cubeTitle", true),
-                short: text("short", true),
-                href: link,
-                text: words("about"),
-                cube: { type: "cube", label: "cube" },
-            }),
-        }),
-        paths: group("paths", {
-            title: words("title", true),
-            items: list("entries", { title: words("title", true), text: words("about"), href: link }),
-        }),
-        more: group("more", { title: words("title", true), items: list("entries", links) }),
-    },
-    contact: {
-        kicker: words("kicker"),
-        title: words("title", true),
-        lead: words("lead"),
-        people: list("team", {
-            name: text("cubeTitle", true),
-            initials: text("initials", true),
-            role: words("role"),
-            color: { type: "color", label: "color" },
-        }),
-        thanks: group("thanks", { title: words("title", true), text: words("about") }),
     },
     practice: {
-        title: words("title", true),
-        lead: words("lead"),
         sets: list("entries", {
             source: { type: "lesson", label: "source", isRequired: true },
+            question: spare("question", "trainerQuestion"),
             groups: { type: "answers", of: "source", label: "groups", isRequired: true },
+            name: { ...spare("setName"), isAdvanced: true, help: "setNameHelp" },
         }),
-        count: words("count", true),
+        right: { ...spare("rightAnswer", "trainerCorrect"), isAdvanced: true },
+        wrong: { ...spare("wrongAnswer", "trainerWrong"), isAdvanced: true, help: "wrongAnswerHelp" },
+        next: { ...spare("nextQuestion", "trainerNext"), isAdvanced: true },
+        showsScore: { ...toggle("showsScore", true), isAdvanced: true },
     },
+    favourites: {},
+    divider: {},
+};
+
+const moves = ({ kind }: Record<string, unknown>): boolean => kind !== "none";
+
+/** How the blocks inside columns arrive. */
+export const MOTION: FieldsOf<Motion> = {
+    kind: choice("motionKind", MOTION_KINDS, (kind) => `motion-${kind}`),
+    side: {
+        ...choice("motionSide", MOTION_SIDES, (side) => `side-${side}`),
+        when: ({ kind }) => kind === "move",
+    },
+    duration: { type: "number", label: "duration", ...MOTION_NUMBERS.duration, unit: "seconds", when: moves },
+    delay: {
+        type: "number",
+        label: "delay",
+        ...MOTION_NUMBERS.delay,
+        unit: "seconds",
+        when: moves,
+        isAdvanced: true,
+    },
+    gap: {
+        type: "number",
+        label: "motionGap",
+        ...MOTION_NUMBERS.gap,
+        unit: "seconds",
+        when: moves,
+        isAdvanced: true,
+    },
+    pace: { ...choice("motionPace", MOTION_PACES, (pace) => `pace-${pace}`), when: moves, isAdvanced: true },
+    repeats: { ...toggle("repeats"), when: moves, isAdvanced: true },
+    counts: toggle("counts"),
+};
+
+/** How an arrow on a cube looks, wherever it starts and ends. */
+export const ARROW: FieldsOf<ArrowStyle> = {
+    hue: { type: "hue", label: "color", start: "grey" },
+    width: { ...choice("arrowWidth", ARROW_WIDTHS, (width) => `width-${width}`), start: PLAIN_ARROW.width },
+    bend: { type: "number", label: "bend", min: -MAX_BEND, max: MAX_BEND, step: 5, start: 0, unit: "percent" },
+    heads: choice("arrowHeads", ARROW_HEADS, (heads) => `heads-${heads}`),
+    tip: choice("arrowTip", ARROW_TIPS, (tip) => `tip-${tip}`),
+};
+
+/** Who made a page, for the readers. */
+export const CREDITS: FieldsOf<CreditsChoice> = {
+    isShown: { ...toggle("showsCredits", true), help: "creditsHelp" },
+    creator: { ...text("creator"), when: ({ isShown }) => Boolean(isShown), isAdvanced: true, help: "creditNameHelp" },
+    maintainer: { ...text("maintainer"), when: ({ isShown }) => Boolean(isShown), isAdvanced: true },
+};
+
+export const SETTINGS: { [Name in SettingName]: FieldsOf<Settings[Name]> } = {
     site: {
-        name: text("siteName", true),
-        description: text("description", true),
-        footer: words("footer"),
-        note: words("footerNote"),
-        archive: group("archive", links),
-        repository: { type: "website", label: "repository", isRequired: true },
+        menu: list("menuLinks", links),
+        links: list("footerLinks", links),
     },
 };
+
+const CONTROLS = ["toggle", "hue", "color", "choice", "number"] satisfies Control["type"][] as string[];
+
+/** Tells whether a field is a single control, which the settings of a person have as well. */
+export const isControl = (field: Field): field is Common & Control<StudioKey> => CONTROLS.includes(field.type);
 
 const textIn = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 const partsOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
+const wordsIn = (value: unknown): Localized<string> => {
+    const words = isFields(value) ? value : {};
+
+    return localized((locale) => textIn(words[locale]));
+};
+
 /** Returns a value with every part the field asks for and no other. */
 function tidied(field: Field, value: unknown): unknown {
     switch (field.type) {
-        case "words": {
-            const { vi, en } = isFields(value) ? value : {};
-
-            return { vi: textIn(vi), en: textIn(en) };
-        }
+        case "words":
+            return wordsIn(value);
         case "answers":
-            return partsOf(value).map(textIn).filter(Boolean);
-        case "cube":
-            return isCubeFields(value) ? value : {};
-        case "group":
-            return tidiedAll(field.fields, value);
+            // An answer was only its name before it could say something of its own.
+            return partsOf(value)
+                .map((each) => tidiedAll(ANSWER, isFields(each) ? each : { name: each }))
+                .filter(({ name }) => name);
         case "list":
             return partsOf(value).map((each) => tidiedAll(field.fields, each));
-        default:
+        case "text":
+        case "link":
+        case "lesson":
             return textIn(value);
+        default:
+            return valueIn(field, value);
     }
 }
 
@@ -133,48 +197,35 @@ export const tidiedAll = (fields: Fields, value: unknown): Record<string, unknow
         Object.entries(fields).map(([key, field]) => [key, tidied(field, isFields(value) ? value[key] : undefined)]),
     );
 
-function isDrawable(value: unknown): boolean {
-    try {
-        return isCubeFields(value) && Boolean(buildFigure("", cubeSpec(value)));
-    } catch {
-        return false;
-    }
-}
+/** Tells whether a field still holds what it starts with. */
+export const isUsual = (field: Field, value: unknown): boolean =>
+    JSON.stringify(value) === JSON.stringify(tidied(field, undefined));
 
 /** Tells whether a single value cannot be shown on the site. */
-export function isWrong({ type, isRequired }: Field, value: unknown): boolean {
+export function isWrong(field: Field, value: unknown): boolean {
+    const { type, isRequired } = field;
     const written = type === "words" && isFields(value) ? textIn(value.vi) : textIn(value);
 
-    if (type === "answers") {
-        return Boolean(isRequired) && !partsOf(value).length;
-    }
-
-    if (type === "cube") {
-        return !isDrawable(value);
-    }
-
-    if (!written) {
-        return Boolean(isRequired);
-    }
-
     switch (type) {
-        case "link":
-            return !isLink(written);
-        case "website":
-            return !isWebAddress(written);
+        case "answers":
+            return Boolean(isRequired) && !partsOf(value).length;
+        case "choice":
+        case "number":
+        case "hue":
         case "color":
-            return !isColor(written);
-        case "moves":
-            return !written.split(/\s+/).every((move) => isMove(move));
+        case "toggle":
+            return valueIn(field, value) !== value;
+        case "link":
+            return written ? !isLink(written) : Boolean(isRequired);
         default:
-            return false;
+            return !written && Boolean(isRequired);
     }
 }
 
 interface Leaf {
     field: Field;
     value: unknown;
-    /** Where it is in the page, such as `steps.items.0.alg`. */
+    /** Where it is in the page, such as `items.0.name`. */
     place: string;
 }
 
@@ -185,18 +236,21 @@ export const leavesOf = (fields: Fields, value: unknown, place = ""): Leaf[] =>
         const at = place + key;
 
         switch (field.type) {
-            case "group":
-                return leavesOf(field.fields, own, `${at}.`);
             case "list":
                 return partsOf(own).flatMap((each, i) => leavesOf(field.fields, each, `${at}.${i}.`));
+            case "answers":
+                return [
+                    { field, value: own, place: at },
+                    ...partsOf(own).flatMap((each, i) => leavesOf(ANSWER, each, `${at}.${i}.`)),
+                ];
             default:
                 return [{ field, value: own, place: at }];
         }
     });
 
-/** Returns the pages of this site that a page leads to. */
-export const pagesIn = (path: SettingName, content: unknown): string[] =>
-    leavesOf(SETTINGS[path], content).flatMap(({ field, value }) => {
+/** Returns the pages of this site that a form leads to. */
+export const pagesIn = (fields: Fields, content: unknown): string[] =>
+    leavesOf(fields, content).flatMap(({ field, value }) => {
         const page = field.type === "link" ? targetOf(textIn(value))?.path : field.type === "lesson" && textIn(value);
 
         return page ? [page] : [];
@@ -207,10 +261,10 @@ interface Said {
     text: string;
 }
 
-/** Returns every text of a page by its place, once for each language it is written in. */
-const textsOf = (path: SettingName, content: unknown): Map<string, Said> =>
+/** Returns every text of a form by its place, once for each language it is written in. */
+const textsOf = (fields: Fields, content: unknown): Map<string, Said> =>
     new Map(
-        leavesOf(SETTINGS[path], content).flatMap(({ field, value, place }): [string, Said][] => {
+        leavesOf(fields, content).flatMap(({ field, value, place }): [string, Said][] => {
             if (field.type === "words") {
                 return LOCALES.map((locale) => [
                     `${place} ${locale}`,
@@ -218,15 +272,16 @@ const textsOf = (path: SettingName, content: unknown): Map<string, Said> =>
                 ]);
             }
 
-            const shown = field.type === "cube" && isFields(value) ? value.alg : value;
-
-            return [[place, { text: Array.isArray(shown) ? shown.join(", ") : textIn(shown) }]];
+            // The answers follow as texts of their own, and only their names say which ones there are.
+            return field.type === "answers"
+                ? []
+                : [[place, { text: typeof value === "string" ? value.trim() : JSON.stringify(value ?? "") }]];
         }),
     );
 
-/** Lists the texts that differ between two copies of a page, in the order of its form. */
-export function changesIn(path: SettingName, before: unknown, after: unknown) {
-    const [old, now] = [textsOf(path, before), textsOf(path, after)];
+/** Lists the texts that differ between two copies of a form, in its order. */
+export function changesIn(fields: Fields, before: unknown, after: unknown) {
+    const [old, now] = [textsOf(fields, before), textsOf(fields, after)];
 
     return [...new Set([...now.keys(), ...old.keys()])]
         .map((place) => ({
@@ -235,4 +290,29 @@ export function changesIn(path: SettingName, before: unknown, after: unknown) {
             after: now.get(place)?.text ?? "",
         }))
         .filter((each) => each.before !== each.after);
+}
+
+/** Tells whether something in a form is no such thing, where what is still empty does not count. */
+export const hasWrongText = (fields: Fields, content: unknown): boolean =>
+    leavesOf(fields, content).some(({ field, value }) => isWrong({ ...field, isRequired: false }, value));
+
+/** Lists the fields that a part cannot do without and that are still empty. */
+export const missingIn = (fields: Fields, content: unknown): Leaf[] =>
+    leavesOf(fields, content).filter(
+        ({ field, value }) => isWrong(field, value) && !isWrong({ ...field, isRequired: false }, value),
+    );
+
+/** Tells whether a text of a form is not translated into a language yet. */
+export const lacksWords = (locale: Locale, fields: Fields, content: unknown): boolean =>
+    leavesOf(fields, content).some(({ field, value }) => {
+        const words = field.type === "words" ? (value as Localized<string>) : undefined;
+
+        return words && !words[locale] && hasVietnamese(words[SOURCE]);
+    });
+
+/** Tells whether a part is made of entries and has none yet, so there is nothing to show. */
+export function isUnfilled(fields: Fields, content: unknown): boolean {
+    const lists = Object.keys(fields).filter((key) => fields[key]?.type === "list");
+
+    return lists.length > 0 && lists.every((key) => !partsOf(isFields(content) ? content[key] : undefined).length);
 }

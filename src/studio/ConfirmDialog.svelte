@@ -5,6 +5,8 @@
         /** Name of the button that goes on, which loses something. */
         yes: string;
         no: string;
+        /** Another way to go on that loses nothing, which tells whether it worked. */
+        also?: { name: string; act: () => Promise<boolean> };
     }
 </script>
 
@@ -36,8 +38,8 @@
 <dialog
     bind:this={dialog}
     role="alertdialog"
-    aria-labelledby="question"
-    aria-describedby="question-text"
+    aria-labelledby={question && "question"}
+    aria-describedby={question && "question-text"}
     onclose={() => settle(false)}
 >
     {#if question}
@@ -47,6 +49,10 @@
             <!-- First, so it holds the focus and a hasty Enter loses nothing. -->
             <button type="button" class="button ghost" onclick={() => settle(false)}>{question.no}</button>
             <button type="button" class="button risky" onclick={() => settle(true)}>{question.yes}</button>
+            {#if question.also}
+                {const { name, act } = $derived(question.also)}
+                <button type="button" class="button" onclick={async () => settle(await act())}>{name}</button>
+            {/if}
         </div>
     {/if}
 </dialog>

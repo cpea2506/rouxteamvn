@@ -1,8 +1,12 @@
 // Marks what differs between two copies of a lesson, so a review shows it in its place on the page.
+import { flat } from "../lib/content/figures.ts";
 import type { Mark, Run } from "../lib/content/types.ts";
-import type { Locale } from "../lib/types.ts";
+import { localized, type Locale } from "../lib/types.ts";
+import { textIn } from "./shared/pages.ts";
 import type { CubeBlock, LessonBlock, LessonItem, Words } from "./lessons.ts";
 import { joined, placesIn, stable } from "./shared/merge.ts";
+
+type Columns = Extract<LessonBlock, { type: "columns" }>;
 
 const wordsOf = (runs: Run[]): Run[] =>
     runs.flatMap((run) => (run.text.match(/\S+\s*|\s+/g) ?? []).map((text) => ({ ...run, text })));
@@ -72,7 +76,7 @@ function paired<T>(before: T[], after: T[]): { was?: T; is?: T }[] {
 }
 
 const cubesIn = (blocks: LessonBlock[]): string[] =>
-    blocks.flatMap((block) => (block.type === "grid" ? block.cubes.map(({ id }) => id) : []));
+    flat(blocks).flatMap((block) => (block.type === "grid" ? block.cubes.map(({ id }) => id) : []));
 
 /** Tells whether two copies are one block that changed, and not one in the place of another. */
 function isSameBlock(was: LessonBlock, is: LessonBlock): boolean {
@@ -84,6 +88,10 @@ function isSameBlock(was: LessonBlock, is: LessonBlock): boolean {
         return was.src === is.src;
     }
 
+    if (was.type === "widget" && is.type === "widget") {
+        return was.kind === is.kind;
+    }
+
     const isText = ({ type }: LessonBlock) => type === "heading" || type === "paragraph";
 
     return was.type === is.type || (isText(was) && isText(is));
@@ -91,7 +99,7 @@ function isSameBlock(was: LessonBlock, is: LessonBlock): boolean {
 
 /** Marks two copies for a reader of one language, with what was taken out still in its old place. */
 export function markedBlocks(locale: Locale, before: LessonBlock[], after: LessonBlock[]): LessonBlock[] {
-    const runsIn = ({ vi, en }: Words): Run[] => (locale === "vi" ? (vi ?? en) : (en ?? vi)) ?? [];
+    const runsIn = (words: Words): Run[] => textIn(locale, words);
     /** Cubes that only moved, which stand where they are now and not where they were as well. */
     const kept = new Set(cubesIn(after));
 
@@ -135,6 +143,26 @@ export function markedBlocks(locale: Locale, before: LessonBlock[], after: Lesso
         });
     }
 
+    /** Marks each column by itself, and leaves one that is gone at the end. */
+    function columnsOf(was: Columns | undefined, is: Columns | undefined): Columns {
+        const block = (is ?? was)!;
+        const old = was?.columns ?? [];
+        const now = is?.columns ?? [];
+        const count = Math.max(old.length, now.length);
+        const styleOf = (each: Columns) => stable({ ...each, columns: [] });
+
+        return {
+            ...block,
+            widths: Array.from({ length: count }, (_, i) => block.widths[i] ?? was?.widths[i] ?? 1),
+            columns: Array.from({ length: count }, (_, i) => ({
+                blocks: paired(old[i]?.blocks ?? [], now[i]?.blocks ?? []).flatMap((pair) =>
+                    blocksOf(pair.was, pair.is),
+                ),
+            })),
+            ...(was && is && styleOf(was) !== styleOf(is) ? { mark: "added" } : {}),
+        };
+    }
+
     function blocksOf(was: LessonBlock | undefined, is: LessonBlock | undefined): LessonBlock[] {
         if (was && is && !isSameBlock(was, is)) {
             return [...blocksOf(was, undefined), ...blocksOf(undefined, is)];
@@ -149,7 +177,7 @@ export function markedBlocks(locale: Locale, before: LessonBlock[], after: Lesso
         switch (block.type) {
             case "heading":
             case "paragraph": {
-                const lookOf = (each: LessonBlock) => stable({ ...each, id: "", vi: [], en: [] });
+                const lookOf = (each: LessonBlock) => stable({ ...each, id: "", ...localized(() => []) });
                 const isRestyled = Boolean(was && is) && lookOf(was!) !== lookOf(is!);
 
                 return [{ ...block, ...textOf(was as Words | undefined, is as Words | undefined, isRestyled) }];
@@ -166,8 +194,11 @@ export function markedBlocks(locale: Locale, before: LessonBlock[], after: Lesso
 
                 return cubes.length ? [{ ...block, cubes }] : [];
             }
+            case "columns":
+                return [columnsOf(was as Columns | undefined, is as Columns | undefined)];
             case "image":
             case "embed":
+            case "widget":
                 return [{ ...block, mark: is ? "added" : "removed" }];
         }
     }

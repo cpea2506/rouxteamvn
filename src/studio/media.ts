@@ -1,5 +1,5 @@
 import type { Node } from "prosemirror-model";
-import { blockAt, insertAfter, setAttrs } from "./commands.ts";
+import { blockAt, insertAfter, setAttrs } from "./blocks.ts";
 import type { LessonEditor } from "./editor.svelte.ts";
 import { playerOf, secured } from "./embed.ts";
 import { alertOf, textOf } from "./failures.ts";

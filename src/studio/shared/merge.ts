@@ -1,15 +1,34 @@
 // Joins two people's changes to one lesson, which only clash when both changed the same place.
-import { LOCALES, type Localized } from "../../lib/types.ts";
+import { LOCALES, SOURCE, localized, type Localized } from "../../lib/types.ts";
+import type { Place } from "../../lib/content/types.ts";
 import type { LessonBlock } from "../lessons.ts";
 import { isFields } from "../safe.ts";
+import { SETTINGS, WIDGETS, type Fields } from "../settings.ts";
 import type { Stored } from "./pages.ts";
 
 type Value = unknown;
 
+/** Returns the names of the lists that a form holds. */
+const listsIn = (fields: Fields): string[] =>
+    Object.entries(fields).flatMap(([name, field]) => {
+        if (field.type === "list") {
+            return [name, ...listsIn(field.fields)];
+        }
+
+        return field.type === "answers" ? [name] : [];
+    });
+
 /** Lists whose entries can be added, removed and moved. Any other list, such as text, is whole. */
-const LISTS = new Set(["blocks", "items", "cubes"]);
+const LISTS = new Set([
+    "blocks",
+    "items",
+    "cubes",
+    "columns",
+    ...Object.values({ ...WIDGETS, ...SETTINGS }).flatMap(listsIn),
+]);
+
 /** Parts of a cube that only make sense together. */
-const WHOLE = new Set(["fields", "cube"]);
+const WHOLE = new Set(["fields"]);
 const EQUAL = 3;
 const RELATED = 1;
 
@@ -45,7 +64,17 @@ export function joined<T>(value: T): T {
 }
 
 /** Joins the text of a block, but not the algorithms of a cube, which are a list of their own. */
-export const joinedText = (block: LessonBlock): LessonBlock => (block.type === "grid" ? block : joined(block));
+export function joinedText(block: LessonBlock): LessonBlock {
+    switch (block.type) {
+        case "grid":
+        case "widget":
+            return block;
+        case "columns":
+            return { ...block, columns: block.columns.map(({ blocks }) => ({ blocks: blocks.map(joinedText) })) };
+        default:
+            return joined(block);
+    }
+}
 
 /** Returns what an entry can be known by after a change, such as its text in one language. */
 function marksOf(value: Value): string[] {
@@ -53,7 +82,7 @@ function marksOf(value: Value): string[] {
         return [];
     }
 
-    const own = ["id", "file", "src"].flatMap((key) => {
+    const own = ["id", "file", "src", "name", "href"].flatMap((key) => {
         const name = value[key];
 
         return typeof name === "string" && name ? [`${key}:${name}`] : [];
@@ -65,7 +94,13 @@ function marksOf(value: Value): string[] {
         return Array.isArray(text) && text.length ? [`${key}:${stable(text)}`] : [];
     });
 
-    const inner = [value.cubes, value.items, isFields(value.children) ? value.children.items : []];
+    const inner = [
+        value.cubes,
+        value.items,
+        value.blocks,
+        value.columns,
+        isFields(value.children) ? value.children.items : [],
+    ];
 
     return [...own, ...texts, ...inner.flatMap((list): Value[] => (Array.isArray(list) ? list : [])).flatMap(marksOf)];
 }
@@ -313,21 +348,68 @@ export function merged<T>(base: T, mine: T, theirs: T): Merged<T> {
 type Name = Localized<string>;
 
 /** Marks a name nobody has translated, which is stored twice and would seem changed twice. */
-const nameOf = ({ vi, en }: Name) => ({ vi, en: en === vi ? null : en });
-const nameFrom = ({ vi, en }: ReturnType<typeof nameOf>): Name => ({ vi, en: en ?? vi });
+const nameOf = (name: Name): Localized<string | null> =>
+    localized((locale) => (locale !== SOURCE && name[locale] === name[SOURCE] ? null : name[locale]));
 
-const comparable = ({ title, banner, color, blocks }: Stored) => ({
+const nameFrom = (name: ReturnType<typeof nameOf>): Name => localized((locale) => name[locale] ?? name[SOURCE] ?? "");
+
+type Columns = Extract<LessonBlock, { type: "columns" }>;
+type Parts = { blocks: LessonBlock[]; width?: number; place?: Place }[];
+
+/** Puts what is kept about each column into it, so that it is added, moved and deleted with it. */
+function gathered(block: LessonBlock): unknown {
+    if (block.type !== "columns") {
+        return block;
+    }
+
+    const { widths, places, columns, ...rest } = block;
+
+    const parts: Parts = columns.map(({ blocks }, i) => ({
+        blocks,
+        width: widths[i] ?? 1,
+        place: places?.[i] ?? "start",
+    }));
+
+    return { ...rest, columns: parts };
+}
+
+/** Turns that back into one list for each, which are as long as there are columns. */
+function spread(block: LessonBlock): LessonBlock {
+    if (block.type !== "columns") {
+        return block;
+    }
+
+    const parts = block.columns as Parts;
+    const places = parts.map(({ place = "start" }) => place);
+
+    return {
+        ...(block as Omit<Columns, "widths">),
+        widths: parts.map(({ width = 1 }) => width),
+        ...(places.some((place) => place !== "start") ? { places } : {}),
+        columns: parts.map(({ blocks }) => ({ blocks })),
+    };
+}
+
+const comparable = ({ title, banner, description, color, layout, credits, blocks }: Stored) => ({
     title: nameOf(title),
     banner: nameOf(banner),
+    ...(description ? { description } : {}),
     ...(color ? { color } : {}),
-    blocks: blocks.map(joinedText),
+    ...(layout ? { layout } : {}),
+    ...(credits ? { credits } : {}),
+    blocks: blocks.map(joinedText).map(gathered) as LessonBlock[],
 });
 
 export function mergedLesson(base: Stored, mine: Stored, theirs: Stored): Merged<Stored> {
     const { value, clashes } = merged(comparable(base), comparable(mine), comparable(theirs));
 
     return {
-        value: { ...value, title: nameFrom(value.title), banner: nameFrom(value.banner) },
+        value: {
+            ...value,
+            title: nameFrom(value.title),
+            banner: nameFrom(value.banner),
+            blocks: value.blocks.map(spread),
+        },
         clashes,
     };
 }

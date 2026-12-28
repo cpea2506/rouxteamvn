@@ -1,6 +1,7 @@
 <script lang="ts">
     import { i18n } from "../lib/i18n.svelte.ts";
-    import type { LessonLink } from "./lessons.ts";
+    import { REPORT_LINK } from "../lib/report.ts";
+    import { addressOf, type LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {
@@ -15,7 +16,7 @@
     let link = $state("");
 
     const address = $derived(link.trim());
-    const isLink = $derived(/^(https?:\/\/\S+\.\S+|\/[^\s/\\]\S*)$/.test(address));
+    const isLink = $derived(/^(https?:\/\/\S+\.\S+|\/([^\s/\\]\S*)?)$/.test(address));
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -34,11 +35,12 @@
     </label>
     <label>
         <span>{say("linkLesson")}</span>
-        <select value="" onchange={({ currentTarget }) => onapply(`/${currentTarget.value}`)}>
+        <select value="" onchange={({ currentTarget }) => onapply(currentTarget.value)}>
             <option value="" disabled>{say("choose")}</option>
             {#each lessons as { path, title } (path)}
-                <option value={path}>{title[i18n.locale]}</option>
+                <option value={addressOf(path)}>{title[i18n.locale] || title.vi}</option>
             {/each}
+            <option value={REPORT_LINK}>{say("reportForm")}</option>
         </select>
     </label>
     <div class="buttons">

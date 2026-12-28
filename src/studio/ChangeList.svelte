@@ -38,7 +38,7 @@
         display: flex;
         gap: 10px;
         align-items: baseline;
-        line-height: 1.5;
+        line-height: var(--leading-note);
     }
 
     .locale {

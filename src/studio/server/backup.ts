@@ -7,7 +7,7 @@ export interface Store {
 interface Source {
     account: string;
     database: string;
-    /** Token that may only export databases. */
+    /** Token that may edit databases, which exporting asks for. */
     token: string;
 }
 

@@ -1,12 +1,26 @@
-import type { CubeFields, ImageSize, Look, Mark, Run } from "../lib/content/types.ts";
+import type {
+    Align,
+    ColumnsStyle,
+    Credits,
+    CreditsChoice,
+    CubeFields,
+    HeadingLevel,
+    ImageSize,
+    Look,
+    Mark,
+    PageLayout,
+    Run,
+} from "../lib/content/types.ts";
+import type { Totals } from "../lib/content/values.ts";
+import type { Widget } from "../lib/content/widgets.ts";
 import type { SettingName } from "../lib/content/settings.ts";
+import type { NewReport } from "../lib/report.ts";
 import type { Localized } from "../lib/types.ts";
+import type { Following } from "./preferences.ts";
+import { proofOf } from "./shared/password.ts";
 
-/** Text in both languages. A missing one means nobody has written it yet, so the other shows. */
-export interface Words {
-    vi: Run[] | null;
-    en: Run[] | null;
-}
+/** Text in each language. A missing one means nobody has written it yet, so the original shows. */
+export type Words = Localized<Run[] | null>;
 
 export interface LessonItem extends Words {
     children?: { ordered: boolean; items: Words[] };
@@ -16,20 +30,24 @@ export interface CubeBlock {
     type: "cube";
     id: string;
     fields: CubeFields;
-    enTitle: string;
-    /** English lines for algorithms that are written with words. */
-    enAlgs: string[] | null;
+    /** Titles in the translations, whose original is one of the fields. */
+    titles: Partial<Localized<string>>;
     mark?: Mark;
 }
 
+export type WidgetBlock = { type: "widget"; mark?: Mark } & Widget;
+
 export type LessonBlock =
-    | ({ type: "heading"; level: 2 | 3 | 4; id: string } & Words)
-    | ({ type: "paragraph"; look: Look | null; color?: string } & Words)
+    | ({ type: "heading"; level: HeadingLevel; id: string; align?: Align } & Words)
+    | ({ type: "paragraph"; look: Look | null; color?: string; align?: Align } & Words)
     | { type: "list"; ordered: boolean; start: number; items: LessonItem[] }
-    | { type: "image"; file: string; alt: Localized<string>; size: ImageSize | null; mark?: Mark }
+    | { type: "image"; file: string; alt: Localized<string>; size: ImageSize | null; align?: Align; mark?: Mark }
     | { type: "embed"; src: string; openUrl: string; mark?: Mark }
     /** Cubes side by side, or a single one. */
-    | { type: "grid"; cubes: CubeBlock[] };
+    | { type: "grid"; cubes: CubeBlock[] }
+    | WidgetBlock
+    /** Blocks side by side, which hold any other block but no columns. */
+    | ({ type: "columns"; columns: { blocks: LessonBlock[] }[]; mark?: Mark } & ColumnsStyle);
 
 export interface Lesson {
     path: string;
@@ -39,8 +57,14 @@ export interface Lesson {
     title: Localized<string>;
     /** Large heading of the page, empty when it is the same as the name. */
     banner: Localized<string>;
+    /** What a shared link tells about the page, in the original language like the file that it leads to. */
+    description?: string;
     /** Colour of the section, on a main item of the menu that does not have the usual one. */
     color?: string;
+    layout?: PageLayout;
+    credits?: CreditsChoice;
+    /** Who wrote this copy, as far as they gave a name. Studio only shows it and never sends it back. */
+    history?: Credits;
     blocks: LessonBlock[];
 }
 
@@ -50,20 +74,22 @@ export interface PageLink<Path extends string = string> {
     draft: string;
     /** The copy readers see, or null for a page that is not on the site yet. */
     published: string | null;
-    /** Who saved the draft. */
+    /** Name of who saved the draft, or empty for somebody who was deleted since. */
     author: string;
 }
 
 export interface LessonLink extends PageLink {
     title: Localized<string>;
     color?: string;
-    /** Another page of the site leads to this lesson, so it cannot be deleted. */
+    /** Every page leads to this one, so it cannot be deleted. */
     isFixed: boolean;
+    /** Nobody else has saved anything in it. */
+    isOwn: boolean;
 }
 
 export type SettingLink = PageLink<SettingName>;
 
-/** A page beside the lessons, such as the home page. */
+/** A page beside the lessons, which holds the links of the menu and the footer. */
 export interface Setting {
     path: SettingName;
     /** The saved copy this one started from. */
@@ -71,23 +97,113 @@ export interface Setting {
     content: Record<string, unknown>;
 }
 
-/** An editor saves drafts, and a publisher also puts them on the site. */
+/** An editor saves drafts. A publisher, called administrator, also puts them on the site and manages people. */
 export const ROLES = ["editor", "publisher"] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Most bytes of a picture, which has to fit in one row of the database. */
 export const MAX_PICTURE = 1_900_000;
 
+/** The page at the address of the site itself, which is always there. */
+export const HOME = "home";
+
+/** Returns where a page of this site is, as links to it are kept. */
+export const addressOf = (path: string): string => (path === HOME ? "/" : `/${path}`);
+
 /** Returns the path of the lesson that holds this one, empty for a main item of the menu. */
 export const parentOf = (path: string): string => path.split("/").slice(0, -1).join("/");
+
+/** Lists each lesson right after the one that holds it, as the menu of the site does. */
+export function inMenuOrder(lessons: readonly LessonLink[], root = ""): LessonLink[] {
+    return lessons
+        .filter(({ path }) => parentOf(path) === root)
+        .flatMap((each) => [each, ...inMenuOrder(lessons, each.path)]);
+}
 
 export interface Person {
     email: string;
     role: Role;
+    /** What others call them, or empty. */
+    name: string;
+}
+
+/** A person as those see them who manage people. */
+export interface Member extends Person {
+    /** Set for somebody who cannot come in for now. */
+    isOff: boolean;
+    isHere: boolean;
+    /** Nobody can sign in without one. */
+    hasPassword: boolean;
+    /** When they last had Studio open, in milliseconds, or null for somebody who was only invited. */
+    seen: number | null;
+}
+
+/** What changes about the person with this address. */
+export interface PersonChange extends Partial<Omit<Person, "email">> {
+    email: string;
+    isOff?: boolean;
+    /** The new address, which takes over all that the person wrote. */
+    address?: string;
+}
+
+/** Longest name of a person. */
+export const MAX_NAME = 60;
+
+/** What somebody does in Studio, where a tab that is open but not used is idle. */
+export const ACTIVITIES = ["editing", "viewing", "idle"] as const;
+export type Activity = (typeof ACTIVITIES)[number];
+
+/** Where one tab is, which it tells the server again and again. */
+export interface Beat {
+    client: string;
+    path: string;
+    /** The block with the cursor, such as `3` or `3.1.0` inside columns, or empty. */
+    place: string;
+    activity: Activity;
+    isLeaving?: boolean;
+}
+
+export interface Colleague extends Omit<Beat, "isLeaving"> {
+    name: string;
+    /** Set for another tab of the same person. */
+    isMe: boolean;
+}
+
+/** Which copies of a page are the newest. */
+export type Copies = Pick<PageLink, "draft" | "published">;
+
+export interface Company {
+    others: Colleague[];
+    /** The page this tab has open, or null for one that is gone. */
+    page: Copies | null;
+    /** How many reports of readers nobody has dealt with yet. */
+    reports: number;
+}
+
+/** What a reader wrote about a page. */
+export interface Report extends NewReport {
+    id: number;
+    created: number;
+    isDone: boolean;
+}
+
+/** The weekly copy of the database, which only administrators hear about. */
+export interface Backup {
+    /** Day of the last one, such as `2026-12-28`, or nothing before the first. */
+    day: string | null;
+    /** Whether the next one should have come by now. */
+    isLate: boolean;
 }
 
 export interface Me extends Person {
     site: string;
+    /** Address of Studio on the web, which goes with the password to somebody new. */
+    studio: string;
+    /** Whether there is a sign-in, which Studio on the own computer goes without. */
+    canSignOut: boolean;
+    /** What this person chose, which they find again on every computer. */
+    preferences: Following;
+    backup?: Backup;
 }
 
 export interface SaveResult<T = Omit<Lesson, "path" | "version">> {
@@ -105,6 +221,10 @@ export type Failure =
     | "outdated"
     | "busy"
     | "invalid"
+    /** A part of the page lacks something. The detail names its kind and the empty fields. */
+    | "unfinished"
+    /** A cube has more moves than a browser can draw. */
+    | "longCube"
     | "build"
     | "server"
     | "forbidden"
@@ -112,7 +232,22 @@ export type Failure =
     /** The lesson links to one that is not on the site. */
     | "linking"
     | "lastPublisher"
+    /** The address is on the list already. */
+    | "personExists"
+    /** Somebody else took the person off the list. */
+    | "personGone"
+    /** A name is too long, or it is an address that readers would see. */
+    | "personName"
     | "offline"
+    /** Nobody is signed in here, or not any more. */
+    | "expired"
+    /** The address or the password is wrong, without telling which. */
+    | "wrongSignIn"
+    /** The old password does not fit, while somebody sets a new one. */
+    | "wrongPassword"
+    | "tooManyTries"
+    /** Whoever is signed in may not come in, or not any more. */
+    | "unlisted"
     | "linked"
     | "fixed"
     | "parent"
@@ -133,20 +268,33 @@ export class StudioError extends Error {
     }
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+async function request<T>(url: string, init?: RequestInit & { headers: Record<string, string> }): Promise<T> {
     let response: Response;
+    let text: string;
     let body;
+    // A connection that hangs would otherwise keep Studio waiting for ever. Publishing builds the site first.
+    const signal = AbortSignal.timeout(init?.method === "POST" ? 150_000 : 30_000);
 
     try {
-        // A sign-in that ran out answers with a page of its own, which is no use here.
-        response = await fetch(url, { redirect: "error", ...init });
-        body = await response.json();
+        response = await fetch(url, { signal, ...init });
+        text = await response.text();
     } catch {
         throw new StudioError("offline");
     }
 
+    if (response.status === 401) {
+        throw new StudioError("expired");
+    }
+
+    try {
+        body = JSON.parse(text);
+    } catch {
+        // Something did answer, such as the page that Cloudflare shows while a server is down.
+        throw new StudioError("server", response.ok ? "" : String(response.status));
+    }
+
     if (!response.ok) {
-        throw new StudioError(body.failure, body.detail);
+        throw new StudioError(body?.failure ?? "server", body?.detail);
     }
 
     return body as T;
@@ -161,12 +309,21 @@ const send = <T>(url: string, body: unknown): Promise<T> =>
 
 export const store = {
     me: () => request<Me>("/api/me"),
+    signIn: async (email: string, password: string) =>
+        send<null>("/api/sign-in", { email, proof: await proofOf(email, password) }),
+    signOut: () => send<null>("/api/sign-out", {}),
+    changePassword: async (email: string, old: string, next: string) =>
+        send<null>("/api/password", { old: await proofOf(email, old), next: await proofOf(email, next) }),
     menu: () => request<LessonLink[]>("/api/menu"),
+    /** Counts of what the site has, which every build of it works out. */
+    totals: (site: string) => request<Totals>(`${site}totals.json`),
     open: (path: string, version = "") =>
         request<Lesson>(`/api/lesson?${new URLSearchParams({ path, ...(version && { version }) })}`),
     /** Keeps a lesson. A forced one wins where somebody else changed the same place. */
     save: (lesson: Lesson, isForced = false) => send<SaveResult>("/api/save", { lesson, isForced }),
     publish: (path: string, version: string) => send<LessonLink[]>("/api/publish", { path, version }),
+    /** Builds the site again from what is published, after a build that failed. */
+    build: () => send<null>("/api/build", {}),
     /** Returns where a website is, if it lets a lesson show it. */
     findWebsite: async (address: string) => (await send<{ address: string }>("/api/embed", { address })).address,
     settings: () => request<SettingLink[]>("/api/settings"),
@@ -175,8 +332,33 @@ export const store = {
     saveSetting: (setting: Setting, isForced = false) =>
         send<SaveResult<Setting["content"]>>("/api/setting", { setting, isForced }),
     publishSetting: (path: string, version: string) => send<SettingLink[]>("/api/settings", { path, version }),
-    people: () => request<Person[]>("/api/people"),
-    setRole: (email: string, role: Role) => send<Person[]>("/api/people", { email, role }),
+    people: () => request<Member[]>("/api/people"),
+    addPerson: async (person: Person, password: string) =>
+        send<Member[]>("/api/people/add", { ...person, proof: await proofOf(person.email, password) }),
+    /** Changes a person, who needs a new password together with a new address. */
+    changePerson: async (change: PersonChange, password?: string) =>
+        send<Member[]>("/api/people", {
+            ...change,
+            ...(password && { proof: await proofOf(change.address ?? change.email, password) }),
+        }),
+    removePerson: (email: string) => send<Member[]>("/api/people/remove", { email }),
+    /** Sets what others call the person who is signed in. */
+    setName: (name: string) => send<Me>("/api/name", { name }),
+    /** Keeps what the person chose, where null goes back to the usual choice. */
+    choose: (choices: object) => send<null>("/api/preferences", choices),
+    beat: (beat: Beat) => send<Company>("/api/presence", beat),
+    reports: () => request<Report[]>("/api/reports"),
+    /** Puts a report away once it is dealt with, or takes it back. */
+    settleReport: (id: number, isDone: boolean) => send<Report[]>("/api/reports", { id, isDone }),
+    removeReport: (id: number) => send<Report[]>("/api/reports/remove", { id }),
+    /** Tells that a tab is closing, which the browser still sends after the page is gone. */
+    leave: (beat: Beat): void =>
+        void fetch("/api/presence", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ...beat, isLeaving: true }),
+            keepalive: true,
+        }).catch(() => undefined),
     reorder: (paths: string[]) => send<LessonLink[]>("/api/menu", { paths }),
     create: (title: Localized<string>, parent: string) => send<{ path: string }>("/api/create", { title, parent }),
     remove: (path: string, version: string) => send<LessonLink[]>("/api/remove", { path, version }),

@@ -1,13 +1,35 @@
-// Turns a lesson into the document of one language and back. The other language rides along.
-import type { Mark, Node } from "prosemirror-model";
-import type { Run } from "../lib/content/types.ts";
-import type { OutlineItem } from "../lib/Outline.svelte";
-import { hasVietnamese, isListed } from "../lib/text.ts";
-import type { Locale } from "../lib/types.ts";
-import type { CubeBlock, Lesson, LessonBlock, LessonItem, Words } from "./lessons.ts";
+// Turns a lesson into the document of one language and back. The other languages ride along.
+import type { Attrs, Mark, Node } from "prosemirror-model";
+import type { Place, Run } from "../lib/content/types.ts";
+import { hasVietnamese } from "../lib/text.ts";
+import { STILL } from "../lib/content/motion.ts";
+import { PLACEHOLDER } from "../lib/content/values.ts";
+import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../lib/types.ts";
+import type { CubeBlock, Lesson, LessonBlock, LessonItem, WidgetBlock, Words } from "./lessons.ts";
 import { marks, nodes, schema } from "./schema.ts";
+import { WIDGETS, lacksWords } from "./settings.ts";
+import { textIn } from "./shared/pages.ts";
 
-const otherOf = (locale: Locale): Locale => (locale === "vi" ? "en" : "vi");
+/** The text of a block in the languages that are not shown, as far as somebody wrote it. */
+export type Other = Partial<Localized<Run[]>>;
+
+/** Returns nothing rather than an empty object, so that one look tells whether there is other text. */
+export const otherFrom = (textOf: (locale: Locale) => Run[] | null | undefined): Other | null => {
+    const texts = LOCALES.flatMap((locale) => {
+        const runs = textOf(locale);
+
+        return runs ? [[locale, runs]] : [];
+    });
+
+    return texts.length ? Object.fromEntries(texts) : null;
+};
+
+const otherThan = (shown: Locale, words: Words): Other | null =>
+    otherFrom((locale) => (locale === shown ? null : words[locale]));
+
+/** Changes the text of a block in each of its other languages. */
+export const mapOther = (other: Other | null, change: (runs: Run[], locale: Locale) => Run[]): Other | null =>
+    other && otherFrom((locale) => other[locale] && change(other[locale], locale));
 
 function marksOf({ bold, italic, color, href }: Run): Mark[] {
     return [
@@ -20,16 +42,18 @@ function marksOf({ bold, italic, color, href }: Run): Mark[] {
 
 const inline = (runs: Run[]): Node[] =>
     runs.flatMap((run) =>
-        run.text
-            .split(/(\n)/)
-            .filter(Boolean)
-            .map((text) => (text === "\n" ? nodes.hard_break.create() : schema.text(text, marksOf(run)))),
+        run.value
+            ? [nodes.value.create({ name: run.value }, null, marksOf(run))]
+            : run.text
+                  .split(/(\n)/)
+                  .filter(Boolean)
+                  .map((text) => (text === "\n" ? nodes.hard_break.create() : schema.text(text, marksOf(run)))),
     );
 
-const contentIn = (locale: Locale, words: Words): Node[] => inline(words[locale] ?? words[otherOf(locale)] ?? []);
+const contentIn = (locale: Locale, words: Words): Node[] => inline(textIn(locale, words));
 
-const paragraph = (locale: Locale, words: Words, look: string | null = null, color: string | null = null): Node =>
-    nodes.paragraph.create({ look, color, other: words[otherOf(locale)] }, contentIn(locale, words));
+const paragraph = (locale: Locale, words: Words, attrs: Attrs = {}): Node =>
+    nodes.paragraph.create({ ...attrs, other: otherThan(locale, words) }, contentIn(locale, words));
 
 function listOf(locale: Locale, ordered: boolean, order: number, items: LessonItem[]): Node {
     const content = items.map((item) =>
@@ -46,15 +70,15 @@ function nodeOf(locale: Locale, block: LessonBlock): Node {
     switch (block.type) {
         case "heading":
             return nodes.heading.create(
-                { level: block.level, id: block.id, other: block[otherOf(locale)] },
+                { level: block.level, id: block.id, align: block.align, other: otherThan(locale, block) },
                 contentIn(locale, block),
             );
         case "paragraph":
-            return paragraph(locale, block, block.look, block.color);
+            return paragraph(locale, block, { look: block.look, color: block.color, align: block.align });
         case "list":
             return listOf(locale, block.ordered, block.start, block.items);
         case "image":
-            return nodes.image.create({ file: block.file, alt: block.alt, size: block.size });
+            return nodes.image.create({ file: block.file, alt: block.alt, size: block.size, align: block.align });
         case "embed":
             return nodes.embed.create({ src: block.src, openUrl: block.openUrl });
         case "grid":
@@ -62,27 +86,38 @@ function nodeOf(locale: Locale, block: LessonBlock): Node {
                 null,
                 block.cubes.map((cube) => nodes.cube.create({ ...cube })),
             );
+        case "widget":
+            return nodes.widget.create({ kind: block.kind, data: block.data });
+        case "columns": {
+            const { widths, order, look, places, motion } = block;
+
+            return nodes.columns.create(
+                { widths, order, look, places, motion },
+                block.columns.map(({ blocks }) => nodes.column.create(null, nodesOf(locale, blocks))),
+            );
+        }
     }
 }
+
+/** Turns blocks into nodes, or into an empty line to write in when there are none. */
+const nodesOf = (locale: Locale, blocks: LessonBlock[]): Node[] =>
+    blocks.length ? blocks.map((block) => nodeOf(locale, block)) : [nodes.paragraph.create()];
 
 export const documentOf = (
     locale: Locale,
     blocks: LessonBlock[],
-    names: Partial<Pick<Lesson, "title" | "banner" | "color">> = {},
-): Node =>
-    nodes.doc.create(
-        { locale, ...names },
-        blocks.length ? blocks.map((block) => nodeOf(locale, block)) : [nodes.paragraph.create()],
-    );
+    names: Partial<Pick<Lesson, "title" | "banner" | "description" | "color" | "layout" | "credits">> = {},
+): Node => nodes.doc.create({ locale, ...names }, nodesOf(locale, blocks));
 
 /** Lists the fields in one order, because runs are compared as text. */
-function runOf({ text, bold, italic, color, href }: Run): Run {
+function runOf({ text, bold, italic, color, href, value }: Run): Run {
     return {
         text,
         ...(bold ? { bold } : {}),
         ...(italic ? { italic } : {}),
         ...(color ? { color } : {}),
         ...(href ? { href } : {}),
+        ...(value ? { value } : {}),
     };
 }
 
@@ -98,11 +133,12 @@ export function runsOf(node: Node): Run[] {
 
         runs.push(
             runOf({
-                text: child.text ?? "",
+                text: child.type === nodes.value ? PLACEHOLDER : (child.text ?? ""),
                 bold: Boolean(find("strong")),
                 italic: Boolean(find("em")),
                 color: find("color")?.attrs.color,
                 href: find("link")?.attrs.href,
+                value: child.attrs.name,
             }),
         );
     });
@@ -115,23 +151,22 @@ const comparable = (runs: Run[]): string => JSON.stringify(runsOf(schema.node("p
 
 const isBlank = (node: Node): boolean => !node.textContent.trim();
 
-/** Emptying the English text leaves the Vietnamese one, while empty Vietnamese text is deleted. */
-export const isGone = (locale: Locale, node: Node): boolean => isBlank(node) && (locale === "vi" || !node.attrs.other);
+/** Emptying a translation leaves the original, while an empty original is deleted with all of its translations. */
+export const isGone = (locale: Locale, node: Node): boolean =>
+    isBlank(node) && (locale === SOURCE || !node.attrs.other);
 
-function wordsOf(locale: Locale, node: Node): Words {
-    const own = runsOf(node);
-    const other = node.attrs.other as Run[] | null;
+function wordsOf(shown: Locale, node: Node): Words {
+    const own = isBlank(node) ? null : runsOf(node);
+    const words: Other = { ...(node.attrs.other as Other | null), ...(own ? { [shown]: own } : {}) };
+    const original = words[SOURCE] ?? own;
+    const same = original && comparable(original);
 
-    if (isBlank(node)) {
-        return { vi: other, en: null };
-    }
+    // Text nobody has translated is stored once, so that every translation follows its changes.
+    return localized((locale) => {
+        const runs = words[locale];
 
-    const isSame = other !== null && comparable(own) === comparable(other);
-
-    // Text nobody has translated is stored in one language, so the other one follows its changes.
-    return locale === "vi"
-        ? { vi: own, en: isSame ? null : other }
-        : { vi: other ?? own, en: isSame || !other ? null : own };
+        return locale === SOURCE ? original : runs && comparable(runs) !== same ? runs : null;
+    });
 }
 
 function itemsOf(locale: Locale, list: Node): LessonItem[] {
@@ -167,11 +202,28 @@ function itemsOf(locale: Locale, list: Node): LessonItem[] {
 
 export const children = (node: Node): Node[] => Array.from({ length: node.childCount }, (_, i) => node.child(i));
 
+export const widgetOf = ({ attrs: { kind, data } }: Node) => ({ type: "widget", kind, data }) as WidgetBlock;
+
+/** Lists every cube of a lesson that is being edited. */
+export function cubesIn(doc: Node): CubeBlock[] {
+    const cubes: CubeBlock[] = [];
+
+    doc.descendants((node) => {
+        if (node.type === nodes.cube) {
+            cubes.push(cubeOf(node));
+        }
+    });
+
+    return cubes;
+}
+
 export const cubeOf = (node: Node): CubeBlock => ({ type: "cube", ...node.attrs }) as CubeBlock;
 
-/** Reads the document back into blocks, leaving out those with nothing in them. */
-export function blocksOf(locale: Locale, doc: Node): LessonBlock[] {
-    return children(doc).flatMap((node): LessonBlock[] => {
+const alignOf = ({ align }: Attrs) => (align ? { align } : {});
+
+/** Reads the document or a column back into blocks, leaving out those with nothing in them. */
+export function blocksOf(locale: Locale, frame: Node): LessonBlock[] {
+    return children(frame).flatMap((node): LessonBlock[] => {
         const { attrs } = node;
 
         switch (node.type) {
@@ -180,7 +232,9 @@ export function blocksOf(locale: Locale, doc: Node): LessonBlock[] {
                     return [];
                 }
 
-                return [{ type: "heading", level: attrs.level, id: attrs.id, ...wordsOf(locale, node) }];
+                return [
+                    { type: "heading", level: attrs.level, id: attrs.id, ...alignOf(attrs), ...wordsOf(locale, node) },
+                ];
             case nodes.paragraph:
                 if (isGone(locale, node)) {
                     return [];
@@ -191,6 +245,7 @@ export function blocksOf(locale: Locale, doc: Node): LessonBlock[] {
                         type: "paragraph",
                         look: attrs.look,
                         ...(attrs.color ? { color: attrs.color } : {}),
+                        ...alignOf(attrs),
                         ...wordsOf(locale, node),
                     },
                 ];
@@ -202,45 +257,49 @@ export function blocksOf(locale: Locale, doc: Node): LessonBlock[] {
                 return items.length ? [{ type: "list", ordered, start: attrs.order ?? 1, items }] : [];
             }
             case nodes.image:
-                return [{ type: "image", file: attrs.file, alt: attrs.alt, size: attrs.size }];
+                return [{ type: "image", file: attrs.file, alt: attrs.alt, size: attrs.size, ...alignOf(attrs) }];
             case nodes.embed:
                 return [{ type: "embed", src: attrs.src, openUrl: attrs.openUrl }];
+            case nodes.widget:
+                return [widgetOf(node)];
+            case nodes.columns:
+                return [
+                    {
+                        type: "columns",
+                        widths: attrs.widths,
+                        ...(attrs.order ? { order: attrs.order } : {}),
+                        ...(attrs.look ? { look: attrs.look } : {}),
+                        ...(attrs.places?.some((place: Place) => place !== "start") ? { places: attrs.places } : {}),
+                        // Always written, since columns without it are from before it could be chosen.
+                        motion: attrs.motion ?? STILL,
+                        columns: children(node).map((column) => ({ blocks: blocksOf(locale, column) })),
+                    },
+                ];
             default:
                 return [{ type: "grid", cubes: children(node).map(cubeOf) }];
         }
     });
 }
 
-/** Lists the headings of a lesson by where they are, as its page does. */
-export function outlineOf(doc: Node): OutlineItem[] {
-    const items: OutlineItem[] = [];
-
-    doc.forEach((node, pos) => {
-        const level = node.attrs.level as number | undefined;
-        const title = node.textContent;
-
-        if (level && level <= 3 && isListed(title)) {
-            items.push({ id: String(pos), title, level });
-        }
-    });
-
-    return items;
-}
-
-/** Tells whether both languages show the same text, because one of them has none of its own. */
-const isShared = (node: Node): boolean => {
-    const other = node.attrs.other as Run[] | null;
-
-    return !other || comparable(runsOf(node)) === comparable(other);
-};
-
-/** Tells whether readers of the English page see Vietnamese here, in whichever language it shows. */
-export function lacksEnglish(node: Node): boolean {
+/** Tells whether readers of a translation see the original here. */
+export function lacksTranslation(locale: Locale, node: Node): boolean {
     if (node.type === nodes.cube) {
-        const { fields, enTitle } = cubeOf(node);
+        const { fields, titles } = cubeOf(node);
 
-        return !enTitle && hasVietnamese(fields.title ?? "");
+        return !titles[locale] && hasVietnamese(fields.title ?? "");
     }
 
-    return "other" in node.attrs && hasVietnamese(node.textContent) && isShared(node);
+    if (node.type === nodes.widget) {
+        const { kind, data } = widgetOf(node);
+
+        return lacksWords(locale, WIDGETS[kind], data);
+    }
+
+    if (!("other" in node.attrs) || !hasVietnamese(node.textContent)) {
+        return false;
+    }
+
+    const original = (node.attrs.other as Other | null)?.[SOURCE];
+
+    return !original || comparable(runsOf(node)) === comparable(original);
 }

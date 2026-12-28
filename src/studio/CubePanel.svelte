@@ -1,21 +1,31 @@
 <script lang="ts">
+    import { onDestroy } from "svelte";
     import CubeView from "../lib/CubeView.svelte";
-    import type { Hue } from "../lib/content/palette.ts";
-    import type { ViewMode } from "../lib/content/types.ts";
+    import type { ArrowEnd, ViewMode } from "../lib/content/types.ts";
+    import { isSameEnd } from "../lib/content/arrows.ts";
     import type { View } from "../lib/cube/view.ts";
+    import { CUBE_SIZES } from "../lib/cube/model.ts";
     import Algorithm from "./Algorithm.svelte";
-    import Controls from "./Controls.svelte";
+    import Angle from "./Angle.svelte";
     import CubeTitle from "./CubeTitle.svelte";
+    import Marks from "./Marks.svelte";
+    import Playback from "./Playback.svelte";
     import Scramble from "./Scramble.svelte";
+    import Segments from "../lib/Segments.svelte";
+    import Tabs from "./Tabs.svelte";
     import {
+        arrowBetween,
+        cornerNear,
         fieldsOf,
         draftOf,
         fadedPlaces,
         mainAlg,
+        nextStyle,
         placeAtStart,
         pointed,
         problemOf,
         reachOf,
+        resized,
         startOf,
         toggled,
         type CubeDraft,
@@ -25,27 +35,31 @@
     } from "./draft.ts";
     import type { CubeBlock } from "./lessons.ts";
     import { say } from "./messages.ts";
-    import { panel, type Tab } from "./panel.svelte.ts";
+    import { CUBE_TABS, panel } from "./panel.svelte.ts";
+    import { own } from "./preferences.svelte.ts";
 
     interface Props {
         cube: CubeBlock;
-        /** Cleared where the words beside the cube already name it. */
-        isNamed?: boolean;
-        onchange: (changes: Partial<Pick<CubeBlock, "fields" | "enTitle" | "enAlgs">>) => void;
+        /** Another cube of the page that starts the same way under another name. */
+        twin?: string;
+        onchange: (changes: Partial<Pick<CubeBlock, "fields" | "titles">>) => void;
     }
 
-    let { cube, isNamed = true, onchange }: Props = $props();
+    let { cube, twin, onchange }: Props = $props();
 
-    const TABS = ["algorithm", "display"] as const satisfies Tab[];
+    /** How long a cube lies still before it counts as turned. */
+    const SETTLE_MS = 200;
 
     let problem = $state<Problem>();
     let tool = $state<Tool>("grey");
     let scope = $state<Scope>("sticker");
-    let hue = $state<Hue>("grey");
+    let openedArrow = $state<number>();
     /** Where the arrow being drawn starts, until its other end is pressed. */
-    let from = $state<number>();
+    let from = $state<ArrowEnd>();
     let view = $state<CubeView>();
     let mode = $state<ViewMode>("back");
+    let isHeld = false;
+    let settling: ReturnType<typeof setTimeout> | undefined;
 
     const draft = $derived(draftOf(cube.fields));
     const initial = $derived(startOf(draft));
@@ -69,12 +83,12 @@
             return;
         }
 
-        onchange({ fields, ...(changes.algs ? { enAlgs: null } : {}) });
+        onchange({ fields });
     }
 
     /** Marks what a click is about, and shows the tool that did it. */
     function pick(slot: number, movesDone: number): void {
-        panel.tab = "display";
+        panel.cube = "marks";
 
         if (tool === "arrow") {
             point(placeAtStart(draft, slot, movesDone));
@@ -84,14 +98,16 @@
     }
 
     /** Takes one end of an arrow, or lets go of the first where it is pressed again. */
-    function point(place: number): void {
+    function point(place: ArrowEnd): void {
         const start = from;
 
         view?.seek(0);
         from = start === undefined ? place : undefined;
 
-        if (start !== undefined && start !== place) {
-            change(pointed(draft, { from: start, to: place, hue }));
+        if (start !== undefined && !isSameEnd(start, place)) {
+            change(pointed(draft, start, place));
+            // The new arrow opens, and one that was there already is found again.
+            openedArrow = arrowBetween(draft, start, place);
         }
     }
 
@@ -105,10 +121,34 @@
     }
 
     function turn(angle: View | undefined): void {
-        if (angle) {
-            change({ camera: { yaw: angle.yaw, pitch: angle.pitch } });
+        if (!angle) {
+            return;
+        }
+
+        change({ camera: { yaw: angle.yaw, pitch: angle.pitch } });
+        clearTimeout(settling);
+
+        if (own.all.snaps) {
+            settling = setTimeout(settle, SETTLE_MS);
         }
     }
+
+    /** Stops the cube right at a corner that it almost shows, once the hand lets go and it lies still. */
+    function settle(): void {
+        if (isHeld) {
+            settling = setTimeout(settle, SETTLE_MS);
+
+            return;
+        }
+
+        const camera = cornerNear(draft.camera);
+
+        if (camera) {
+            change({ camera });
+        }
+    }
+
+    onDestroy(() => clearTimeout(settling));
 
     /** Changes how the cube is drawn here, which is also how readers get a still picture. */
     function chooseMode(next: ViewMode): void {
@@ -120,7 +160,13 @@
     }
 </script>
 
-<div class={["cube", { pinned: isNamed }]}>
+<div
+    class="cube"
+    role="none"
+    onpointerdowncapture={() => (isHeld = true)}
+    onpointerupcapture={() => (isHeld = false)}
+    onpointercancelcapture={() => (isHeld = false)}
+>
     <CubeView
         bind:this={view}
         alg={mainAlg(draft)}
@@ -135,71 +181,66 @@
             onpick: pick,
             reach: (slot, movesDone) => (tool === "arrow" ? [slot] : reachOf(draft, scope, slot, movesDone)),
             held: from,
+            onspot: tool === "arrow" ? point : undefined,
+            pointing: tool === "arrow" ? nextStyle(draft) : undefined,
         }}
     />
-    <div class="segments" role="group" aria-label={label}>
-        {#each TABS as tab}
-            <button
-                type="button"
-                class={{ active: panel.tab === tab }}
-                aria-pressed={panel.tab === tab}
-                onclick={() => (panel.tab = tab)}
-            >
-                {say(tab)}
-            </button>
-        {/each}
-    </div>
+    <Tabs
+        {label}
+        options={CUBE_TABS.map((value) => ({ value, label: say(value) }))}
+        value={panel.cube}
+        onpick={(tab) => (panel.cube = tab)}
+    />
 </div>
 
-<!-- Both stay on the page, so a line that is still wrong is kept while the other is open. -->
-<div class="tab" hidden={panel.tab !== "algorithm"}>
+<!-- All stay on the page, so a line that is still wrong is kept while another tab is open. -->
+<div class="tab" hidden={panel.cube !== "setup"}>
     <div class="words">
-        {#if isNamed}
-            <CubeTitle
-                title={draft.title}
-                enTitle={cube.enTitle}
-                onchange={(title) => change({ title })}
-                onentitle={(enTitle) => onchange({ enTitle })}
-            />
-        {/if}
-        <Scramble {draft} onchange={change} />
+        <CubeTitle
+            title={draft.title}
+            titles={cube.titles}
+            onchange={(title) => change({ title })}
+            ontranslate={(titles) => onchange({ titles })}
+        />
+        {#if twin}<p class="note" role="status">{say("sameCase", { name: twin })}</p>{/if}
+        <Scramble id={cube.id} {draft} onchange={change} />
     </div>
-    <Algorithm {draft} onchange={change} />
+    <Algorithm id={cube.id} {draft} onchange={change} />
+    <section class="row">
+        <span id="cube-size">{say("cubeSize")}</span>
+        <Segments
+            labelledby="cube-size"
+            options={CUBE_SIZES.map((value) => ({ value, label: `${value}x${value}` }))}
+            value={draft.size}
+            onpick={(size) => change(resized(draft, size))}
+        />
+    </section>
 </div>
-<div class="tab" hidden={panel.tab !== "display"}>
-    <Controls
+<div class="tab" hidden={panel.cube !== "marks"}>
+    <Marks
         {draft}
         bind:tool={() => tool, choose}
         bind:scope
-        bind:hue
+        bind:openedArrow
         isPointing={from !== undefined}
         {problem}
         onchange={change}
     />
-    <label class="check">
-        <input
-            type="checkbox"
-            bind:checked={() => Boolean(draft.still), (isStill) => change({ still: isStill ? mode : null })}
-        />
-        {say("still")}
-    </label>
+</div>
+<div class="tab" hidden={panel.cube !== "display"}>
+    {#if panel.cube === "display"}<Angle {draft} {initial} {faded} {problem} onchange={change} />{/if}
+    <Playback {draft} {mode} onchange={change} />
 </div>
 
 <style lang="scss">
     @use "mixins" as *;
     @use "studio" as *;
 
-    .segments {
-        @include segments;
-    }
+    @include section;
 
     .tab:not([hidden]) {
         display: grid;
         gap: 20px;
-    }
-
-    .cube:not(.pinned) {
-        margin-bottom: 16px;
     }
 
     .words {
@@ -207,17 +248,17 @@
         gap: 8px;
     }
 
-    .check {
-        @include check;
+    .row {
+        @include named-switch;
     }
 
-    // Stays in sight above its settings, and small enough on a low window to leave them half of the panel.
-    .pinned {
+    // Stays in sight above its settings, as large as the panel, and on a low window leaves them about half of it.
+    .cube {
         position: sticky;
-        top: -20px;
+        top: -16px;
         z-index: 2;
-        margin: -20px 0 0;
-        padding: 20px 0 16px;
+        margin: -12px 0 0;
+        padding: 12px 0 16px;
         background: var(--bg);
 
         // The panel is a low sheet at this width, with the lesson and its cube above it.
@@ -225,13 +266,16 @@
             position: static;
             background: none;
         }
-    }
 
-    .cube {
+        // The panel is wider than its cube, so the buttons stay on the one row kept for them.
+        :global(.controls) {
+            flex-wrap: nowrap;
+        }
+
         // The row for the buttons keeps its height before the first move is typed.
         :global(.cube-view) {
             grid-template-rows: auto 52px;
-            max-width: clamp(190px, 26dvh, 264px);
+            max-width: clamp(190px, 36dvh, 320px);
             margin: 0 auto 14px;
 
             @include touch {

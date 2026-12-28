@@ -1,13 +1,21 @@
 // Draws cubes, pictures and embeds in the document with the site's own components.
-import type { Node } from "prosemirror-model";
+import { DOMSerializer, type Node } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
-import type { NodeView, NodeViewConstructor } from "prosemirror-view";
+import type { EditorView, NodeView, NodeViewConstructor } from "prosemirror-view";
 import { mount, unmount } from "svelte";
 import { frameOf } from "../lib/content/embeds.ts";
+import { ALIGNS, type SiteValue } from "../lib/content/types.ts";
+import type { Locale } from "../lib/types.ts";
+import { valueIn } from "../lib/content/values.ts";
+import type { WidgetSite } from "../lib/widgets/site.ts";
 import CubeCard from "./CubeCard.svelte";
-import { cubeOf } from "./document.ts";
+import { cubeOf, widgetOf } from "./document.ts";
 import { store } from "./lessons.ts";
 import { nodes } from "./schema.ts";
+import { say } from "./messages.ts";
+import { panel } from "./panel.svelte.ts";
+import WidgetCard from "./WidgetCard.svelte";
+import { siteTotals, today } from "./widgets.ts";
 
 const block = (className: string): HTMLElement => {
     const dom = document.createElement("div");
@@ -20,6 +28,12 @@ const block = (className: string): HTMLElement => {
 
 /** Pixels a press on a cube may move and still select its card instead of turning it. */
 const CLICK_SLOP = 6;
+
+/** Selects a block after a press on it, which the browser can answer with a cursor beside it. */
+function select(view: EditorView, pos: number): void {
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
+    view.focus();
+}
 
 /** What a card answers by itself, while the rest of it selects the card. */
 const isControl = (target: EventTarget | null): boolean =>
@@ -41,6 +55,11 @@ const cube: NodeViewConstructor = (node, view, getPos): NodeView => {
         dom.draggable = !isControl(target);
     });
 
+    // A card left like that makes Edge and Chrome lose the selection of another block after it.
+    for (const end of ["pointerup", "pointercancel"]) {
+        dom.addEventListener(end, () => (dom.draggable = true));
+    }
+
     dom.addEventListener("click", (event) => {
         const { target } = event;
         const pos = getPos();
@@ -57,8 +76,7 @@ const cube: NodeViewConstructor = (node, view, getPos): NodeView => {
             return;
         }
 
-        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
-        view.focus();
+        select(view, pos);
     });
 
     const props = $state({ cube: cubeOf(node) });
@@ -94,6 +112,8 @@ const image: NodeViewConstructor = (node): NodeView => {
     dom.append(picture);
 
     const draw = ({ attrs }: Node) => {
+        dom.classList.remove(...ALIGNS);
+        dom.classList.add(...[attrs.align].filter(Boolean));
         picture.src = store.pictureUrl(attrs.file);
         picture.alt = attrs.alt.vi;
         picture.className = ["photo", attrs.size].filter(Boolean).join(" ");
@@ -161,4 +181,139 @@ const embed: NodeViewConstructor = (node): NodeView => {
     };
 };
 
-export const nodeViews = { cube, image, embed };
+/** Shows a part as readers see it. A press only selects it, and its form is in the panel. */
+const widget =
+    (site: WidgetSite): NodeViewConstructor =>
+    (node, view, getPos): NodeView => {
+        // The kind lets the page give a part its place, as on the site.
+        const dom = block(`part ${node.attrs.kind}`);
+        const inner = document.createElement("div");
+        const props = $state({ widget: widgetOf(node), site, isSelected: false });
+        let pressed = 0;
+
+        inner.inert = true;
+        dom.append(inner);
+
+        // A press selects the whole row, and also says which of its buttons is meant.
+        dom.addEventListener("pointerdown", ({ clientX: x, clientY: y }) => {
+            const at = [...inner.querySelectorAll("a")].findIndex((each) => {
+                const { left, right, top, bottom } = each.getBoundingClientRect();
+
+                return x >= left && x <= right && y >= top && y <= bottom;
+            });
+
+            pressed = Math.max(at, 0);
+
+            if (props.isSelected && at >= 0) {
+                panel.button = at;
+            }
+        });
+
+        dom.addEventListener("click", () => {
+            const pos = getPos();
+
+            if (pos !== undefined) {
+                select(view, pos);
+            }
+        });
+
+        const card = mount(WidgetCard, { target: inner, props });
+        let shown = node;
+
+        return {
+            dom,
+            update(next) {
+                if (next.type !== nodes.widget || next.attrs.kind !== shown.attrs.kind) {
+                    return false;
+                }
+
+                if (next !== shown) {
+                    props.widget = widgetOf(next);
+                }
+
+                shown = next;
+
+                return true;
+            },
+            selectNode() {
+                dom.classList.add("ProseMirror-selectednode");
+                props.isSelected = true;
+                panel.button = pressed;
+                pressed = 0;
+            },
+            deselectNode() {
+                dom.classList.remove("ProseMirror-selectednode");
+                props.isSelected = false;
+            },
+            ignoreMutation: () => true,
+            destroy: () => void unmount(card),
+        };
+    };
+
+/** Shows the value as it is now, where the lesson only keeps which one it is. */
+const value: NodeViewConstructor = ({ attrs: { name } }, view): NodeView => {
+    const dom = document.createElement("span");
+
+    dom.className = "value";
+    dom.dataset.tip = say(`value-${name as SiteValue}`);
+    dom.textContent = "…";
+
+    void siteTotals().then(
+        (totals) => (dom.textContent = valueIn(view.state.doc.attrs.locale as Locale, name, totals, today())),
+        () => undefined,
+    );
+
+    return { dom, ignoreMutation: () => true };
+};
+
+/** Gives an element the attributes of another one, and leaves the classes that the editor added. */
+function dress(element: HTMLElement, before: HTMLElement, after: HTMLElement): void {
+    element.classList.remove(...before.classList);
+    element.classList.add(...after.classList);
+
+    for (const { name, value } of after.attributes) {
+        if (name !== "class") {
+            element.setAttribute(name, value);
+        }
+    }
+}
+
+/** Keeps the blocks inside while the frame around them changes, since new cubes would show a blink. */
+const frame: NodeViewConstructor = (node): NodeView => {
+    const drawn = (each: Node) => DOMSerializer.renderSpec(document, each.type.spec.toDOM!(each));
+    const { dom, contentDOM } = drawn(node);
+
+    let last = drawn(node);
+
+    return {
+        dom,
+        contentDOM: contentDOM!,
+        update(next: Node) {
+            if (next.type !== node.type) {
+                return false;
+            }
+
+            const now = drawn(next);
+
+            dress(dom, last.dom, now.dom);
+
+            if (contentDOM && contentDOM !== dom) {
+                dress(contentDOM, last.contentDOM!, now.contentDOM!);
+            }
+
+            last = now;
+
+            return true;
+        },
+    };
+};
+
+export const nodeViewsOf = (site: WidgetSite) => ({
+    cube,
+    image,
+    embed,
+    value,
+    widget: widget(site),
+    grid: frame,
+    columns: frame,
+});

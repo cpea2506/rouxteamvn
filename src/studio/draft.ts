@@ -1,7 +1,16 @@
 import { playedAlg } from "../lib/content/algtext.ts";
 import { buildFigure, cubeSpec, readAlgs, setupOf, writeAlgs } from "../lib/content/case.ts";
-import { writeArrows } from "../lib/content/arrows.ts";
-import type { Arrow, CubeFields, CubeSnapshot, FigureData, ViewMode } from "../lib/content/types.ts";
+import { PLAIN_ARROW, isSameEnd, writeArrows } from "../lib/content/arrows.ts";
+import type {
+    Arrow,
+    ArrowEnd,
+    ArrowStyle,
+    CubeFields,
+    CubeFrame,
+    CubeSnapshot,
+    FigureData,
+    ViewMode,
+} from "../lib/content/types.ts";
 import {
     outerLayer,
     permutationOf,
@@ -11,7 +20,7 @@ import {
     type Facelet,
     type Facelets,
 } from "../lib/cube/model.ts";
-import { parseAlg } from "../lib/cube/notation.ts";
+import { isMove, parseAlg, straight } from "../lib/cube/notation.ts";
 import { isSolvedBy } from "../lib/cube/solved.ts";
 import { STICKER_NAMES, slotOf, slotsOfPiece } from "../lib/cube/stickers.ts";
 import { DEFAULT_VIEW, MAX_PITCH } from "../lib/cube/view.ts";
@@ -22,6 +31,8 @@ export interface DraftAlg {
     text: string;
     alg: string;
     recommended: boolean;
+    /** What the step is called, which is only shown for parts of one solution. */
+    name: string;
 }
 
 export interface CubeDraft {
@@ -32,9 +43,7 @@ export interface CubeDraft {
     /** Whether the algorithms are parts of one solution, played in order. */
     isStepped: boolean;
     startsSolved: boolean;
-    /** Letters of a start that no algorithm here leads to, such as a scrambled example. */
-    position: string | null;
-    /** Grey stickers by their place on a solved cube, or at the start when there is a position. */
+    /** Grey stickers by their place on a solved cube. */
     hidden: number[];
     camera: { yaw: number; pitch: number };
     /** Moves from the solved cube to the start, which win over the algorithms. */
@@ -46,6 +55,12 @@ export interface CubeDraft {
     arrows: Arrow[];
     /** How the still picture is drawn that readers get, or null for a cube they can turn and play. */
     still: ViewMode | null;
+    /** Whether the cube plays by itself once a reader sees it. */
+    plays: boolean;
+    /** Whether it then starts over until the reader takes over. */
+    loops: boolean;
+    /** What stands around the cube, or null for the whole card. */
+    frame: CubeFrame | null;
 }
 
 /** What a click on the cube changes about a sticker. */
@@ -56,9 +71,6 @@ export type Tool = Mark | "arrow";
 export const SCOPES = ["sticker", "piece", "layer", "colour"] as const;
 export type Scope = (typeof SCOPES)[number];
 
-/** Marks belong to a drawn position, so they go with it once moves decide the start. */
-export const UNDRAWN = { position: null, hidden: [], faded: [], arrows: [] } satisfies Partial<CubeDraft>;
-
 export const MAX_TITLE = 120;
 export const MAX_ALG = 160;
 /** Cubes with fewer coloured stickers show nothing, and `verify` rejects them. */
@@ -66,8 +78,21 @@ const MIN_COLOURED = 2;
 
 const SOLVED = { 3: solvedFacelets(3), 4: solvedFacelets(4) };
 
-export const tidyAlg = (text: string): string =>
-    text.trim().replace(/[’‘]/g, "'").replace(/[|=]/g, " ").replace(/\s+/g, " ");
+/** Writes moves the way the lessons do, where two layers of a 3x3 are `r` and never `Rw`. */
+export function tidyAlg(text: string, size: CubeSize): string {
+    const tidy = straight(text.trim()).replace(/[|=]/g, " ").replace(/\s+/g, " ");
+
+    return size === 3 ? tidy.replace(/([RLUDFB])w/g, (_, face: string) => face.toLowerCase()) : tidy;
+}
+
+/** Returns the first part of a text that is no move, if there is one. */
+export const strayMove = (text: string, size: CubeSize): string | undefined =>
+    tidyAlg(text, size)
+        .split(/[\s()[\]]+/)
+        .find((token) => token && !isMove(token, size));
+
+/** Leaves out the sign that stands between two names. */
+export const tidyName = (name: string): string => name.replaceAll("|", " ").trim();
 
 /** Returns the moves the cube plays. */
 export const mainAlg = ({ algs, isStepped }: CubeDraft): string => playedAlg(algs, isStepped);
@@ -75,8 +100,8 @@ export const mainAlg = ({ algs, isStepped }: CubeDraft): string => playedAlg(alg
 /** Returns which sticker sits in each slot after some moves, by its place before the setup. */
 function stickersAt(draft: CubeDraft, movesDone: number): number[] {
     const alg = mainAlg(draft);
-    const { size, scramble, startsSolved, position } = draft;
-    const setup = position === null ? setupOf({ size, scramble, start: startsSolved ? "solved" : "" }, alg) : "";
+    const { size, scramble, startsSolved } = draft;
+    const setup = setupOf({ size, scramble, start: startsSolved ? "solved" : "" }, alg);
     const moves = [...parseAlg(setup, size), ...parseAlg(alg, size).slice(0, movesDone)];
 
     return moves.reduce(
@@ -93,14 +118,50 @@ function stickersAt(draft: CubeDraft, movesDone: number): number[] {
     );
 }
 
-const snapshotOf = (position: string): Facelets =>
-    [...position].map((letter) => (letter === "." ? null : (letter as Facelet)));
-
-const colourOf = ({ size, position }: Pick<CubeDraft, "size" | "position">, sticker: number): Facelet =>
-    (position === null ? SOLVED[size] : snapshotOf(position))[sticker] ?? null;
+const colourOf = ({ size }: Pick<CubeDraft, "size">, sticker: number): Facelet => SOLVED[size][sticker] ?? null;
 
 export const startOf = (draft: CubeDraft): Facelets =>
     stickersAt(draft, 0).map((sticker) => (draft.hidden.includes(sticker) ? null : colourOf(draft, sticker)));
+
+/** Where cubes start, as text to compare. A cube that changes has new fields, so none is ever out of date. */
+const starts = new WeakMap<CubeFields, string>();
+
+function startTextOf(fields: CubeFields): string {
+    let start = starts.get(fields);
+
+    if (start === undefined) {
+        const draft = draftOf(fields);
+
+        try {
+            const { yaw, pitch } = draft.camera;
+            // The same case from another side may have a name of its own.
+            const side = [Math.floor(yaw / 90), Math.sign(pitch)];
+
+            start = isSolvedBy(startOf(draft), "") ? "" : JSON.stringify([startOf(draft), draft.faded, side]);
+        } catch {
+            start = "";
+        }
+
+        starts.set(fields, start);
+    }
+
+    return start;
+}
+
+/** Returns the name of another cube that starts exactly like this one, so that one of the names is wrong. */
+export function twinOf(cube: CubeBlock, others: readonly CubeBlock[]): string | undefined {
+    const name = draftOf(cube.fields).title.trim();
+    const start = startTextOf(cube.fields);
+
+    if (!name || !start) {
+        return undefined;
+    }
+
+    return others
+        .filter(({ id, fields }) => id !== cube.id && startTextOf(fields) === start)
+        .map(({ fields }) => draftOf(fields).title.trim())
+        .find((other) => other && other !== name);
+}
 
 /** Returns the numbers of the algorithms that do not solve the cube, or of the last step. */
 export function unsolvedAlgs(draft: CubeDraft): number[] {
@@ -177,15 +238,10 @@ export function reachOf(draft: CubeDraft, scope: Scope, slot: number, movesDone:
 export const markedBy = (draft: CubeDraft, tool: Mark): number[] => draft[FIELDS[tool]];
 
 /** Gives a mark to these stickers and no others. */
-export function marking(draft: CubeDraft, tool: Mark, stickers: number[]): Partial<CubeDraft> {
-    // A sticker the original picture did not show has no colour to bring back or to fade.
-    const marked = stickers.filter((sticker) => colourOf(draft, sticker));
-
-    return {
-        [FIELDS[tool]]: marked,
-        [RIVALS[tool]]: draft[RIVALS[tool]].filter((sticker) => !marked.includes(sticker)),
-    };
-}
+export const marking = (draft: CubeDraft, tool: Mark, stickers: number[]): Partial<CubeDraft> => ({
+    [FIELDS[tool]]: stickers,
+    [RIVALS[tool]]: draft[RIVALS[tool]].filter((sticker) => !stickers.includes(sticker)),
+});
 
 /** Marks everything a click is about, or takes the mark away where the clicked sticker has it. */
 export function toggled(
@@ -215,12 +271,30 @@ export const inverted = (draft: CubeDraft, tool: Mark): Partial<CubeDraft> =>
 export const placeAtStart = (draft: CubeDraft, slot: number, movesDone: number): number =>
     stickersAt(draft, 0).indexOf(stickersAt(draft, movesDone)[slot] ?? slot);
 
-/** Draws an arrow, gives it another colour, or takes away the one that is there already. */
-export function pointed(draft: CubeDraft, { from, to, hue }: Arrow): Partial<CubeDraft> {
-    const before = draft.arrows.find((arrow) => arrow.from === from && arrow.to === to);
-    const others = draft.arrows.filter((arrow) => arrow !== before);
+/** Returns how the next arrow looks, which is like the last one. */
+export function nextStyle({ arrows }: CubeDraft): ArrowStyle {
+    const { hue, bend, width, heads, tip } = arrows.at(-1) ?? { ...PLAIN_ARROW, hue: "grey" };
 
-    return { arrows: before?.hue === hue ? others : [...others, { from, to, hue }] };
+    return { hue, bend, width, heads, tip };
+}
+
+/** Returns the arrow between two places, or -1. */
+export const arrowBetween = ({ arrows }: CubeDraft, from: ArrowEnd, to: ArrowEnd): number =>
+    arrows.findIndex((arrow) => isSameEnd(arrow.from, from) && isSameEnd(arrow.to, to));
+
+/** Draws an arrow, unless there is one between the two places already. */
+export const pointed = (draft: CubeDraft, from: ArrowEnd, to: ArrowEnd): Partial<CubeDraft> =>
+    arrowBetween(draft, from, to) < 0 ? { arrows: [...draft.arrows, { ...nextStyle(draft), from, to }] } : {};
+
+/** Draws an arrow from the top to the front, where its ends can then be chosen without a pointer. */
+export function anyArrow(draft: CubeDraft): Partial<CubeDraft> {
+    const facing = (axis: 1 | 2) =>
+        slotsOf(draft.size).flatMap(({ normal }, slot) => (normal[axis] === 1 ? [slot] : []));
+
+    const ends = facing(1).flatMap((from) => facing(2).map((to) => ({ from, to })));
+    const free = ends.find(({ from, to }) => arrowBetween(draft, from, to) < 0);
+
+    return free ? pointed(draft, free.from, free.to) : {};
 }
 
 /** Returns the places the faded stickers have at the start. */
@@ -266,8 +340,9 @@ export function resized(draft: CubeDraft, size: CubeSize): Partial<CubeDraft> {
         size,
         algs: draft.algs.filter(({ alg }) => isReadable(alg, size)),
         scramble: isReadable(draft.scramble, size) ? draft.scramble : "",
-        ...UNDRAWN,
-        ...(draft.position === null ? { hidden: carried(draft.hidden), faded: carried(draft.faded) } : {}),
+        hidden: carried(draft.hidden),
+        faded: carried(draft.faded),
+        arrows: [],
     };
 }
 
@@ -279,21 +354,26 @@ const namesOf = (slots: number[], size: CubeSize): string =>
 
 export function fieldsOf(draft: CubeDraft): CubeFields {
     const { yaw, pitch } = draft.camera;
+    const isStepped = draft.isStepped && draft.algs.length > 1;
+    const names = isStepped ? draft.algs.map(({ name }) => tidyName(name)) : [];
 
     const fields = {
         size: draft.size === 3 ? "" : String(draft.size),
         title: draft.title.trim(),
         alg: writeAlgs(draft.algs, draft.size),
-        steps: draft.isStepped && draft.algs.length > 1 ? "true" : "",
+        steps: isStepped ? "true" : "",
+        names: names.some(Boolean) ? names.join(" | ") : "",
         scramble: draft.scramble.trim(),
         hidesScramble: draft.scramble.trim() && !draft.showsScramble ? "true" : "",
-        start: draft.startsSolved && !draft.scramble.trim() && draft.position === null ? "solved" : "",
-        facelets: draft.position ?? "",
+        start: draft.startsSolved && !draft.scramble.trim() ? "solved" : "",
         hide: namesOf(draft.hidden, draft.size),
         view: [yaw, pitch].join(),
         faded: fadedPlaces(draft).join(),
         arrows: writeArrows(draft.arrows, draft.size),
         still: draft.still ?? "",
+        plays: draft.plays && draft.algs.length ? "true" : "",
+        loops: draft.plays && draft.loops && draft.algs.length ? "true" : "",
+        frame: draft.frame ?? "",
     };
 
     return Object.fromEntries(Object.entries(fields).filter(([, value]) => value));
@@ -302,21 +382,21 @@ export function fieldsOf(draft: CubeDraft): CubeFields {
 /** Reads what is kept of a cube, as the panel edits it. */
 export function draftOf(fields: CubeFields): CubeDraft {
     const spec = cubeSpec(fields);
-    const { size = 3, hide = [], arrows = [], still = null } = spec;
+    const { size = 3, hide = [], arrows = [], still = null, frame = null } = spec;
 
     const [yaw = DEFAULT_VIEW.yaw, pitch = DEFAULT_VIEW.pitch] = fields.view?.split(",").map(Number) ?? [];
 
     const draft: CubeDraft = {
         size,
         title: fields.title ?? "",
-        algs: readAlgs(fields.alg ?? "", size).map(({ text, alg, recommended }) => ({
+        algs: readAlgs(fields.alg ?? "", size).map(({ text, alg, recommended }, i) => ({
             text,
             alg,
             recommended,
+            name: spec.names?.[i] ?? "",
         })),
         isStepped: fields.steps === "true",
         startsSolved: fields.start === "solved",
-        position: fields.facelets ?? null,
         hidden: [...new Set(hide.map((name) => slotOf(name, size)))],
         camera: { yaw, pitch },
         scramble: fields.scramble ?? "",
@@ -324,6 +404,9 @@ export function draftOf(fields: CubeFields): CubeDraft {
         faded: [],
         arrows,
         still,
+        plays: fields.plays === "true",
+        loops: fields.loops === "true",
+        frame,
     };
 
     return withMarks(draft, spec);
@@ -333,40 +416,51 @@ export function draftOf(fields: CubeFields): CubeDraft {
 export const figureOf = ({ id, fields }: Pick<CubeBlock, "id" | "fields">): FigureData =>
     buildFigure(id, cubeSpec(fields));
 
-/** Returns the corner that faces the reader, such as "UFL", or nothing while a side does. */
-export function cornerAt({ yaw, pitch }: CubeDraft["camera"]): string {
-    const turn = ((yaw % 360) + 360) % 360;
+/** Angles that show a corner of the cube, which cubers tell apart faster than words. */
+export const CORNERS = [
+    { corner: "UFL", name: "frontLeft", yaw: 45, pitch: 33.5 },
+    { corner: "UFR", name: "frontRight", yaw: 315, pitch: 33.5 },
+    { corner: "DFL", name: "below", yaw: 45, pitch: -33.5 },
+    { corner: "UBL", name: "behind", yaw: 135, pitch: 33.5 },
+] as const;
 
-    if (!pitch || turn % 90 === 0) {
-        return "";
-    }
+/** Tells whether a cube is seen from exactly this angle, whichever way round it was turned there. */
+export const isSeenFrom = ({ yaw, pitch }: CubeDraft["camera"], angle: { yaw: number; pitch: number }): boolean =>
+    (yaw - angle.yaw) % 360 === 0 && pitch === angle.pitch;
 
-    return (pitch > 0 ? "U" : "D") + ["FL", "BL", "BR", "FR"][Math.floor(turn / 90)];
+/** Degrees around a corner within which a cube turned by hand was meant to show that corner. */
+const PULL = 5;
+
+/** Returns the corner that an angle almost shows, since a hand never lands on the same degree twice. */
+export function cornerNear({ yaw, pitch }: CubeDraft["camera"]): CubeDraft["camera"] | undefined {
+    const found = CORNERS.find((corner) => {
+        const around = Math.abs(((yaw - corner.yaw + 540) % 360) - 180);
+
+        return around <= PULL && Math.abs(pitch - corner.pitch) <= PULL;
+    });
+
+    return found && !isSeenFrom({ yaw, pitch }, found) ? { yaw: found.yaw, pitch: found.pitch } : undefined;
 }
 
 /** Makes a cube that looks like the one before it in the lesson, or shows every colour as the first. */
-export function newCube(id: string, before?: CubeDraft): Omit<CubeBlock, "type"> {
-    // Marks of a drawn position are about that position only.
-    const { hidden, faded } = before?.position === null ? before : UNDRAWN;
-
-    return {
-        id,
-        fields: fieldsOf({
-            size: before?.size ?? 3,
-            title: "",
-            algs: [],
-            isStepped: false,
-            startsSolved: false,
-            position: null,
-            hidden,
-            camera: before?.camera ?? DEFAULT_VIEW,
-            scramble: "",
-            showsScramble: true,
-            faded,
-            arrows: [],
-            still: null,
-        }),
-        enTitle: "",
-        enAlgs: null,
-    };
-}
+export const newCube = (id: string, before?: CubeDraft): Omit<CubeBlock, "type"> => ({
+    id,
+    fields: fieldsOf({
+        size: before?.size ?? 3,
+        title: "",
+        algs: [],
+        isStepped: false,
+        startsSolved: false,
+        hidden: before?.hidden ?? [],
+        camera: before?.camera ?? DEFAULT_VIEW,
+        scramble: "",
+        showsScramble: true,
+        faded: before?.faded ?? [],
+        arrows: [],
+        still: null,
+        plays: false,
+        loops: false,
+        frame: null,
+    }),
+    titles: {},
+});

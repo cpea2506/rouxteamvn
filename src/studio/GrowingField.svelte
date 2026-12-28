@@ -26,22 +26,18 @@
     bind:value={() => value, (text) => (value = text.replace(/\s*\n\s*/g, " "))}></textarea>
 
 <style lang="scss">
-    @use "studio" as *;
+    @use "mixins" as *;
 
     textarea {
         @include field;
 
         display: block;
         padding: 9px 14px;
-        line-height: 1.5;
+        line-height: var(--leading-note);
         overflow-wrap: anywhere;
         resize: none;
         // Grows with the text, which a browser that cannot do this scrolls instead.
         field-sizing: content;
-
-        &[aria-invalid="true"] {
-            border-color: var(--bad);
-        }
 
         &.alg {
             padding-inline: 10px;

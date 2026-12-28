@@ -15,23 +15,19 @@ import {
     type Transaction,
 } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
-import type { Run } from "../lib/content/types.ts";
+import { headingLevels, isLinked, toneOf } from "../lib/content/present.ts";
+import type { PageLayout, Run } from "../lib/content/types.ts";
 import { normalizeText } from "../lib/text.ts";
-import {
-    TRANSLATED,
-    indent,
-    insertAfter,
-    isAwaitingText,
-    listOf,
-    move,
-    outdent,
-    setStyle,
-    toggleBold,
-    toggleBox,
-    toggleItalic,
-} from "./commands.ts";
-import { children, lacksEnglish, runsOf } from "./document.ts";
+import { frameDepth, insertAfter, isAwaitingText, move } from "./blocks.ts";
+import { columnsOf, marker, placeOf } from "./columns.ts";
+import { carrier, gliding } from "./carry.ts";
+import { company } from "./company.ts";
+import { TRANSLATED, setStyle, toggleBold, toggleBox, toggleItalic } from "./commands.ts";
+import { indent, listOf, outdent } from "./lists.ts";
+import { children, lacksTranslation, otherFrom, runsOf, type Other } from "./document.ts";
+import { SOURCE, type Locale } from "../lib/types.ts";
 import { nodes, schema } from "./schema.ts";
+import { actionOf, habits, type Action } from "./shortcuts.ts";
 
 type Place = { node: Node; pos: number };
 
@@ -49,7 +45,7 @@ const textsOf = (doc: Node): Place[] => {
 
 /** Leaves the translation of a split block on the half that has text. */
 function keepOnOneHalf(tr: Transaction): void {
-    const owners = new Map<Run[], Place[]>();
+    const owners = new Map<Other, Place[]>();
 
     for (const place of textsOf(tr.doc)) {
         const { other } = place.node.attrs;
@@ -74,12 +70,16 @@ function keepOnOneHalf(tr: Transaction): void {
     }
 }
 
-/** Returns what the other language shows for a block, which is the same text without a translation. */
-const otherText = (node: Node): Run[] => node.attrs.other ?? (node.attrs.isHalf ? [] : runsOf(node));
+/** Returns what another language shows for a block, which is the original without a translation. */
+function otherText(locale: Locale, node: Node): Run[] {
+    const other = node.attrs.other as Other | null;
+
+    return other?.[locale] ?? other?.[SOURCE] ?? (node.attrs.isHalf ? [] : runsOf(node));
+}
 
 /**
- * Keeps the other language in step. Splitting a block leaves its translation on one half, and
- * joining two blocks joins their translations.
+ * Keeps the other languages in step. Splitting a block leaves its translations on one half, and
+ * joining two blocks joins them.
  */
 function keepTranslations(transactions: readonly Transaction[], old: Node, tr: Transaction): void {
     keepOnOneHalf(tr);
@@ -114,8 +114,16 @@ function keepTranslations(transactions: readonly Transaction[], old: Node, tr: T
             continue;
         }
 
-        const texts = parts.map((part) => otherText(part)).filter((runs) => runs.length);
-        const other = texts.length === 1 ? texts[0] : texts.flatMap((runs, i) => (i ? [{ text: " " }, ...runs] : runs));
+        const other = otherFrom((locale) => {
+            // What nobody has translated in any of the parts goes on following the original.
+            if (parts.every(({ attrs }) => !attrs.other?.[locale])) {
+                return null;
+            }
+
+            const texts = parts.map((part) => otherText(locale, part)).filter((runs) => runs.length);
+
+            return texts.flatMap((runs, i) => (i ? [{ text: " " }, ...runs] : runs));
+        });
 
         tr.setNodeMarkup(pos, null, { ...tr.doc.nodeAt(pos)?.attrs, other });
     }
@@ -149,7 +157,7 @@ function keepCubesApart(tr: Transaction, prefix: string, known: Set<string>): vo
 
     tr.doc.descendants((node, pos) => {
         if (node.type !== nodes.cube) {
-            return node.type === nodes.grid;
+            return !node.isTextblock;
         }
 
         const { id } = node.attrs;
@@ -183,17 +191,45 @@ export function nextId(used: Set<string>, prefix: string): string {
 }
 
 function dropEmptyGrids(tr: Transaction): void {
-    const empty: number[] = [];
+    const empty: { pos: number; isAlone: boolean }[] = [];
 
-    tr.doc.forEach((node, offset) => {
+    tr.doc.descendants((node, pos, parent) => {
         if (node.type === nodes.grid && !node.childCount) {
-            empty.push(offset);
+            empty.push({ pos, isAlone: parent?.childCount === 1 });
         }
+
+        return !node.isTextblock;
     });
 
-    for (const pos of empty.reverse()) {
-        tr.delete(pos, pos + 2);
+    for (const { pos, isAlone } of empty.reverse()) {
+        tr.replaceWith(pos, pos + 2, isAlone ? nodes.paragraph.create() : []);
     }
+}
+
+/** Keeps one width and one place for each column, also when one of them was deleted with the text in it. */
+function keepWidths(tr: Transaction): void {
+    tr.doc.forEach((node, pos) => {
+        const { widths = [], places } = node.attrs;
+        const isUneven = [widths, places ?? widths].some(({ length }) => length !== node.childCount);
+
+        if (node.type === nodes.columns && isUneven) {
+            const each = children(node);
+
+            tr.setNodeAttribute(
+                pos,
+                "widths",
+                each.map((_, i) => widths[i] ?? 1),
+            );
+
+            if (places) {
+                tr.setNodeAttribute(
+                    pos,
+                    "places",
+                    each.map((_, i) => places[i] ?? "start"),
+                );
+            }
+        }
+    });
 }
 
 const keeper = (prefix: string, known: Set<string>) =>
@@ -217,20 +253,67 @@ const keeper = (prefix: string, known: Set<string>) =>
             keepTranslations(transactions, old.doc, tr);
             keepCubesApart(tr, prefix, known);
             dropEmptyGrids(tr);
+            keepWidths(tr);
 
             return tr.docChanged ? tr : null;
         },
     });
 
 /** Marks what is left to translate and lays cubes out as on the reading page. */
-function decorationsOf({ doc }: EditorState): DecorationSet {
+function decorationsOf(state: EditorState): DecorationSet {
+    const { doc, selection } = state;
+    const here = columnsOf(state);
     const found: Decoration[] = [];
+    const isRange = !(selection instanceof NodeSelection) && !selection.empty;
+    const levelOf = headingLevels(!(doc.attrs.layout as PageLayout | undefined)?.hides?.includes("title"));
 
     doc.descendants((node, pos) => {
         const end = pos + node.nodeSize;
 
-        if (doc.attrs.locale === "en" && lacksEnglish(node)) {
+        // The browser marks only text, so a cube or a picture between two lines would look left out.
+        if (isRange && node.isAtom && !node.isText && pos >= selection.from && end <= selection.to) {
+            found.push(Decoration.node(pos, end, { class: "in-selection" }));
+        }
+
+        if (doc.attrs.locale !== SOURCE && lacksTranslation(doc.attrs.locale, node)) {
             found.push(Decoration.node(pos, end, { class: "untranslated" }));
+        }
+
+        if (node.type === nodes.heading) {
+            const level = levelOf(node.attrs.level as number);
+
+            // Looks as large as on the page, where a heading without one above it moves up.
+            if (level !== node.attrs.level) {
+                found.push(Decoration.node(pos, end, { class: `as-h${level}` }));
+            }
+
+            if (isLinked(runsOf(node))) {
+                found.push(Decoration.node(pos, end, { class: "linked" }));
+            }
+        }
+
+        if (node.attrs.look === "badge") {
+            const tone = toneOf(runsOf(node));
+
+            found.push(...(tone ? [Decoration.node(pos, end, { style: `--tone: ${tone}` })] : []));
+        }
+
+        if (node.type === nodes.columns && node.attrs.order === "steps") {
+            const at = (here?.pos === pos && here.at) || 0;
+
+            const start = placeOf({ node, pos }, at);
+
+            found.push(Decoration.node(start, start + node.child(at).nodeSize, { class: "active" }));
+
+            node.forEach((column, offset) => {
+                const title = children(column).find(({ type }) => type === nodes.heading);
+                const tone = title && toneOf(runsOf(title));
+                const from = pos + 1 + offset;
+
+                if (tone) {
+                    found.push(Decoration.node(from, from + column.nodeSize, { style: `--tone: ${tone}` }));
+                }
+            });
         }
 
         if (node.type === nodes.grid) {
@@ -246,7 +329,7 @@ function decorationsOf({ doc }: EditorState): DecorationSet {
 const painter = new Plugin<DecorationSet>({
     state: {
         init: (_, state) => decorationsOf(state),
-        apply: (tr, value, _old, state) => (tr.docChanged ? decorationsOf(state) : value),
+        apply: (tr, value, _old, state) => (tr.docChanged || tr.selectionSet ? decorationsOf(state) : value),
     },
     props: {
         decorations(state) {
@@ -335,6 +418,35 @@ const passAwaiting =
 export const writeBelow: Command = (state, dispatch) =>
     state.selection instanceof NodeSelection && insertAfter(nodes.paragraph.create())(state, dispatch);
 
+const isWritten = ({ isTextblock, type }: Node): boolean =>
+    isTextblock || type === nodes.bullet_list || type === nodes.ordered_list;
+
+/** Starts a line below the last block. A lesson that ends with text already has a place to go on. */
+export const writeAtEnd: Command = ({ doc, tr }, dispatch) => {
+    if (!doc.lastChild || isWritten(doc.lastChild)) {
+        return false;
+    }
+
+    const end = doc.content.size;
+
+    tr.insert(end, nodes.paragraph.create());
+    dispatch?.(tr.setSelection(TextSelection.create(tr.doc, end + 1)).scrollIntoView());
+
+    return true;
+};
+
+/** Takes a press on the empty space below the last block as the wish to write there. */
+const space = new Plugin({
+    props: {
+        handleClick(view, _at, { target, clientY }) {
+            const last = view.dom.lastElementChild?.getBoundingClientRect();
+            const isBelow = target === view.dom && last && clientY > last.bottom;
+
+            return Boolean(isBelow) && writeAtEnd(view.state, view.dispatch, view);
+        },
+    },
+});
+
 /** Selects one text first and the lesson on a second press, so typing rarely replaces it all. */
 const selectText: Command = (state, dispatch) => {
     const { $from, $to, from, to } = state.selection;
@@ -352,19 +464,8 @@ const selectText: Command = (state, dispatch) => {
 };
 
 const keys: Record<string, Command> = {
-    "Mod-a": selectText,
-    "Mod-z": stepBack,
-    "Mod-y": stepForward,
+    "Mod-a": (state, dispatch) => !habits.selectsPage && selectText(state, dispatch),
     "Shift-Mod-z": stepForward,
-    "Mod-b": toggleBold,
-    "Mod-i": toggleItalic,
-    "Mod-Alt-0": setStyle("text"),
-    "Mod-Alt-1": setStyle("h2"),
-    "Mod-Alt-2": setStyle("h3"),
-    "Mod-Alt-3": setStyle("h4"),
-    "Mod-Alt-4": toggleBox("moves"),
-    "Mod-Alt-5": toggleBox("result"),
-    "Mod-Alt-6": toggleBox("note"),
     Enter: chainCommands(writeBelow, splitListItem(nodes.list_item), continueLook),
     "Shift-Enter": chainCommands(writeBelow, exitCode, breakLine),
     Backspace: passAwaiting(-1),
@@ -375,15 +476,41 @@ const keys: Record<string, Command> = {
     // Stays in the list even where an item cannot go deeper, or typing would go on elsewhere.
     Tab: (state, dispatch) => indent(state, dispatch) || Boolean(listOf(state)),
     "Shift-Tab": outdent,
-    "Alt-ArrowUp": move(-1),
-    "Alt-ArrowDown": move(1),
 };
+
+/** What the combinations do that each person can change. Saving and adding a cube belong to the page. */
+const CHOSEN: Partial<Record<Action, Command>> = {
+    undo: stepBack,
+    redo: stepForward,
+    bold: toggleBold,
+    italic: toggleItalic,
+    text: setStyle("text"),
+    h2: setStyle("h2"),
+    h3: setStyle("h3"),
+    h4: setStyle("h4"),
+    moves: toggleBox("moves"),
+    result: toggleBox("result"),
+    note: toggleBox("note"),
+    up: gliding(move(-1)),
+    down: gliding(move(1)),
+};
+
+const chosenKeys = new Plugin({
+    props: {
+        handleKeyDown(view, event) {
+            const action = actionOf(event);
+            const command = action && CHOSEN[action];
+
+            return Boolean(command?.(view.state, view.dispatch, view));
+        },
+    },
+});
 
 /** Typing `## ` at the start of a line makes a heading, as many writing apps do. */
 const headingRule = new InputRule(/^(#{1,3})\s$/, (state, match, start, end) => {
     const $start = state.doc.resolve(start);
 
-    if ($start.depth !== 1) {
+    if ($start.depth !== frameDepth($start) + 1) {
         return null;
     }
 
@@ -421,8 +548,8 @@ const withoutOther = (fragment: Fragment): Fragment =>
     );
 
 /**
- * Notes the language on copied text. Pasted into the other language it leaves its translation
- * behind, or the two languages would change places.
+ * Notes the language on copied text. Pasted into another language it leaves its translations
+ * behind, or two languages would change places.
  */
 function clipboard(): Plugin {
     let copiedIn = "";
@@ -451,7 +578,7 @@ function clipboard(): Plugin {
                 return slice;
             },
             transformPastedHTML(html) {
-                pastedFrom = /data-in="(vi|en)"/.exec(html)?.[1] ?? "";
+                pastedFrom = /data-in="(\w+)"/.exec(html)?.[1] ?? "";
 
                 return html;
             },
@@ -468,6 +595,8 @@ function clipboard(): Plugin {
 
 export const pluginsOf = (cubePrefix: string, doc: Node): Plugin[] => [
     rules,
+    chosenKeys,
+    space,
     keymap(keys),
     // Escape closes what is on top, while the text would answer it first and select a block.
     keymap({ ...baseKeymap, Escape: () => false }),
@@ -476,24 +605,21 @@ export const pluginsOf = (cubePrefix: string, doc: Node): Plugin[] => [
     keeper(cubePrefix, cubeIds(doc)),
     clipboard(),
     painter,
+    marker,
+    company,
+    carrier,
 ];
 
-/** Returns where the next text without English is, starting over at the end. */
-export function nextUntranslated({ doc, selection }: EditorState) {
-    const found: number[] = [];
+export function cubeIds(doc: Node): Set<string> {
+    const ids = new Set<string>();
 
-    doc.descendants((node, pos) => {
-        if (lacksEnglish(node)) {
-            found.push(pos);
+    doc.descendants((node) => {
+        if (node.type === nodes.cube) {
+            ids.add(node.attrs.id as string);
         }
+
+        return !node.isTextblock;
     });
 
-    return { count: found.length, pos: found.find((pos) => pos > selection.from) ?? found[0] };
+    return ids;
 }
-
-export const cubeIds = (doc: Node): Set<string> =>
-    new Set(
-        children(doc).flatMap((block) =>
-            block.type === nodes.grid ? children(block).map(({ attrs }) => attrs.id as string) : [],
-        ),
-    );

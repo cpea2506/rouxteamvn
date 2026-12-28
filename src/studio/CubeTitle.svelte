@@ -2,47 +2,47 @@
     import { untrack } from "svelte";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { hasVietnamese } from "../lib/text.ts";
+    import { SOURCE } from "../lib/types.ts";
     import GrowingField from "./GrowingField.svelte";
     import { MAX_TITLE } from "./draft.ts";
+    import type { CubeBlock } from "./lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {
         title: string;
-        enTitle: string;
+        titles: CubeBlock["titles"];
         onchange: (title: string) => void;
-        onentitle: (title: string) => void;
+        ontranslate: (titles: CubeBlock["titles"]) => void;
     }
 
-    let { title, enTitle, onchange, onentitle }: Props = $props();
+    let { title, titles, onchange, ontranslate }: Props = $props();
 
     /** The words as typed, since the cube keeps them without the space a next word needs. */
-    let typed = $state(untrack(() => title));
+    let written = $state.raw(untrack(() => ({ text: title, title })));
+    // Undo changes the cube from outside, whose words then count again.
+    const typed = $derived(written.title === title ? written.text : title);
 
-    const needsEnglish = $derived(i18n.locale === "en" && !enTitle && hasVietnamese(title));
+    const translated = $derived(titles[i18n.locale] ?? "");
+    const isMissing = $derived(i18n.locale !== SOURCE && !translated && hasVietnamese(title));
 
     function type(text: string): void {
-        typed = text;
         onchange(text);
+        written = { text, title };
     }
 
-    // Undo changes the cube from outside, while typing here only trims it.
-    $effect(() => {
-        const next = title;
+    function translate(text: string): void {
+        const { [i18n.locale]: _, ...others } = titles;
 
-        untrack(() => {
-            if (typed.trim() !== next.trim()) {
-                typed = next;
-            }
-        });
-    });
+        ontranslate(text ? { ...others, [i18n.locale]: text } : others);
+    }
 </script>
 
 <label>
-    <span class={{ bad: needsEnglish }}>{say("cubeTitle")}</span>
-    {#if i18n.locale === "vi"}
+    <span class={{ bad: isMissing }}>{say("cubeTitle")}</span>
+    {#if i18n.locale === SOURCE}
         <GrowingField maxlength={MAX_TITLE} bind:value={() => typed, type} />
     {:else}
-        <GrowingField maxlength={MAX_TITLE} placeholder={title} bind:value={() => enTitle, onentitle} />
+        <GrowingField maxlength={MAX_TITLE} bind:value={() => translated, translate} />
     {/if}
 </label>
 

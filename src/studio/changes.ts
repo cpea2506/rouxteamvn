@@ -1,7 +1,9 @@
 // Lists what differs between two copies of a lesson beside what the marked page shows.
 import { plain } from "../lib/content/runs.ts";
-import { LOCALES, type Locale } from "../lib/types.ts";
-import type { CubeBlock, LessonBlock, Words } from "./lessons.ts";
+import { LOCALES, type Locale, type Localized } from "../lib/types.ts";
+import { flat } from "../lib/content/figures.ts";
+import type { CubeBlock, LessonBlock, WidgetBlock, Words } from "./lessons.ts";
+import { WIDGETS, leavesOf } from "./settings.ts";
 import { placesIn, stable } from "./shared/merge.ts";
 import type { Stored } from "./shared/pages.ts";
 
@@ -12,12 +14,23 @@ interface Change {
     after: string;
 }
 
+type Columns = Extract<LessonBlock, { type: "columns" }>;
 type Grid = Extract<LessonBlock, { type: "grid" }>;
+
+/** Returns what a part of a page says or leads to, where its words come in two languages. */
+const partOf = (locale: Locale, { kind, data }: WidgetBlock, isWords: boolean): string =>
+    leavesOf(WIDGETS[kind], data)
+        .filter(({ field }) => (field.type === "words") === isWords)
+        .map(({ value }) =>
+            isWords ? (value as Localized<string>)[locale] : typeof value === "string" ? value : stable(value),
+        )
+        .filter(Boolean)
+        .join("\n");
 
 const wordsIn = (locale: Locale, words: Words): string => plain(words[locale] ?? []);
 
 /** Returns what a block holds that its text does not show, such as where its links lead. */
-function detailsOf(locale: Locale, block: LessonBlock): string {
+function detailsOf(locale: Locale, block: Exclude<LessonBlock, Columns>): string {
     const linksIn = (words: Words) => (words[locale] ?? []).flatMap(({ href }) => href ?? []);
 
     switch (block.type) {
@@ -31,16 +44,18 @@ function detailsOf(locale: Locale, block: LessonBlock): string {
                 .join("\n");
         case "grid":
             return block.cubes
-                .flatMap(({ fields, enAlgs }) => [fields.scramble ?? "", ...(locale === "en" ? (enAlgs ?? []) : [])])
+                .flatMap(({ fields }) => [fields.scramble ?? "", fields.names ?? ""])
                 .filter(Boolean)
                 .join("\n");
+        case "widget":
+            return partOf(locale, block, false);
         case "image":
         case "embed":
             return "";
     }
 }
 
-function textOf(locale: Locale, block: LessonBlock): string {
+function textOf(locale: Locale, block: Exclude<LessonBlock, Columns>): string {
     switch (block.type) {
         case "heading":
         case "paragraph":
@@ -55,22 +70,26 @@ function textOf(locale: Locale, block: LessonBlock): string {
             return `${block.file} ${block.alt[locale]}`.trim();
         case "embed":
             return block.src;
+        case "widget":
+            return partOf(locale, block, true);
         case "grid":
             return block.cubes
-                .map(({ fields, enTitle }) =>
-                    [(locale === "en" && enTitle) || fields.title, fields.alg].filter(Boolean).join(": "),
-                )
+                .map(({ fields, titles }) => [titles[locale] || fields.title, fields.alg].filter(Boolean).join(": "))
                 .join("\n");
     }
 }
 
 /** Returns the texts that differ and that the marked page does not show. */
-function changesOf(shown: Locale, before: LessonBlock | undefined, after: LessonBlock): Change[] {
+function changesOf(
+    shown: Locale,
+    before: Exclude<LessonBlock, Columns> | undefined,
+    after: Exclude<LessonBlock, Columns>,
+): Change[] {
     const isWritten = after.type === "heading" || after.type === "paragraph" || after.type === "list";
 
     const compare = (read: typeof textOf, locales: readonly Locale[] = LOCALES): Change[] =>
         locales.map((locale) => ({
-            ...(isWritten || after.type === "image" ? { locale } : {}),
+            ...(isWritten || after.type === "image" || after.type === "widget" ? { locale } : {}),
             before: before ? read(locale, before) : "",
             after: read(locale, after),
         }));
@@ -109,12 +128,14 @@ export function changesBetween(shown: Locale, before: Stored, after: Stored): Ch
         ),
     );
 
-    const places = placesIn(before.blocks, after.blocks);
+    // Columns only say where a block stands, which the marked page shows.
+    const [old, now] = [flat(before.blocks), flat(after.blocks)];
+    const places = placesIn(old, now);
 
     return [
         ...names,
-        ...after.blocks.flatMap((block, i) => {
-            const was = before.blocks[places.indexOf(i)];
+        ...now.flatMap((block, i) => {
+            const was = old[places.indexOf(i)];
 
             if (was && stable(was) === stable(block)) {
                 return [];

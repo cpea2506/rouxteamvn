@@ -1,9 +1,9 @@
 <script lang="ts">
     import { i18n } from "../lib/i18n.svelte.ts";
     import { targetOf } from "../lib/links.ts";
-    import type { LessonLink } from "./lessons.ts";
+    import { REPORT_LINK } from "../lib/report.ts";
+    import { addressOf, type LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
-    import { PAGES } from "./settings.ts";
 
     interface Props {
         value: string;
@@ -17,8 +17,8 @@
     const WEB = "web";
 
     const pages = $derived([
-        ...lessons.map(({ path, title }) => ({ href: `/${path}`, name: title[i18n.locale] })),
-        ...PAGES.map((path) => ({ href: `/${path}`, name: say(`page-${path}`) })),
+        ...lessons.map(({ path, title }) => ({ href: addressOf(path), name: title[i18n.locale] || title.vi })),
+        { href: REPORT_LINK, name: say("reportForm") },
     ]);
 
     const target = $derived(targetOf(value));
@@ -57,6 +57,7 @@
 {/if}
 
 <style lang="scss">
+    @use "mixins" as *;
     @use "studio" as *;
 
     input {
@@ -65,13 +66,6 @@
 
     select {
         @include dropdown;
-    }
-
-    input,
-    select {
-        &[aria-invalid="true"] {
-            border-color: var(--bad);
-        }
     }
 
     input {

@@ -1,22 +1,42 @@
 import { isSettingName } from "../lib/content/settings.ts";
 import { i18n } from "../lib/i18n.svelte.ts";
+import { route } from "../lib/router.svelte.ts";
 import { sectionColor, sectionOf } from "../lib/sections.ts";
+import { wakeSound } from "../lib/sound.svelte.ts";
 import type { Localized } from "../lib/types.ts";
 import { LessonEditor } from "./editor.svelte.ts";
-import { alertOf, isUnsettling, textOf, type Alert } from "./failures.ts";
+import { type Alert, alertOf, isHalfWritten, isShut, isUnsettling, textOf } from "./failures.ts";
 import {
     StudioError,
     parentOf,
     store,
+    type Copies,
     type LessonLink,
     type Me,
+    type Member,
+    type Report,
     type Person,
-    type Role,
+    type PersonChange,
     type SettingLink,
 } from "./lessons.ts";
+import { placeIn } from "./company.ts";
+import { isOwnPage, type OwnPage } from "./guide.ts";
 import type { StudioKey } from "./messages.ts";
+import { own } from "./preferences.svelte.ts";
+import { Presence } from "./presence.svelte.ts";
 import { Release } from "./release.svelte.ts";
 import { SettingEditor } from "./setting.svelte.ts";
+import { today } from "./widgets.ts";
+
+/** Returns which page of Studio itself is open, which lies over the lesson that was open before. */
+export function ownPage(): OwnPage | undefined {
+    const [root = ""] = route.path.split("/");
+
+    return isOwnPage(root) ? root : undefined;
+}
+
+/** Longest a text can go unsaved while drafts save themselves, counted from the last change. */
+export const AUTOSAVE_MS = 10_000;
 
 /** What is open in Studio, and the work with the server around it, one piece at a time. */
 export class Session {
@@ -24,11 +44,26 @@ export class Session {
     /** Has a page only while one beside the lessons is open. */
     readonly form = new SettingEditor();
     readonly release = new Release();
+    readonly presence = new Presence(
+        () => {
+            const own = ownPage();
+
+            return own ? { path: own, place: "" } : { path: this.path, place: this.place };
+        },
+        (path, page) => {
+            this.reopen();
+            void this.hear(path, page);
+        },
+        (error) => this.shut(error),
+    );
 
     me = $state.raw<Me>();
     lessons = $state.raw<LessonLink[]>([]);
     pages = $state.raw<SettingLink[]>([]);
-    people = $state.raw<Person[]>([]);
+    /** Stays empty until it was asked for. */
+    people = $state.raw<Member[]>();
+    /** What readers reported, once it was asked for. */
+    reports = $state.raw<Report[]>();
     alert = $state<Alert>();
     isBusy = $state(false);
     isSaving = $state(false);
@@ -37,12 +72,30 @@ export class Session {
     /** Set when a published lesson did not reach the site, so publishing it again makes sense. */
     canRetry = $state(false);
 
+    /** The work that was asked for last, which the next one waits for. */
+    private last: Promise<unknown> = Promise.resolve();
+    /** How much work is under way or waits. */
+    private count = 0;
+    /** The order of the lessons that is not sent yet, and the one to go back to if it cannot be kept. */
+    private order: string[] | undefined;
+    private oldOrder: string[] | undefined;
+    private isCreating = false;
+
+    /** The page others removed while it was open here. */
+    private gone = "";
+    /** Set while something is saved that nobody asked for. */
+    private isUnasked = false;
+    /** Set once it was told that nothing can be saved, or the message would come back after every beat. */
+    private isShut = false;
+
     readonly path = $derived(this.form.path ?? this.editor.path);
     readonly isDirty = $derived(this.form.path ? this.form.isDirty : this.editor.isDirty);
     readonly lesson = $derived(this.lessons.find((each) => each.path === this.path));
     readonly link = $derived(this.lesson ?? this.pages.find((each) => each.path === this.path));
     readonly site = $derived(this.me?.site ?? "/");
     readonly isPublisher = $derived(this.me?.role === "publisher");
+    /** Administrators delete every lesson, and editors their own as long as it was never on the site. */
+    readonly canRemove = $derived(this.isPublisher || Boolean(this.lesson?.isOwn && !this.lesson.published));
     readonly isDraft = $derived(Boolean(this.link && this.link.draft !== this.link.published));
     readonly isOnline = $derived(Boolean(this.link && this.release.has(this.link)));
     /** The alert as one line, for a dialog that lies over it. */
@@ -72,10 +125,15 @@ export class Session {
         return this.isOnline ? "online" : "goingOnline";
     });
 
-    /** Reads the colour of the open lesson from the editor, where a new one shows before it is saved. */
-    readonly titleOf = (path: string): string =>
-        this.lessons.find((each) => each.path === path)?.title[i18n.locale] ?? path;
+    /** The block the cursor is in, once the writer has been in the text. */
+    private get place(): string {
+        return this.form.path || !this.editor.hasCursor ? "" : placeIn(this.editor.state);
+    }
 
+    readonly titleOf = (path: string): string | undefined =>
+        this.lessons.find((each) => each.path === path)?.title[i18n.locale];
+
+    /** Reads the colour of the open lesson from the editor, where a new one shows before it is saved. */
     readonly accentOf = (path: string): string => {
         const root = sectionOf(path);
         const saved = this.lessons.find((each) => each.path === root)?.color;
@@ -83,14 +141,20 @@ export class Session {
         return sectionColor(root === this.editor.path ? this.editor.color : saved);
     };
 
-    async run<T>(work: () => Promise<T>): Promise<T | undefined> {
-        if (this.isBusy) {
-            return undefined;
-        }
-
+    /** Does some work once all that was asked for before is done, so nothing may ask for more from inside. */
+    run<T>(work: () => Promise<T>): Promise<T | undefined> {
+        this.count += 1;
         this.isBusy = true;
         this.alert = undefined;
 
+        const turn = this.last.then(() => this.perform(work));
+
+        this.last = turn.catch(() => undefined);
+
+        return turn;
+    }
+
+    private async perform<T>(work: () => Promise<T>): Promise<T | undefined> {
         try {
             return await work();
         } catch (error) {
@@ -102,7 +166,8 @@ export class Session {
 
             return undefined;
         } finally {
-            this.isBusy = false;
+            this.count -= 1;
+            this.isBusy = this.count > 0;
             this.isSaving = false;
         }
     }
@@ -112,7 +177,7 @@ export class Session {
         const old = this.path;
 
         while (this.isBusy) {
-            await new Promise((done) => setTimeout(done, 50));
+            await this.last;
         }
 
         return old === this.path;
@@ -121,6 +186,11 @@ export class Session {
     start(): Promise<void> {
         return this.run(async () => {
             [this.me] = await Promise.all([store.me(), this.refresh()]);
+            own.follow(this.me.preferences);
+
+            if (this.me.backup?.isLate) {
+                this.alert = { key: "failedBackup" };
+            }
         });
     }
 
@@ -148,6 +218,8 @@ export class Session {
             return;
         }
 
+        void wakeSound();
+
         const { form, editor } = this;
 
         await this.run(async () => {
@@ -161,11 +233,26 @@ export class Session {
                 const saved = editor.sending();
 
                 saved(await store.save(editor.lesson(), isForced));
+                editor.history = {
+                    creator: editor.history?.creator ?? "",
+                    maintainer: this.me?.name ?? "",
+                    updated: today().slice(0, 10),
+                };
             }
 
             this.isStale = false;
             await this.refresh();
         });
+    }
+
+    /** Saves without being asked, which stays quiet about a lesson that is not finished yet. */
+    async autosave(): Promise<void> {
+        if (this.isBusy || this.isStale || this.alert) {
+            return;
+        }
+
+        this.isUnasked = true;
+        await this.save().finally(() => (this.isUnasked = false));
     }
 
     publish(path: string, version: string): Promise<void> {
@@ -176,6 +263,14 @@ export class Session {
                 this.lessons = await store.publish(path, version);
             }
 
+            this.canRetry = false;
+        });
+    }
+
+    /** Builds the site again after that failed, from what was published and deleted before. */
+    build(): Promise<void> {
+        return this.run(async () => {
+            await store.build();
             this.canRetry = false;
         });
     }
@@ -195,20 +290,44 @@ export class Session {
         });
     }
 
-    reorder(paths: string[]): Promise<void> {
-        return this.run(async () => {
-            const old = this.lessons;
+    /** Puts the lessons in another order, where only the last one counts of several that come in quick succession. */
+    async reorder(paths: string[]): Promise<void> {
+        const isWaiting = Boolean(this.order);
 
-            // The new order shows at once, since writing it takes a moment.
-            this.lessons = paths.flatMap((path) => old.filter((each) => each.path === path));
+        this.oldOrder ??= this.lessons.map(({ path }) => path);
+        this.order = paths;
+        // The new order shows at once, since writing it takes a moment.
+        this.sort(paths);
+
+        if (isWaiting) {
+            return;
+        }
+
+        await this.run(async () => {
+            const next = this.order;
+
+            this.order = undefined;
+
+            if (!next) {
+                return;
+            }
 
             try {
-                this.lessons = await store.reorder(paths);
+                this.lessons = await store.reorder(next);
+                this.oldOrder = this.order && next;
+                this.sort(this.order ?? next);
             } catch (error) {
-                this.lessons = old;
+                this.sort(this.oldOrder ?? []);
+                this.order = this.oldOrder = undefined;
                 throw error;
             }
         });
+    }
+
+    private sort(paths: readonly string[]): void {
+        const placeOf = ({ path }: LessonLink): number => paths.indexOf(path);
+
+        this.lessons = this.lessons.toSorted((a, b) => placeOf(a) - placeOf(b));
     }
 
     /** Makes a lesson, and opens it in the same go so no other one opens between. */
@@ -219,12 +338,18 @@ export class Session {
     ): Promise<boolean> {
         let isMade = false;
 
+        // A second press would wait its turn and then make the same lesson again.
+        if (this.isCreating) {
+            return false;
+        }
+
+        this.isCreating = true;
         await this.run(async () => {
             const made = await store.create(title, parent);
 
             isMade = true;
             await follow(made.path);
-        });
+        }).finally(() => (this.isCreating = false));
 
         return isMade;
     }
@@ -234,30 +359,197 @@ export class Session {
         const { path, version } = this.editor;
 
         await this.run(async () => {
-            this.lessons = await store.remove(path, version);
+            let failed: StudioError | undefined;
+
+            try {
+                this.lessons = await store.remove(path, version);
+            } catch (error) {
+                // The lesson is gone even when the site could not be built without it.
+                if (!(error instanceof StudioError) || error.failure !== "build") {
+                    throw error;
+                }
+
+                failed = error;
+                await this.refresh();
+            }
+
             await follow(parentOf(path) || (this.lessons[0]?.path ?? ""));
+
+            if (failed) {
+                throw failed;
+            }
         });
     }
 
-    async loadPeople(): Promise<boolean> {
-        const people = await this.run(async () => (this.people = await store.people()));
-
-        return Boolean(people);
+    async loadPeople(): Promise<void> {
+        this.people = undefined;
+        await this.isFree();
+        await this.run(async () => (this.people = await store.people()));
     }
 
-    async setRole(email: string, role: Role): Promise<boolean> {
-        const people = await this.run(async () => {
-            this.people = await store.setRole(email, role);
+    /** Changes who may do what, and tells whether that worked. */
+    private async manage(work: () => Promise<Member[]>): Promise<boolean> {
+        await this.isFree();
 
-            // Publishers can take the role from themselves, which hides what only they may do.
-            if (email === this.me?.email) {
-                this.me = await store.me();
+        const people = await this.run(async () => {
+            this.people = await work();
+
+            const me = this.people.find(({ email }) => email === this.me?.email);
+
+            // Administrators can take the role from themselves, which hides what only they may do.
+            if (this.me && me) {
+                this.me = { ...this.me, name: me.name, role: me.role };
             }
 
             return this.people;
         });
 
         return Boolean(people);
+    }
+
+    addPerson = (person: Person, password: string): Promise<boolean> =>
+        this.manage(() => store.addPerson(person, password));
+
+    changePerson = (change: PersonChange, password?: string): Promise<boolean> =>
+        this.manage(() => store.changePerson(change, password));
+
+    removePerson = (email: string): Promise<boolean> => this.manage(() => store.removePerson(email));
+
+    async loadReports(): Promise<void> {
+        this.reports = undefined;
+        await this.handle(() => store.reports());
+    }
+
+    settleReport = ({ id }: Report, isDone: boolean): Promise<void> =>
+        this.handle(() => store.settleReport(id, isDone));
+
+    removeReport = ({ id }: Report): Promise<void> => this.handle(() => store.removeReport(id));
+
+    /** Changes the reports, and shows at once how many still wait. */
+    private async handle(work: () => Promise<Report[]>): Promise<void> {
+        await this.isFree();
+        await this.run(async () => {
+            this.reports = await work();
+            this.presence.reports = this.reports.filter(({ isDone }) => !isDone).length;
+        });
+    }
+
+    /** Tells at once that nothing can be saved any more, before somebody goes on writing. */
+    private shut(error: StudioError): void {
+        if (!this.isShut && isShut(error.failure)) {
+            this.isShut = true;
+            this.tell(error);
+        }
+    }
+
+    private tell(error: StudioError): void {
+        this.alert = alertOf(error, (path) => this.titleOf(path));
+
+        // Somebody who is writing has to hear that it is their own account, and what becomes of the text.
+        if (error.failure === "unlisted" && this.me) {
+            this.alert.key = "failedEnded";
+        }
+    }
+
+    /** Takes that message away, as soon as the server answers again. */
+    private reopen(): void {
+        this.isShut = false;
+
+        if (!isShut(this.alert?.failure)) {
+            return;
+        }
+
+        this.alert = undefined;
+
+        if (!this.me) {
+            void this.start();
+        }
+    }
+
+    /** Does something for a form that tells itself what is wrong, and returns that. */
+    private async attempt(work: () => Promise<unknown>): Promise<string> {
+        try {
+            await work();
+
+            return "";
+        } catch (error) {
+            if (!(error instanceof StudioError)) {
+                throw error;
+            }
+
+            return textOf(alertOf(error));
+        }
+    }
+
+    /** Signs somebody in. What was written before the last sign-in ran out is still there. */
+    signIn = (email: string, password: string): Promise<string> =>
+        this.attempt(async () => {
+            await store.signIn(email, password);
+            this.isShut = false;
+            this.alert = undefined;
+            await this.isFree();
+            await this.start();
+            void this.presence.beat();
+        });
+
+    setName = (name: string): Promise<string> => this.attempt(async () => (this.me = await store.setName(name)));
+
+    setPassword = (old: string, next: string): Promise<string> =>
+        this.attempt(() => store.changePassword(this.me?.email ?? "", old, next));
+
+    /** Follows what others did to the open page, without a stop to what is being written. */
+    private async hear(path: string, page: Copies | null): Promise<void> {
+        const { version } = isSettingName(path) ? this.form : this.editor;
+
+        const isSame = (): boolean =>
+            path === this.path &&
+            version === (isSettingName(path) ? this.form : this.editor).version &&
+            !this.isBusy &&
+            !this.isStale;
+
+        if (!path || !isSame()) {
+            return;
+        }
+
+        if (!page) {
+            // Told once, or it would come back after every beat.
+            if (this.gone !== path) {
+                this.gone = path;
+                this.alert = { key: "failedGone" };
+            }
+
+            return;
+        }
+
+        try {
+            // Writing with an input method must not be cut off, and the next beat comes soon.
+            if (page.draft !== version && !this.editor.view?.composing) {
+                await this.takeNewer(path, page.draft, isSame);
+            }
+
+            if (this.link && (this.link.draft !== page.draft || this.link.published !== page.published)) {
+                await this.refresh();
+            }
+        } catch (error) {
+            // The next beat tries again.
+            if (!(error instanceof StudioError)) {
+                throw error;
+            }
+        }
+    }
+
+    private async takeNewer(path: string, version: string, isSame: () => boolean): Promise<void> {
+        const { form, editor } = this;
+
+        if (isSettingName(path)) {
+            const setting = await store.openSetting(path, version);
+
+            this.isStale = isSame() ? !form.receive(setting) : this.isStale;
+        } else {
+            const lesson = await store.open(path, version);
+
+            this.isStale = isSame() ? !editor.receive(lesson) : this.isStale;
+        }
     }
 
     private async refresh(): Promise<void> {
@@ -273,7 +565,11 @@ export class Session {
             return;
         }
 
-        this.alert = alertOf(error);
+        if (this.isUnasked && isHalfWritten(failure)) {
+            return;
+        }
+
+        this.tell(error);
 
         if (failure === "build") {
             this.canRetry = true;
@@ -282,6 +578,12 @@ export class Session {
         // The alert already tells what is wrong, which a menu that does not load either adds nothing to.
         if (isUnsettling(failure)) {
             await this.refresh().catch(() => undefined);
+        }
+
+        // Trying again cannot help here, and what was written can only be copied.
+        if (failure === "outdated" && this.path && !this.link) {
+            this.gone = this.path;
+            this.alert = { key: "failedGone" };
         }
     }
 }

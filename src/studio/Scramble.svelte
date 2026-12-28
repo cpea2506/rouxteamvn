@@ -1,19 +1,29 @@
 <script lang="ts">
-    import { untrack } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { parseAlg } from "../lib/cube/notation.ts";
     import GrowingField from "./GrowingField.svelte";
-    import { MAX_ALG, UNDRAWN, tidyAlg, type CubeDraft } from "./draft.ts";
+    import { MAX_ALG, strayMove, tidyAlg, type CubeDraft } from "./draft.ts";
     import { say } from "./messages.ts";
+    import { unfinished } from "./panel.svelte.ts";
 
     interface Props {
+        /** The cube these moves belong to. */
+        id: string;
         draft: CubeDraft;
         onchange: (changes: Partial<CubeDraft>) => void;
     }
 
-    let { draft, onchange }: Props = $props();
+    let { id, draft, onchange }: Props = $props();
+
+    // The cube is gone from the props by the time its fields are taken away.
+    const own = untrack(() => id);
 
     /** The moves as typed, which may hold a mistake while the cube keeps the last good ones. */
-    let typed = $state(untrack(() => draft.scramble));
+    let written = $state.raw(
+        untrack(() => unfinished.scrambles[own] ?? { text: draft.scramble, scramble: draft.scramble }),
+    );
+    // Undo changes the cube from outside, whose moves then count again.
+    const typed = $derived(written.scramble === draft.scramble ? written.text : draft.scramble);
 
     const isAlg = (text: string): boolean => {
         try {
@@ -23,32 +33,27 @@
         }
     };
 
-    const isBad = $derived(!isAlg(tidyAlg(typed)));
+    const isBad = $derived(!isAlg(tidyAlg(typed, draft.size)));
+
+    onMount(() => {
+        delete unfinished.scrambles[own];
+
+        return () => {
+            if (isBad) {
+                unfinished.scrambles[own] = written;
+            }
+        };
+    });
 
     function type(text: string): void {
-        typed = text;
-        const scramble = tidyAlg(text);
+        const scramble = tidyAlg(text, draft.size);
 
-        if (!isAlg(scramble) || scramble === draft.scramble) {
-            return;
+        if (isAlg(scramble) && scramble !== draft.scramble) {
+            onchange({ scramble });
         }
 
-        onchange({
-            scramble,
-            ...(scramble && draft.position !== null ? UNDRAWN : {}),
-        });
+        written = { text, scramble: draft.scramble };
     }
-
-    // Undo changes the cube from outside, while typing here never replaces the text.
-    $effect(() => {
-        const { scramble } = draft;
-
-        untrack(() => {
-            if (!isBad && tidyAlg(typed) !== tidyAlg(scramble)) {
-                typed = scramble;
-            }
-        });
-    });
 </script>
 
 <section>
@@ -61,10 +66,16 @@
             spellcheck="false"
             aria-invalid={isBad}
             bind:value={() => typed, type}
+            onblur={() => {
+                if (!isBad) {
+                    type(tidyAlg(typed, draft.size));
+                }
+            }}
         />
     </label>
     {#if isBad}
-        <p role="status">{say("problemScramble")}</p>
+        {const move = $derived(strayMove(typed, draft.size))}
+        <p role="status">{move ? say("unknownMove", { move }) : say("problemScramble")}</p>
     {:else if draft.scramble}
         <label class="check">
             <input
@@ -77,6 +88,7 @@
 </section>
 
 <style lang="scss">
+    @use "mixins" as *;
     @use "studio" as *;
 
     section {
@@ -100,6 +112,6 @@
         margin: 0;
         color: var(--bad);
         font-size: var(--size-small);
-        line-height: 1.4;
+        line-height: var(--leading-control);
     }
 </style>

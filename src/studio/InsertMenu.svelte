@@ -2,7 +2,9 @@
     import type { Node } from "prosemirror-model";
     import type { Snippet } from "svelte";
     import Icon, { type IconName } from "../lib/Icon.svelte";
-    import { BOXES, insertAfter } from "./commands.ts";
+    import InsertParts from "./InsertParts.svelte";
+    import { insertAfter } from "./blocks.ts";
+    import { BOXES } from "./commands.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
     import { say, type StudioKey } from "./messages.ts";
     import { nodes } from "./schema.ts";
@@ -34,19 +36,22 @@
         })),
     ];
 
-    let isEmbedding = $state(false);
+    /** What the menu goes on with, in place of its first list. */
+    let next = $state<"embed" | "parts">();
 </script>
 
 {#snippet item(icon: IconName, key: StudioKey, onclick: () => void)}
     <button type="button" class="item" {onclick}><Icon name={icon} size={18} />{say(key)}</button>
 {/snippet}
 
-{#if isEmbedding}
+{#if next === "embed"}
     {@render embedMenu(close, at)}
+{:else if next === "parts"}
+    <InsertParts {editor} {at} {close} />
 {:else}
     {#each LINES as { icon, key, make }}
         {@render item(icon, key, () => {
-            editor.run(insertAfter(make(), at));
+            editor.insert((to) => insertAfter(make(), to), at);
             close();
         })}
     {/each}
@@ -58,5 +63,6 @@
         onpicture(at);
         close();
     })}
-    {@render item("embed", "embed", () => (isEmbedding = true))}
+    {@render item("embed", "embed", () => (next = "embed"))}
+    {@render item("part", "parts", () => (next = "parts"))}
 {/if}

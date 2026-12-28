@@ -1,57 +1,91 @@
 <script lang="ts">
+    import { NodeSelection } from "prosemirror-state";
     import Icon from "../lib/Icon.svelte";
-    import Outline from "../lib/Outline.svelte";
-    import { IMAGE_SIZES, type Run } from "../lib/content/types.ts";
+    import { IMAGE_SIZES, MAX_DESCRIPTION } from "../lib/content/types.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
-    import { hasVietnamese } from "../lib/text.ts";
-    import ColorPick from "./ColorPick.svelte";
+    import ButtonPanel from "./ButtonPanel.svelte";
+    import ColorPick from "../lib/ColorPick.svelte";
+    import ColumnsPanel from "./ColumnsPanel.svelte";
     import CubePanel from "./CubePanel.svelte";
     import EmbedField from "./EmbedField.svelte";
     import GrowingField from "./GrowingField.svelte";
-    import { findCube, setAttrs } from "./commands.ts";
-    import { cubeOf, lacksEnglish, outlineOf } from "./document.ts";
-    import { MAX_TITLE } from "./draft.ts";
+    import LayoutFields from "./LayoutFields.svelte";
+    import Levels from "./Levels.svelte";
+    import Segments from "../lib/Segments.svelte";
+    import Tabs from "./Tabs.svelte";
+    import SettingFields from "./SettingFields.svelte";
+    import { findCube, setAttrs } from "./blocks.ts";
+    import { rowOf } from "./buttons.ts";
+    import { columnsOf } from "./columns.ts";
+    import { cubeOf, cubesIn, widgetOf } from "./document.ts";
+    import { MAX_TITLE, twinOf } from "./draft.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
+    import type { Topic } from "./guide.ts";
+    import type { LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
-    import { nextUntranslated } from "./plugins.ts";
+    import { PAGE_TABS, panel } from "./panel.svelte.ts";
     import { nodes } from "./schema.ts";
+    import { CREDITS, WIDGETS, tidiedAll } from "./settings.ts";
 
     interface Props {
         editor: LessonEditor;
+        lessons: LessonLink[];
         isFixed: boolean;
         canRemove: boolean;
-        onreplace: (at: number) => void;
-        onremove: () => void;
-        /** Goes to the next text without English, in the English page. */
-        ontranslate: () => void;
-        /** Goes to a place in the text. */
-        onjump: (pos: number) => void;
+        /** Whether the settings of the whole page belong here as well. */
+        hasPage?: boolean;
+        onreplace?: (at: number) => void;
+        onremove?: () => void;
         /** Shows another video or website in a block, and returns what is wrong if that fails. */
         onembed: (address: string, at: number) => Promise<string>;
     }
 
-    let { editor, isFixed, canRemove, onreplace, onremove, ontranslate, onjump, onembed }: Props = $props();
+    let { editor, lessons, isFixed, canRemove, hasPage = true, onreplace, onremove, onembed }: Props = $props();
 
     const current = $derived(editor.current);
     const type = $derived(current?.node.type);
     const cube = $derived(current && type === nodes.cube ? cubeOf(current.node) : undefined);
-    const needsEnglishName = $derived(
-        i18n.locale === "en" &&
-            hasVietnamese(editor.title.vi) &&
-            (!editor.title.en.trim() || editor.title.en === editor.title.vi),
-    );
-    const left = $derived(nextUntranslated(editor.state));
+    /** Stays when the cube is gone, since a field still asks for it in the moment it is taken away. */
+    let last: typeof cube;
+    const kept = $derived.by(() => (last = cube ?? last));
+    const twin = $derived(cube && twinOf(cube, cubesIn(editor.state.doc)));
 
-    const text = $derived.by(() => {
-        const { parent } = editor.state.selection.$from;
+    const widget = $derived(current && type === nodes.widget ? widgetOf(current.node) : undefined);
+    const columns = $derived(columnsOf(editor.state));
 
-        return parent.isTextblock && parent.textContent.trim() ? parent : undefined;
+    /** What is selected with all it stands in, of which the panel shows one at a time. */
+    const levels = $derived.by(() => {
+        const block = cube ? "cube" : widget ? (`widget-${widget.kind}` as const) : undefined;
+        const own = block ?? (type === nodes.image ? "picture" : type === nodes.embed ? "embedShort" : undefined);
+
+        const topic: Topic | undefined =
+            widget?.kind === "divider"
+                ? undefined
+                : (widget?.kind ?? (cube ? "cube" : type === nodes.image ? "picture" : "embed"));
+
+        return [
+            ...(hasPage ? [{ id: "page", name: say("level-page"), topic: "page" } as const] : []),
+            ...(columns ? [{ id: "columns", name: say("columns"), topic: "columns" } as const] : []),
+            ...(own ? [{ id: "block", name: say(own), topic } as const] : []),
+        ];
     });
-    const translation = $derived(
-        text && !lacksEnglish(text)
-            ? ((text.attrs.other as Run[] | null)?.map((run) => run.text).join("") ?? text.textContent)
-            : undefined,
-    );
+
+    type Level = (typeof levels)[number]["id"];
+
+    /** Changes as the writer goes on in the text, which the panel then follows again. */
+    const at = $derived([editor.path, editor.visits, cube?.id ?? type?.name].join(" "));
+    let chosen = $state.raw<{ at: string; level: Level }>();
+
+    const level = $derived.by((): Level | undefined => {
+        if (chosen?.at === at && levels.some(({ id }) => id === chosen?.level)) {
+            return chosen.level;
+        }
+
+        // A lesson opens with a cursor nobody sees, which is no reason to show where it stands.
+        const isSeen = editor.hasCursor || editor.state.selection instanceof NodeSelection;
+
+        return levels.at(isSeen ? -1 : 0)?.id;
+    });
 
     function changeCube(id: string, changes: Record<string, unknown>): void {
         const found = findCube(editor.state.doc, id);
@@ -62,29 +96,52 @@
     }
 
     const isSection = $derived(!editor.path.includes("/"));
-    const outline = $derived(outlineOf(editor.state.doc));
-    /** The part the cursor is in, which is the last heading before it. */
-    const part = $derived(outline.findLast(({ id }) => Number(id) <= editor.state.selection.from)?.id ?? "");
 </script>
 
-{#if cube}
-    {#key cube.id}
-        <CubePanel {cube} onchange={(changes) => changeCube(cube.id, changes)} />
-    {/key}
+{#if level}
+    <Levels {levels} {level} onpick={(next) => (chosen = { at, level: next })} />
+{/if}
+
+{#if cube && kept}
+    <!-- Stays on the page, so a line that is still wrong is kept while the columns around it are open. -->
+    <div hidden={level !== "block"}>
+        {#key cube.id}<CubePanel cube={kept} {twin} onchange={(changes) => changeCube(kept.id, changes)} />{/key}
+    </div>
+{/if}
+
+{#if level === "page"}
+    {@render pagePart()}
+{:else if level === "columns" && columns}
+    <!-- Each one has its own open column and its own preview. -->
+    {#key columns.pos}<ColumnsPanel {editor} {columns} />{/key}
+{:else if current && widget}
+    <section>
+        {#if !Object.keys(WIDGETS[widget.kind]).length}
+            <p class="note">{say("noFields")}</p>
+        {/if}
+        {const row = $derived(rowOf(current.node))}
+        {#if row?.items.length}
+            {#key current.pos}<ButtonPanel {editor} at={current.pos} {row} {lessons} />{/key}
+        {:else}{#key current.pos}
+                <SettingFields
+                    fields={WIDGETS[widget.kind]}
+                    content={current.node.attrs.data}
+                    {lessons}
+                    place="widget."
+                    onchange={(data) => editor.run(setAttrs(current.pos, { data }), false)}
+                />
+            {/key}{/if}
+    </section>
 {:else if current && type === nodes.image}
     <section>
-        <h2>{say("picture")}</h2>
-        <div class="chips" role="group" aria-label={say("size")}>
-            {#each [...IMAGE_SIZES, null] as size}
-                <button
-                    type="button"
-                    class={["chip", { active: current.node.attrs.size === size }]}
-                    aria-pressed={current.node.attrs.size === size}
-                    onclick={() => editor.run(setAttrs(current.pos, { size }), false)}
-                >
-                    {say(size ?? "full")}
-                </button>
-            {/each}
+        <div class="size">
+            <span id="picture-size">{say("size")}</span>
+            <Segments
+                labelledby="picture-size"
+                options={[...IMAGE_SIZES, null].map((value) => ({ value, label: say(value ?? "full") }))}
+                value={current.node.attrs.size as (typeof IMAGE_SIZES)[number] | null}
+                onpick={(size) => editor.run(setAttrs(current.pos, { size }), false)}
+            />
         </div>
         <label>
             <span>{say("alt")}</span>
@@ -100,151 +157,104 @@
                 }
             />
         </label>
-        <button type="button" class="chip" onclick={() => onreplace(current.pos)}>
-            {say("replace")}
-        </button>
+        {#if onreplace}
+            <button type="button" class="chip" onclick={() => onreplace(current.pos)}>
+                {say("replace")}
+            </button>
+        {/if}
     </section>
 {:else if current && type === nodes.embed}
     <section>
-        <h2>{say("embed")}</h2>
         {#key current.pos}
             <EmbedField src={current.node.attrs.src} onchange={(link) => onembed(link, current.pos)} />
         {/key}
     </section>
-{:else}
-    <section>
-        <div class="head">
-            <h2>{say("translation")}</h2>
-            <span role="status" aria-label={left.count ? say("untranslated", { n: left.count }) : undefined}>
-                {#if !left.count}
-                    <span class="done" role="img" aria-label={say("allTranslated")} data-tip={say("allTranslated")}>
-                        <Icon name="check" />
-                    </span>
-                {/if}
-            </span>
-            {#if left.count}
-                <button
-                    type="button"
-                    class="chip"
-                    data-tip={say("untranslated", { n: left.count })}
-                    disabled={left.pos === undefined}
-                    onclick={ontranslate}
-                >
-                    {say(i18n.locale === "vi" ? "translate" : "next")} <span class="count">{left.count}</span>
-                </button>
-            {/if}
-        </div>
-        <p class="other">
-            {translation ?? say(text ? "notTranslated" : "translationHelp")}
-        </p>
-    </section>
-    <section>
-        <h2>{say("lesson")}</h2>
-        <label>
-            <span>{say(needsEnglishName ? "menuNameLeft" : "menuName")}</span>
-            <GrowingField
-                maxlength={MAX_TITLE}
-                bind:value={() => editor.title[i18n.locale], (text) => editor.setName("title", i18n.locale, text)}
-            />
-        </label>
-        {#if isSection}
-            <div class="head">
-                <p class="note">{say("sectionColor")}</p>
-                <ColorPick
-                    label={say("sectionColor")}
-                    value={editor.color}
-                    onpick={(color) => editor.setColor(color)}
-                />
-            </div>
-        {/if}
-        {#if canRemove}
-            <!-- The reason is on the wrapper, since a button that is off shows none. -->
-            <span class="remove" data-tip={isFixed ? say("isFixed") : undefined}>
-                <button type="button" class="chip" disabled={isFixed} onclick={onremove}>
-                    <Icon name={isFixed ? "lock" : "trash"} size={16} />{say("removeLesson")}
-                </button>
-            </span>
-        {/if}
-    </section>
-    {#if outline.length > 1}
-        <section>
-            <h2>{say("outline")}</h2>
-            <Outline items={outline} active={part} onopen={(id) => onjump(Number(id))} />
-        </section>
-    {/if}
 {/if}
 
+{#snippet pagePart()}
+    <Tabs
+        label={say("lesson")}
+        options={PAGE_TABS.map((value) => ({ value, label: say(value) }))}
+        value={panel.page}
+        onpick={(tab) => (panel.page = tab)}
+    />
+    <div class="tab">
+        {#if panel.page === "general"}
+            <section>
+                <label>
+                    <span>{say("menuName")}</span>
+                    <GrowingField
+                        maxlength={MAX_TITLE}
+                        bind:value={
+                            () => editor.title[i18n.locale], (text) => editor.setName("title", i18n.locale, text)
+                        }
+                    />
+                </label>
+                {#if !isFixed}
+                    <label>
+                        <span>{say("shareText")}</span>
+                        <GrowingField
+                            maxlength={MAX_DESCRIPTION}
+                            aria-describedby="share-text"
+                            bind:value={() => editor.description, (text) => editor.setDescription(text)}
+                        />
+                    </label>
+                    <p class="note" id="share-text">{say("shareTextHelp")}</p>
+                {/if}
+                {#if isSection}
+                    <div class="head">
+                        <p class="note">{say("sectionColor")}</p>
+                        <ColorPick
+                            label={say("sectionColor")}
+                            value={editor.color}
+                            onpick={(color) => editor.setColor(color)}
+                        />
+                    </div>
+                {/if}
+                {#if canRemove}
+                    <!-- The reason is on the wrapper, since a button that is off shows none. -->
+                    <span class="remove" data-tip={isFixed ? say("isFixed") : undefined}>
+                        <button type="button" class="chip" disabled={isFixed} onclick={onremove}>
+                            <Icon name={isFixed ? "lock" : "trash"} size={16} />{say("removeLesson")}
+                        </button>
+                    </span>
+                {/if}
+            </section>
+        {:else if panel.page === "display"}
+            <LayoutFields layout={editor.layout} onchange={(layout) => editor.setLayout(layout)} />
+        {:else}
+            {#key editor.path}
+                <SettingFields
+                    fields={CREDITS}
+                    content={{ ...(editor.credits ?? tidiedAll(CREDITS, {})) }}
+                    place="credits."
+                    onchange={(credits) => editor.setCredits(credits)}
+                />
+            {/key}
+        {/if}
+    </div>
+{/snippet}
+
 <style lang="scss">
+    @use "mixins" as *;
     @use "studio" as *;
 
     @include section;
 
-    section + section {
-        margin-top: 24px;
-        padding-top: 24px;
-        border-top: 1px solid var(--line);
+    .tab {
+        margin-top: 20px;
     }
 
     section > .chip {
         justify-self: start;
     }
 
-    // As high as its button, so the text below stays when the last place is translated.
-    .head {
-        min-height: 36px;
-
-        &:first-child {
-            margin-top: -8px;
-        }
-
-        .chip {
-            flex: none;
-        }
-    }
-
-    .done {
-        display: grid;
-        color: var(--muted);
-    }
-
-    .count {
-        margin-left: 4px;
-        color: var(--muted);
-        font-variant-numeric: tabular-nums;
-    }
-
     .remove {
         justify-self: start;
     }
 
-    .remove .chip {
-        display: inline-flex;
-        gap: 6px;
-        align-items: center;
-    }
-
-    .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-    }
-
-    // Room for a few lines, so moving through the text does not make the panel jump.
-    .other {
-        min-height: 4.8em;
-        max-height: 14em;
-        margin: 0;
-        padding: 12px 14px;
-        border-radius: var(--radius);
-        background: var(--wash);
-        font-size: var(--size-control);
-        line-height: 1.6;
-        overflow: auto;
-        overflow-wrap: anywhere;
-        white-space: pre-line;
-    }
-
-    label {
+    label,
+    .size {
         @include labelled;
     }
 </style>

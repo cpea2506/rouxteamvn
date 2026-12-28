@@ -2,17 +2,22 @@
     import { untrack } from "svelte";
     import Icon from "../lib/Icon.svelte";
     import LessonText from "../lib/LessonText.svelte";
-    import { localizePage } from "../lib/content/english.ts";
+    import { PAGE_PARTS } from "../lib/content/types.ts";
+    import { pageIn } from "../lib/content/translations.ts";
+    import { withValues, type Totals } from "../lib/content/values.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { sectionColor } from "../lib/sections.ts";
     import ChangeList from "./ChangeList.svelte";
     import PreviewDialog from "./PreviewDialog.svelte";
     import { changesBetween } from "./changes.ts";
+    import { copiesOf } from "./copies.ts";
     import { store, type Lesson, type LessonLink } from "./lessons.ts";
     import { markedBlocks } from "./marks.ts";
     import { say } from "./messages.ts";
+    import { showSiteColors } from "./preferences.svelte.ts";
     import { stable } from "./shared/merge.ts";
     import { bundleOf } from "./shared/pages.ts";
+    import { siteTotals, today } from "./widgets.ts";
 
     interface Props {
         canPublish: boolean;
@@ -33,9 +38,12 @@
     let lesson = $state.raw<Lesson>();
     /** The copy on the site, if there is one. */
     let live = $state.raw<Lesson>();
+    let totals = $state.raw<Totals>();
     let isMarking = $state(false);
     let body = $state<HTMLElement>();
     let isWhole = $state(false);
+    /** Brings back the colours that this person sees cubes in. */
+    let restoreColors: (() => void) | undefined;
     /** Which change was brought into view last. */
     let at = $state(-1);
     let count = $state(0);
@@ -45,7 +53,27 @@
     const marked = $derived(
         lesson && live && isMarking ? markedBlocks(i18n.locale, live.blocks, lesson.blocks) : undefined,
     );
-    const changes = $derived(lesson && live ? changesBetween(i18n.locale, live, lesson) : []);
+    /** Names what stands around the text, which the preview shows without it. */
+    const layoutIn = ({ layout }: Lesson): string =>
+        `${say("layout")}: ${[
+            ...PAGE_PARTS.filter((part) => !layout?.hides?.includes(part)).map((part) => say(`part-${part}`)),
+            ...(layout?.width ? [say(`width-${layout.width}`)] : []),
+        ].join(" · ")}`;
+
+    const layoutChange = $derived(
+        lesson && live && stable(live.layout) !== stable(lesson.layout)
+            ? [{ before: layoutIn(live), after: layoutIn(lesson) }]
+            : [],
+    );
+    const sharedIn = ({ description }: Lesson): string => `${say("shareText")}: ${description ?? "–"}`;
+    const sharedChange = $derived(
+        lesson && live && live.description !== lesson.description
+            ? [{ before: sharedIn(live), after: sharedIn(lesson) }]
+            : [],
+    );
+    const changes = $derived(
+        lesson && live ? [...sharedChange, ...layoutChange, ...changesBetween(i18n.locale, live, lesson)] : [],
+    );
     const isRecoloured = $derived(Boolean(live) && live?.color !== lesson?.color);
     const hasSummary = $derived(changes.length > 0 || isRecoloured);
     const isSame = $derived(!changes.length && !isRecoloured && stable(live?.blocks) === stable(lesson?.blocks));
@@ -56,9 +84,9 @@
             return undefined;
         }
 
-        const { page: vi, english } = bundleOf(lesson.path, marked ? { ...lesson, blocks: marked } : lesson);
+        const bundle = bundleOf(lesson.path, marked ? { ...lesson, blocks: marked } : lesson);
 
-        return i18n.locale === "en" && english ? localizePage(vi, english) : vi;
+        return pageIn(i18n.locale, totals ? withValues(bundle, totals, today()) : bundle);
     });
 
     const found = (): Element[] => [...(body?.querySelectorAll(`article ${MARKED}`) ?? [])];
@@ -95,18 +123,19 @@
     });
 
     export async function show(next: LessonLink, from: Element | null): Promise<void> {
-        const after = await onopen(next.path, next.draft);
-        const before = next.published ? await onopen(next.path, next.published) : undefined;
+        const copies = await copiesOf(next, onopen);
 
-        if (!after || (next.published && !before)) {
+        if (!copies) {
             return;
         }
 
+        totals = await siteTotals().catch(() => undefined);
         link = next;
-        lesson = after;
-        live = before;
+        lesson = copies.draft;
+        live = copies.live;
         at = -1;
-        isMarking = Boolean(before) && !isSame;
+        isMarking = Boolean(live) && !isSame;
+        restoreColors = showSiteColors();
         dialog?.show(from);
     }
 </script>
@@ -123,16 +152,6 @@
             <Icon name="down" /><span aria-hidden="true">{at + 1}/{count}</span>
         </button>
     {/if}
-    <button
-        type="button"
-        class={["icon-button", { active: isMarking }]}
-        aria-pressed={isMarking}
-        aria-label={say("changes")}
-        data-tip={say("changes")}
-        onclick={toggleMarks}
-    >
-        <Icon name="marks" />
-    </button>
 {/snippet}
 
 <PreviewDialog
@@ -141,8 +160,13 @@
     author={link?.author}
     {canPublish}
     onpublish={() => link && onpublish(link.path, link.draft)}
-    onclosed={() => (lesson = undefined)}
-    tools={live && !isSame ? tools : undefined}
+    onclosed={() => {
+        lesson = undefined;
+        restoreColors?.();
+    }}
+    {isMarking}
+    onmark={live && !isSame ? toggleMarks : undefined}
+    {tools}
 >
     {#if page}
         {#if marked && hasSummary}

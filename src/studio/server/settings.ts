@@ -1,8 +1,9 @@
 import { SETTING_NAMES, isSettingName, type SettingName } from "../../lib/content/settings.ts";
-import { StudioError, type SettingLink, type SaveResult, type Setting } from "../lessons.ts";
-import { PAGES, SETTINGS, isWrong, leavesOf, pagesIn, tidiedAll } from "../settings.ts";
-import { Drafts, type Database } from "./drafts.ts";
+import { HOME, StudioError, type SettingLink, type SaveResult, type Setting } from "../lessons.ts";
+import { SETTINGS, isWrong, leavesOf, pagesIn, tidiedAll } from "../settings.ts";
+import { AUTHOR, Drafts, type Database } from "./drafts.ts";
 import { merged } from "../shared/merge.ts";
+import { withMenu } from "../shared/upgrade.ts";
 
 type Content = Record<string, unknown>;
 
@@ -27,15 +28,16 @@ export function checkedSetting(path: string, content: Content): Content {
     return kept;
 }
 
-/** Keeps the pages beside the lessons, whose texts and links all come from here. */
+/** Keeps what belongs to the whole site, such as its name and the links around every page. */
 export class SettingPages extends Drafts<Content> {
     protected readonly table = "settings";
     protected readonly merge = merged<Content>;
     protected readonly check = checkedSetting;
+    protected readonly parse = (content: string) => withMenu(JSON.parse(content) as Content);
 
     async links(): Promise<SettingLink[]> {
         const found = await this.rows<SettingLink>(
-            `SELECT s.path, CAST(s.draft AS TEXT) AS draft, CAST(s.published AS TEXT) AS published, r.author
+            `SELECT s.path, CAST(s.draft AS TEXT) AS draft, CAST(s.published AS TEXT) AS published, ${AUTHOR}
        FROM settings s JOIN revisions r ON r.id = s.draft`,
         );
 
@@ -51,9 +53,7 @@ export class SettingPages extends Drafts<Content> {
 
     async publish(path: string, version: string): Promise<void> {
         const { content } = await this.open(path, version);
-        const lessons = await this.rows<{ path: string }>("SELECT path FROM lessons WHERE published IS NOT NULL");
-        const pages = new Set([...PAGES, ...lessons.map((each) => each.path)]);
-        const missing = pagesIn(known(path), content).filter((each) => !pages.has(each));
+        const missing = await missingPages(this.db, pagesIn(SETTINGS[known(path)], content));
 
         if (missing.length) {
             throw new StudioError("linking", missing.join(", "));
@@ -63,11 +63,30 @@ export class SettingPages extends Drafts<Content> {
     }
 }
 
-/** Lists the lessons that these pages lead to, in their drafts as well as on the site. */
-export async function neededLessons(db: Database): Promise<Set<string>> {
+/**
+ * Returns the pages that are not on the site, where links to them would end at nothing. The home page and the one
+ * that is just being published always count as there.
+ */
+export async function missingPages(db: Database, pages: string[], own = ""): Promise<string[]> {
+    const { results } = await db
+        .prepare("SELECT path FROM lessons WHERE published IS NOT NULL")
+        .all<{ path: string }>();
+
+    const online = new Set(["", own, ...results.map(({ path }) => path)]);
+
+    return [...new Set(pages)].filter((path) => !online.has(path));
+}
+
+/** Lists the pages that every other one leads to, in the drafts of the site as well as online. */
+export async function neededPages(db: Database): Promise<Set<string>> {
     const { results } = await db
         .prepare("SELECT s.path, r.content FROM settings s JOIN revisions r ON r.id IN (s.draft, s.published)")
         .all<{ path: string; content: string }>();
 
-    return new Set(results.flatMap(({ path, content }) => pagesIn(known(path), JSON.parse(content))));
+    return new Set([
+        HOME,
+        ...results.flatMap(({ path, content }) =>
+            isSettingName(path) ? pagesIn(SETTINGS[path], withMenu(JSON.parse(content) as Content)) : [],
+        ),
+    ]);
 }

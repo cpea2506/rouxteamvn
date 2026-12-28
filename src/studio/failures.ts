@@ -3,6 +3,8 @@ import { say, type StudioKey } from "./messages.ts";
 
 export interface Alert {
     key: StudioKey;
+    /** What failed, or nothing for a message that is not about a request. */
+    failure?: Failure;
     detail?: string;
 }
 
@@ -12,12 +14,22 @@ const WORDS: Record<Exclude<Failure, "changed">, StudioKey> = {
     linking: "failedLinking",
     busy: "failedBusy",
     invalid: "failedInvalid",
+    unfinished: "failedUnfinished",
+    longCube: "failedLongCube",
     build: "failedBuild",
     server: "failedServer",
     forbidden: "failedForbidden",
     unpublished: "failedUnpublished",
     lastPublisher: "failedLastPublisher",
+    personExists: "failedPersonExists",
+    personGone: "failedPersonGone",
+    personName: "failedPersonName",
     offline: "failedOffline",
+    expired: "failedExpired",
+    wrongSignIn: "failedSignIn",
+    wrongPassword: "failedPassword",
+    tooManyTries: "failedTries",
+    unlisted: "failedUnlisted",
     linked: "failedLinked",
     fixed: "isFixed",
     parent: "failedParent",
@@ -29,16 +41,53 @@ const WORDS: Record<Exclude<Failure, "changed">, StudioKey> = {
 };
 
 /** Failures whose detail helps the writer, and is not only for the console. */
-const DETAILED = new Set<Failure>(["invalid", "build", "linked", "linking"]);
+const DETAILED = new Set<Failure>(["invalid", "unfinished", "longCube", "build", "linked", "linking"]);
 /** Failures after which the menu here may no longer be the one that is kept. */
 const UNSETTLING = new Set<Failure>(["build", "outdated", "meanwhile"]);
 
+/** Failures of whoever is signed in and not of what they did, so they count for all of Studio. */
+const SHUT = new Set<Failure>(["expired", "unlisted"]);
+
+export const isShut = (failure: Failure | undefined): boolean => Boolean(failure && SHUT.has(failure));
+
 export const isUnsettling = (failure: Failure): boolean => UNSETTLING.has(failure);
 
-export const alertOf = ({ failure, message }: StudioError): Alert => ({
+/** Failures whose detail lists pages by their addresses. */
+const LISTING = new Set<Failure>(["linked", "linking"]);
+
+/** Failures of something that is only half written, which saving without being asked keeps quiet about. */
+const HALF_WRITTEN = new Set<Failure>(["invalid", "unfinished", "longCube"]);
+
+export const isHalfWritten = (failure: Failure): boolean => HALF_WRITTEN.has(failure);
+
+function detailOf({ failure, message }: StudioError, titleOf: (path: string) => string | undefined): string {
+    if (LISTING.has(failure)) {
+        return (
+            message
+                .split(", ")
+                // A page that was deleted has no name any more.
+                .map((path) => `“${titleOf(path) ?? `/${path}`}”`)
+                .join(", ")
+        );
+    }
+
+    if (failure === "unfinished") {
+        const [kind, ...labels] = message.split(" ");
+
+        return `${say(`widget-${kind}` as StudioKey)}: ${labels.map((label) => say(label as StudioKey)).join(", ")}`;
+    }
+
+    return message;
+}
+
+export const alertOf = (
+    error: StudioError,
+    titleOf: (path: string) => string | undefined = () => undefined,
+): Alert => ({
+    failure: error.failure,
     // A newer server may name a failure that this page does not know yet.
-    key: (WORDS as Partial<Record<Failure, StudioKey>>)[failure] ?? "failedServer",
-    detail: DETAILED.has(failure) ? message : undefined,
+    key: (WORDS as Partial<Record<Failure, StudioKey>>)[error.failure] ?? "failedServer",
+    detail: DETAILED.has(error.failure) ? detailOf(error, titleOf) : undefined,
 });
 
 export const textOf = ({ key, detail }: Alert): string => [say(key), detail].filter(Boolean).join(" ");

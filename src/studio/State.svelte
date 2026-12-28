@@ -19,6 +19,7 @@
 
 <style lang="scss">
     @use "mixins" as *;
+    @use "studio" as *;
 
     .state {
         display: flex;
@@ -55,40 +56,22 @@
 
     .saving,
     .goingOnline {
-        width: 14px;
-        height: 14px;
-        border-color: var(--line-strong);
-        border-top-color: var(--ink);
-        animation: turn 0.8s linear infinite;
-
-        @include calm {
-            animation: none;
-        }
-    }
-
-    @keyframes turn {
-        to {
-            transform: rotate(1turn);
-        }
+        @include waiting;
     }
 
     // Only the sign fits here, and a tap on it brings up the word.
-    @include narrow {
+    @include below($bar) {
         .state {
             position: relative;
             justify-content: center;
             width: 18px;
-            min-height: 44px;
+            min-height: $finger;
             pointer-events: auto;
         }
 
         // Kept for screen readers.
         .word {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
+            @include unseen;
         }
     }
 </style>

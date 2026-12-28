@@ -34,12 +34,12 @@
 </label>
 
 <style lang="scss">
-    @use "studio" as *;
+    @use "mixins" as *;
 
     label {
         @include labelled;
 
-        > .bad.bad {
+        > .bad {
             color: var(--bad);
         }
     }

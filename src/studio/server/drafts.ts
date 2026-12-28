@@ -15,6 +15,18 @@ export interface Database {
     batch<T>(statements: Statement[]): Promise<{ results: T[] }[]>;
 }
 
+/** Names who saved a revision `r`, without the address, which is only for those who manage people. */
+export const AUTHOR = `coalesce((SELECT nullif(name, '') FROM people WHERE email = r.author),
+         substr(r.author, 1, instr(r.author || '@', '@') - 1)) AS author`;
+
+/** Names who made the page of a revision `r` and who saved it, or nobody where no name was given. */
+export const MAKERS = `coalesce((SELECT p.name FROM revisions f JOIN people p ON p.email = f.author
+           WHERE f.id = (SELECT min(id) FROM revisions WHERE path = r.path)), '') AS creator,
+         coalesce((SELECT name FROM people WHERE email = r.author), '') AS maintainer`;
+
+/** Newest drafts of a page that stay. Older ones go, unless they were on the site. */
+const DRAFTS = 20;
+
 /** How often a save starts again when others keep saving the same page first. */
 const MAX_TRIES = 5;
 
@@ -42,6 +54,8 @@ export abstract class Drafts<T> {
     protected abstract merge(base: T, mine: T, theirs: T): Merged<T>;
     /** Returns the content as it is kept, or throws what is wrong with it. */
     protected abstract check(path: string, content: T): Promise<T> | T;
+    /** Reads a kept copy the way pages are written now. */
+    protected abstract parse(content: string): T;
 
     protected async rows<Found>(sql: string, ...values: unknown[]): Promise<Found[]> {
         return (
@@ -67,7 +81,7 @@ export abstract class Drafts<T> {
             throw new StudioError("outdated");
         }
 
-        return { id: row.id, content: JSON.parse(row.content) as T };
+        return { id: row.id, content: this.parse(row.content) };
     }
 
     /** Reads the draft, or another saved copy. */
@@ -125,6 +139,8 @@ export abstract class Drafts<T> {
             const id = added?.results[0]?.id;
 
             if (id) {
+                await this.tidy(path);
+
                 return resultOf(id);
             }
         }
@@ -132,15 +148,36 @@ export abstract class Drafts<T> {
         throw new StudioError("busy");
     }
 
+    /**
+     * Clears old drafts away, since saving without being asked makes many. The first copy tells who made
+     * the page, and one from today may still be what somebody has open.
+     */
+    private async tidy(path: string): Promise<void> {
+        await this.rows(
+            `DELETE FROM revisions WHERE path = ?1 AND NOT is_kept AND created < datetime('now', '-1 day')
+         AND id > (SELECT min(id) FROM revisions WHERE path = ?1)
+         AND id NOT IN (SELECT id FROM revisions WHERE path = ?1 AND NOT is_kept ORDER BY id DESC LIMIT ?2)
+         AND id NOT IN (SELECT draft FROM ${this.table} WHERE path = ?1)
+         AND id NOT IN (SELECT published FROM ${this.table} WHERE path = ?1 AND published IS NOT NULL)`,
+            path,
+            DRAFTS,
+        );
+    }
+
     /** Marks what was read as ready for the site, but not a change that came after it. */
     protected async release(path: string, version: string): Promise<void> {
-        const done = await this.rows(
-            `UPDATE ${this.table} SET published = draft WHERE path = ? AND draft = ? RETURNING path`,
-            path,
-            Number(version),
-        );
+        const [done] = await this.db.batch([
+            this.db
+                .prepare(`UPDATE ${this.table} SET published = draft WHERE path = ? AND draft = ? RETURNING path`)
+                .bind(path, Number(version)),
+            this.db
+                .prepare(
+                    `UPDATE revisions SET is_kept = 1 WHERE id = (SELECT published FROM ${this.table} WHERE path = ?)`,
+                )
+                .bind(path),
+        ]);
 
-        if (!done.length) {
+        if (!done?.results.length) {
             throw new StudioError("meanwhile");
         }
     }

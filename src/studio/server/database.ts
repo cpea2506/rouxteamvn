@@ -1,30 +1,38 @@
 // Keeps the lessons in a database, as the web version and the one on this computer both do.
-import type { Localized } from "../../lib/types.ts";
-import {
-    StudioError,
-    parentOf,
-    type Lesson,
-    type LessonLink,
-    type Person,
-    type Role,
-    type SaveResult,
-} from "../lessons.ts";
-import { Drafts, type Database } from "./drafts.ts";
+import type { Credits } from "../../lib/content/types.ts";
+import { SOURCE, localized, type Localized } from "../../lib/types.ts";
+import { StudioError, parentOf, type Lesson, type LessonLink, type SaveResult } from "../lessons.ts";
+import { AUTHOR, Drafts, MAKERS, type Database } from "./drafts.ts";
 import { joinedText, mergedLesson, stable } from "../shared/merge.ts";
 import type { Stored } from "../shared/pages.ts";
-import { checked, linksTo, newPath, picturesIn, websitesIn } from "./rules.ts";
-import { neededLessons } from "./settings.ts";
+import { storedFrom } from "../shared/upgrade.ts";
+import { checked, linksIn, newPath, picturesIn, websitesIn } from "./rules.ts";
+import { missingPages, neededPages } from "./settings.ts";
 
-const contentOf = ({ title, banner, color, blocks }: Stored): Stored => ({
+const contentOf = ({ title, banner, description, color, layout, credits, blocks }: Stored): Stored => ({
     title,
     banner,
+    ...(description ? { description } : {}),
     ...(color ? { color } : {}),
+    ...(layout ? { layout } : {}),
+    ...(credits ? { credits } : {}),
     blocks: blocks.map(joinedText),
 });
+
+/** Returns how the menu calls a lesson, where a missing name is the original one. */
+function namedIn(path: string, stored: string): Localized<string> {
+    const title = JSON.parse(stored) as Partial<Localized<string>>;
+
+    return localized((locale) => title[locale] || title[SOURCE] || path);
+}
+
+/** Whether nobody else saved a copy of a lesson `l`, for a statement whose first value is an address. */
+const IS_OWN = "NOT EXISTS (SELECT 1 FROM revisions o WHERE o.path = l.path AND o.author <> ?1)";
 
 export class Lessons extends Drafts<Stored> {
     protected readonly table = "lessons";
     protected readonly merge = mergedLesson;
+    protected readonly parse = storedFrom;
 
     constructor(
         db: Database,
@@ -34,29 +42,32 @@ export class Lessons extends Drafts<Stored> {
         super(db);
     }
 
-    async menu(): Promise<LessonLink[]> {
+    /** Lists the lessons in their order, with those that only `email` ever worked on as their own. */
+    async menu(email = ""): Promise<LessonLink[]> {
         const rows = await this.rows<{
             path: string;
             draft: number;
             published: number | null;
             author: string;
-            vi: string;
-            en: string;
+            title: string;
             color: string | null;
+            isOwn: number;
         }>(
-            `SELECT l.path, l.draft, l.published, r.author,
-         json_extract(r.content, '$.title.vi') AS vi, json_extract(r.content, '$.title.en') AS en,
-         json_extract(r.content, '$.color') AS color
+            `SELECT l.path, l.draft, l.published, ${AUTHOR},
+         json_extract(r.content, '$.title') AS title,
+         json_extract(r.content, '$.color') AS color, ${IS_OWN} AS isOwn
        FROM lessons l JOIN revisions r ON r.id = l.draft ORDER BY l.position`,
+            email,
         );
 
-        const needed = await neededLessons(this.db);
+        const needed = await neededPages(this.db);
 
-        return rows.map(({ path, draft, published, author, vi, en, color }) => ({
+        return rows.map(({ path, draft, published, author, title, color, isOwn }) => ({
             path,
-            title: { vi: vi || path, en: en || vi || path },
+            title: namedIn(path, title),
             ...(color ? { color } : {}),
             isFixed: needed.has(path),
+            isOwn: Boolean(isOwn),
             draft: String(draft),
             published: published === null ? null : String(published),
             author,
@@ -66,7 +77,17 @@ export class Lessons extends Drafts<Stored> {
     async open(path: string, version?: string): Promise<Lesson> {
         const { content, ...found } = await this.read(path, version);
 
-        return { path, ...found, ...content };
+        return { path, ...found, ...content, history: await this.historyOf(found.version) };
+    }
+
+    /** Tells who made a page and who saved this copy, by their names and never by their addresses. */
+    private async historyOf(version: string): Promise<Credits> {
+        const [found] = await this.rows<Credits>(
+            `SELECT ${MAKERS}, substr(r.created, 1, 10) AS updated FROM revisions r WHERE r.id = ?`,
+            Number(version),
+        );
+
+        return found ?? { creator: "", maintainer: "", updated: "" };
     }
 
     private async checkPictures({ blocks }: Stored): Promise<void> {
@@ -133,8 +154,8 @@ export class Lessons extends Drafts<Stored> {
         const path = newPath(title, parent, paths);
 
         const lesson = checked(path, {
-            title: { vi: title.vi, en: title.en.trim() || title.vi },
-            banner: { vi: "", en: "" },
+            title: localized((locale) => title[locale].trim() || title[SOURCE]),
+            banner: localized(() => ""),
             blocks: [],
         });
 
@@ -164,14 +185,25 @@ export class Lessons extends Drafts<Stored> {
         return path;
     }
 
-    /** Takes a lesson off the menu, while its revisions stay in the database. */
-    async remove(path: string, version: string): Promise<void> {
+    /**
+     * Takes a lesson off the menu, while its revisions stay in the database. With a `maker` it has to be
+     * theirs alone and never on the site. Tells whether the site had it.
+     */
+    async remove(path: string, version: string, maker?: string): Promise<boolean> {
+        if (maker !== undefined) {
+            const mine = (await this.menu(maker)).find((each) => each.path === path);
+
+            if (!mine?.isOwn || mine.published) {
+                throw new StudioError("forbidden");
+            }
+        }
+
         const rows = await this.rows<{ path: string; content: string }>(
             `SELECT l.path, r.content FROM lessons l
        JOIN revisions r ON r.id IN (l.draft, l.published)`,
         );
 
-        if ((await neededLessons(this.db)).has(path)) {
+        if ((await neededPages(this.db)).has(path)) {
             throw new StudioError("fixed");
         }
 
@@ -180,36 +212,37 @@ export class Lessons extends Drafts<Stored> {
         }
 
         const linking = rows
-            .filter((row) => row.path !== path && linksTo((JSON.parse(row.content) as Stored).blocks, path))
+            .filter((row) => row.path !== path && linksIn(storedFrom(row.content).blocks).includes(path))
             .map((row) => row.path);
 
         if (linking.length) {
             throw new StudioError("linked", [...new Set(linking)].join(", "));
         }
 
-        const gone = await this.rows(
-            "DELETE FROM lessons WHERE path = ? AND draft = ? RETURNING path",
+        const [gone] = await this.rows<{ published: number | null }>(
+            `DELETE FROM lessons WHERE path = ? AND draft = ?${maker === undefined ? "" : " AND published IS NULL"}
+       RETURNING published`,
             path,
             Number(version),
         );
 
-        if (!gone.length) {
+        if (!gone) {
             throw new StudioError("outdated");
         }
+
+        return gone.published !== null;
     }
 
     async publish(path: string, version: string): Promise<void> {
-        const unpublished = (await this.menu()).filter((each) => !each.published && each.path !== path);
+        const { blocks } = await this.open(path, version);
+        const missing = await missingPages(this.db, [parentOf(path), ...linksIn(blocks)], path);
 
-        if (unpublished.some((each) => each.path === parentOf(path))) {
+        if (missing.includes(parentOf(path))) {
             throw new StudioError("unpublished");
         }
 
-        const { blocks } = await this.open(path, version);
-        const missing = unpublished.filter((each) => linksTo(blocks, each.path));
-
         if (missing.length) {
-            throw new StudioError("linking", missing.map((each) => each.path).join(", "));
+            throw new StudioError("linking", missing.join(", "));
         }
 
         await this.release(path, version);
@@ -230,30 +263,5 @@ export class Lessons extends Drafts<Stored> {
 
         // D1 returns the bytes as a list of numbers.
         return found && { type: found.type, bytes: Uint8Array.from(found.bytes) };
-    }
-
-    async roleOf(email: string): Promise<Role> {
-        const [person] = await this.rows<{ role: Role }>("SELECT role FROM people WHERE email = ?", email);
-
-        return person?.role ?? "editor";
-    }
-
-    people = (): Promise<Person[]> => this.rows<Person>("SELECT email, role FROM people ORDER BY email");
-
-    /** Changes what a person may do, as long as somebody is left who can publish. */
-    async setRole(email: string, role: Role): Promise<void> {
-        // Asked in the same step as the change, or two publishers could step down at once.
-        const done = await this.rows(
-            `INSERT INTO people (email, role)
-       SELECT ?1, ?2 WHERE ?2 = 'publisher'
-         OR EXISTS (SELECT 1 FROM people WHERE role = 'publisher' AND email <> ?1)
-       ON CONFLICT (email) DO UPDATE SET role = excluded.role RETURNING email`,
-            email,
-            role,
-        );
-
-        if (!done.length) {
-            throw new StudioError("lastPublisher");
-        }
     }
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
     import Icon from "../lib/Icon.svelte";
-    import type { Alert } from "./failures.ts";
+    import { isShut, type Alert } from "./failures.ts";
     import { say } from "./messages.ts";
 
     interface Props {
@@ -10,9 +10,12 @@
         ondismiss: () => void;
         onoverwrite: () => void;
         onreload: () => void;
+        onsignin: () => void;
+        /** Builds the site again. */
+        onbuild: () => void;
     }
 
-    let { alert, isStale, ondismiss, onoverwrite, onreload }: Props = $props();
+    let { alert, isStale, ondismiss, onoverwrite, onreload, onsignin, onbuild }: Props = $props();
 
     const isOpen = $derived(isStale || Boolean(alert));
 
@@ -36,6 +39,13 @@
             <Icon name="close" />
         </button>
         {#if shown.alert.detail}<pre>{shown.alert.detail}</pre>{/if}
+        {#if isShut(shown.alert.failure)}
+            <button type="button" class="chip again" onclick={onsignin}>
+                <Icon name="sign-in" size={18} />{say("signInAgain")}
+            </button>
+        {:else if shown.alert.failure === "build"}
+            <button type="button" class="chip again" onclick={onbuild}>{say("tryAgain")}</button>
+        {/if}
     {:else}
         <p><strong>{say("changed")}</strong> {say("changedHelp")}</p>
         <div class="choices">
@@ -53,7 +63,7 @@
 
     .alert {
         @include floating-menu;
-        @include away($away, 4px);
+        @include away($away, 4px, grid);
         position: fixed;
         inset: auto 16px 16px;
         z-index: 60;
@@ -82,7 +92,7 @@
         p {
             margin: 0;
             font-size: var(--size-control);
-            line-height: 1.5;
+            line-height: var(--leading-note);
         }
     }
 
@@ -99,7 +109,7 @@
         padding: 12px 14px;
         border-radius: var(--radius);
         background: var(--wash);
-        font: var(--size-small)/1.5 var(--font-mono);
+        font: var(--size-small) / var(--leading-note) var(--font-mono);
         overflow: auto;
         overflow-wrap: anywhere;
         white-space: pre-wrap;
@@ -107,5 +117,10 @@
 
     .chip {
         @include chip;
+    }
+
+    .again {
+        gap: 8px;
+        justify-self: start;
     }
 </style>

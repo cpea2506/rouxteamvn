@@ -1,9 +1,10 @@
 <script lang="ts">
     import { untrack } from "svelte";
-    import Palette from "./Palette.svelte";
+    import Palette from "../lib/Palette.svelte";
     import { boxOf, markAttr, setBoxColor, setMark } from "./commands.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
     import { say } from "./messages.ts";
+    import Segments from "../lib/Segments.svelte";
 
     interface Props {
         editor: LessonEditor;
@@ -29,27 +30,19 @@
 </script>
 
 {#if box}
-    <div class="places" role="group" aria-label={say("colorOf")}>
-        {#each PLACES as each}
-            <button
-                type="button"
-                class={{ active: place === each }}
-                aria-pressed={place === each}
-                onclick={() => (place = each)}
-            >
-                {say(each === "box" ? "box" : "letters")}
-            </button>
-        {/each}
+    <div class="places">
+        <Segments
+            options={PLACES.map((value) => ({ value, label: say(value === "box" ? "box" : "letters") }))}
+            value={place}
+            label={say("colorOf")}
+            onpick={(next) => (place = next)}
+        />
     </div>
 {/if}
 <Palette {value} none={place === "box" ? "usualColor" : "noColor"} onpick={pick} />
 
 <style lang="scss">
-    @use "mixins" as *;
-
     .places {
         margin: 4px;
-
-        @include segments;
     }
 </style>

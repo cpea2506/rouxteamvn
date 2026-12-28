@@ -2,12 +2,23 @@
 @use "../styles/mixins" as *;
 @use "../styles/page" as *;
 
+// Only Studio offers to place things closer together.
+:root {
+    --room: 1;
+
+    &[data-density="compact"] {
+        --room: 0.5;
+    }
+}
+
 .document {
     --measure: 48rem;
     font-size: var(--size-lead);
-    line-height: 1.75;
+    line-height: var(--leading-lesson);
 
     @include page-text;
+    // The text is narrower than on the site, and what is chosen for columns has to show here as well.
+    @include page-columns($beside: 480px, $many: 640px, $cover: 560px, $list: 640px, $picture: 280px, $gap: 16px);
 
     @include narrow {
         font-size: 1rem;
@@ -27,21 +38,33 @@
         overflow-wrap: break-word;
         white-space: break-spaces;
 
-        > :is(h2, h3, h4, p, ul, ol) {
+        > :is(h3, h4, p, ul, ol) {
             max-width: var(--measure);
         }
+
+        // Room to press below the last block, at least as high as the line that it starts.
+        padding-bottom: var(--below, 56px);
     }
 
     strong {
         font-weight: 600;
     }
 
-    a {
+    // A part of the page brings links with a look of their own.
+    a:not(.part a, .buttons a, .linked a) {
         @include text-link;
+    }
 
-        // The reading page lets the colour of a link win, and this one is set on the element.
-        [data-color] {
-            color: inherit !important;
+    // Told apart from what is typed, since only the site changes it.
+    .value {
+        border-radius: 4px;
+        background: var(--wash);
+        box-shadow: 0 0 0 2px var(--wash);
+        cursor: default;
+
+        &.ProseMirror-selectednode {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
         }
     }
 
@@ -87,7 +110,7 @@
         }
     }
 
-    :is(.cell, .picture, .frame) {
+    :is(.cell, .picture, .frame, .part) {
         border-radius: var(--radius);
         // The text around keeps its spaces, which would add an empty line under a cube.
         white-space: normal;
@@ -110,7 +133,7 @@
     .picture {
         width: fit-content;
         max-width: 100%;
-        margin: 28px 0;
+        margin-block: 28px;
 
         .photo {
             margin: 0;
@@ -126,26 +149,147 @@
         }
     }
 
+    // Leaves room between the number of a step and its text for the handle of a block.
+    .columns.steps > .row > .column {
+        column-gap: 32px;
+    }
+
+    .columns {
+        border-radius: var(--radius);
+
+        &.ProseMirror-selectednode {
+            outline: 2px solid var(--accent);
+            outline-offset: 4px;
+        }
+    }
+
+    // The one button of a row that the panel is about.
+    .part a.chosen {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    // Shows where a column is while the pointer is near, or while there is nothing in it.
+    .columns:hover .column,
+    .column:has(> p:only-child > br:only-child) {
+        outline: 1px dashed var(--line-strong);
+        outline-offset: 6px;
+    }
+
+    // Lines keep their straight ends.
+    .columns:not(.rows, .steps, .lined):hover .column {
+        border-radius: var(--radius-small);
+    }
+
+    // Selected text and what stands between it look alike, since the browser marks only the text itself.
+    ::selection {
+        background: color-mix(in srgb, var(--link) 26%, transparent);
+    }
+
+    :is(.cell, .picture, .frame, .part, .value) ::selection {
+        background: none;
+    }
+
+    .in-selection {
+        outline: 3px solid color-mix(in srgb, var(--link) 40%, transparent);
+        outline-offset: 2px;
+    }
+
+    .value.in-selection {
+        background: color-mix(in srgb, var(--link) 26%, transparent);
+        box-shadow: none;
+        outline: none;
+    }
+
+    // The column whose settings are open in the panel.
+    .column.marked {
+        border-radius: var(--radius-small);
+        outline: 2px solid var(--accent);
+        outline-offset: 6px;
+    }
+
+    // A block somebody else is changing, with the name on its corner.
+    .taken {
+        position: relative;
+        border-radius: var(--radius-small);
+        outline: 2px solid var(--by);
+        outline-offset: 6px;
+
+        &::before {
+            content: attr(data-by);
+            position: absolute;
+            right: -8px;
+            bottom: calc(100% + 6px);
+            z-index: 1;
+            max-width: 16ch;
+            padding: 0 6px;
+            border-radius: 4px 4px 0 0;
+            background: var(--by);
+            color: #fff;
+            font: 600 var(--size-tiny) / var(--leading-note) var(--font-text);
+            letter-spacing: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+    }
+
+    // Fades out and back, and gives way to whatever else a block has to say about its own changes.
+    :where(.ProseMirror > *, .column > *, .cell) {
+        transition: opacity var(--quick) var(--ease);
+    }
+
+    .away {
+        opacity: 0.35;
+    }
+
+    // The block under the pointer, drawn out of sight. The room around it is for its shadow.
+    .carried {
+        position: fixed;
+        top: 0;
+        left: -200vw;
+        padding: 24px;
+
+        > div {
+            max-height: 280px;
+            padding: 16px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius);
+            background: var(--bg);
+            box-shadow: 0 8px 20px #{"rgb(0 0 0 / 0.22)"};
+            overflow: hidden;
+
+            > * {
+                margin: 0;
+            }
+        }
+    }
+
     .ProseMirror-selectednode:is(p, h2, h3, h4, ul, ol) {
         border-radius: var(--radius-small);
         background: var(--wash);
     }
 
     // What still shows the other language, told by a line and not by colour alone.
-    .untranslated:not(.cell) {
+    .untranslated:not(.cell, .part) {
         text-decoration: underline dotted 2px var(--accent);
         text-underline-offset: 5px;
     }
 
-    .cell.untranslated:not(.ProseMirror-selectednode) {
+    .untranslated:is(.cell, .part):not(.ProseMirror-selectednode) {
         outline: 2px dotted var(--accent);
         outline-offset: 4px;
     }
 }
 
+// Glides from one place to the next. The text editor sets its place, so it cannot move by a transform.
 .drop-line {
     background: var(--link);
-    border-radius: 2px;
+    border-radius: var(--radius-full);
+    transition-property: left, top, width, height;
+    transition-duration: var(--quick);
+    transition-timing-function: var(--ease);
 }
 
 .ProseMirror-hideselection *::selection {

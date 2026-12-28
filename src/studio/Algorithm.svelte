@@ -1,18 +1,33 @@
 <script lang="ts">
-    import { tick, untrack } from "svelte";
+    import { onMount, tick, untrack } from "svelte";
     import Icon from "../lib/Icon.svelte";
     import { parseAlgText } from "../lib/content/algtext.ts";
-    import { isMove, parseAlg } from "../lib/cube/notation.ts";
+    import { parseAlg } from "../lib/cube/notation.ts";
     import GrowingField from "./GrowingField.svelte";
-    import { MAX_ALG, UNDRAWN, mainAlg, tidyAlg, unsolvedAlgs, type CubeDraft, type DraftAlg } from "./draft.ts";
+    import {
+        MAX_ALG,
+        mainAlg,
+        strayMove,
+        tidyAlg,
+        tidyName,
+        unsolvedAlgs,
+        type CubeDraft,
+        type DraftAlg,
+    } from "./draft.ts";
     import { say } from "./messages.ts";
+    import { heldBy, unfinished } from "./panel.svelte.ts";
 
     interface Props {
+        /** The cube these moves belong to. */
+        id: string;
         draft: CubeDraft;
         onchange: (changes: Partial<CubeDraft>) => void;
     }
 
-    let { draft, onchange }: Props = $props();
+    let { id, draft, onchange }: Props = $props();
+
+    // The cube is gone from the props by the time its fields are taken away.
+    const own = untrack(() => id);
 
     interface Row extends DraftAlg {
         key: number;
@@ -21,40 +36,66 @@
     let section = $state<HTMLElement>();
     let nextKey = 0;
     const rowOf = (alg: DraftAlg): Row => ({ ...alg, key: nextKey++ });
-    const EMPTY: DraftAlg = { text: "", alg: "", recommended: false };
+    const EMPTY: DraftAlg = { text: "", alg: "", recommended: false, name: "" };
+    const MAX_NAME = 40;
+
+    /** What the cube held when this last changed it. Undo and others change it from outside. */
+    let held = untrack(() => heldBy(draft));
 
     /** The lines as typed, which may hold a mistake while the cube keeps the last good ones. */
-    let rows = $state<Row[]>(untrack(() => (draft.algs.length ? draft.algs.map(rowOf) : [rowOf(EMPTY)])));
+    let rows = $state<Row[]>(
+        untrack(() => {
+            const waiting = unfinished.algs[own];
+            const algs = waiting && waiting.held === heldBy(draft) ? waiting.algs : draft.algs;
+
+            return algs.length ? algs.map(rowOf) : [rowOf(EMPTY)];
+        }),
+    );
 
     const movesOf = (text: string): string | undefined => (text ? parseAlgText(text, draft.size)?.alg : "");
 
     const wrongMove = (text: string): string | undefined =>
-        movesOf(tidyAlg(text)) === undefined
-            ? (tidyAlg(text)
-                  .split(/[\s()[\]]+/)
-                  .find((token) => token && !isMove(token, draft.size)) ?? tidyAlg(text))
+        movesOf(tidyAlg(text, draft.size)) === undefined
+            ? (strayMove(text, draft.size) ?? tidyAlg(text, draft.size))
             : undefined;
 
     const wrong = $derived(rows.map(({ text }) => wrongMove(text)).find(Boolean));
     const moveCount = $derived(parseAlg(mainAlg(draft), draft.size).length);
     const unsolved = $derived(draft.scramble && moveCount ? unsolvedAlgs(draft) : []);
 
+    onMount(() => {
+        delete unfinished.algs[own];
+
+        return () => {
+            if (wrong) {
+                unfinished.algs[own] = { algs: rows.map(({ key: _, ...alg }) => alg), held };
+            }
+        };
+    });
+
+    /** Returns the lines worth keeping, without the spaces typed around them. */
+    const kept = (): DraftAlg[] =>
+        rows
+            .filter(({ text }) => tidyAlg(text, draft.size))
+            .map(({ text, alg, recommended, name }) => ({
+                text: tidyAlg(text, draft.size),
+                alg,
+                recommended,
+                name: tidyName(name),
+            }));
+
     function send(): void {
         if (rows.some(({ text }) => wrongMove(text))) {
             return;
         }
 
-        onchange({
-            algs: $state
-                .snapshot(rows)
-                .filter(({ text }) => tidyAlg(text))
-                .map(({ text, alg, recommended }) => ({ text: tidyAlg(text), alg, recommended })),
-        });
+        onchange({ algs: kept() });
+        held = heldBy(draft);
     }
 
     function type(row: Row, text: string): void {
         row.text = text;
-        const moves = movesOf(tidyAlg(text));
+        const moves = movesOf(tidyAlg(text, draft.size));
 
         if (moves !== undefined) {
             row.alg = moves;
@@ -70,27 +111,16 @@
         [...(section?.querySelectorAll("textarea") ?? [])].at(-1)?.focus();
     }
 
-    function setStartsSolved(startsSolved: boolean): void {
-        onchange({
-            startsSolved,
-            ...(draft.position === null ? {} : UNDRAWN),
-        });
-    }
-
     // Undo and other changes from outside replace the lines, while typing here never does.
     $effect(() => {
-        const incoming = JSON.stringify(draft.algs);
+        const incoming = heldBy(draft);
 
         untrack(() => {
-            const typed = rows
-                .filter(({ text }) => tidyAlg(text))
-                .map(({ text, alg, recommended }) => ({ text: tidyAlg(text), alg, recommended }));
-
-            const isMine = wrong || JSON.stringify(typed) === incoming;
-
-            if (isMine) {
+            if (held === incoming) {
                 return;
             }
+
+            held = incoming;
 
             // Lines keep their key, or the field being typed in would be replaced and lose the cursor.
             const next = draft.algs.length ? draft.algs : [EMPTY];
@@ -116,8 +146,22 @@
     </div>
 
     {#each rows as row, i (row.key)}
-        <div class="row">
-            {#if draft.isStepped && rows.length > 1}<span class="number" aria-hidden="true">{i + 1}</span>{/if}
+        <div class={["row", { step: draft.isStepped && rows.length > 1 }]}>
+            {#if draft.isStepped && rows.length > 1}
+                <input
+                    type="text"
+                    maxlength={MAX_NAME}
+                    aria-label={say("stepName", { n: i + 1 })}
+                    placeholder={say("stepName", { n: i + 1 })}
+                    bind:value={
+                        () => row.name,
+                        (name) => {
+                            row.name = name;
+                            send();
+                        }
+                    }
+                />
+            {/if}
             <GrowingField
                 id={i ? undefined : "alg"}
                 isAlg
@@ -129,6 +173,11 @@
                 aria-invalid={Boolean(wrongMove(row.text))}
                 aria-describedby="alg-note"
                 bind:value={() => row.text, (text) => type(row, text)}
+                onblur={() => {
+                    if (!wrongMove(row.text)) {
+                        row.text = tidyAlg(row.text, draft.size);
+                    }
+                }}
             />
             {#if rows.length > 1}
                 {#if !draft.isStepped}
@@ -175,7 +224,10 @@
             {/if}
             {#if moveCount && !draft.scramble}
                 <label class="check">
-                    <input type="checkbox" bind:checked={() => draft.startsSolved, setStartsSolved} />
+                    <input
+                        type="checkbox"
+                        bind:checked={() => draft.startsSolved, (startsSolved) => onchange({ startsSolved })}
+                    />
                     {say("startsSolved")}
                 </label>
             {/if}
@@ -201,6 +253,8 @@
     @include section;
 
     .row {
+        --button: 36px;
+
         display: flex;
         gap: 2px;
         align-items: center;
@@ -208,15 +262,6 @@
         > :global(textarea) {
             flex: 1;
             min-width: 0;
-        }
-
-        .icon-button {
-            flex: none;
-            width: 34px;
-
-            @include touch {
-                width: 44px;
-            }
         }
 
         // Shown for the line in use, so a long list reads as moves and not as rows of buttons.
@@ -227,10 +272,27 @@
         }
     }
 
-    .number {
-        min-width: 20px;
-        color: var(--muted);
-        font: 600 var(--size-small) var(--font-mono);
+    // The name stands over the moves of its step, which then have the whole width.
+    .step {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px;
+
+        > :global(textarea) {
+            grid-row: 2;
+            grid-column: 1 / -1;
+        }
+    }
+
+    input[type="text"] {
+        min-width: 0;
+        padding: 4px 2px;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: var(--size-control);
+        font-weight: 600;
     }
 
     .best {

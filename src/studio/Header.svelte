@@ -1,11 +1,16 @@
 <script lang="ts">
+    import type { Snippet } from "svelte";
     import Brand from "../lib/Brand.svelte";
-    import Icon from "../lib/Icon.svelte";
-    import Preferences from "../lib/Preferences.svelte";
+    import Languages from "../lib/Languages.svelte";
+    import PaneButton from "../lib/PaneButton.svelte";
+    import { STUDIO_NAME } from "../lib/identity.ts";
+    import type { LessonPane } from "../lib/lesson-pane.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
     import State from "./State.svelte";
     import type { PageLink } from "./lessons.ts";
     import { say, type StudioKey } from "./messages.ts";
+    import type { Stop } from "./intro.svelte.ts";
+    import { keysOf } from "./preferences.svelte.ts";
 
     interface Props {
         site: string;
@@ -14,13 +19,19 @@
         address: string;
         status: StudioKey | undefined;
         isPublisher: boolean;
-        isTreeOpen: boolean;
+        pane: LessonPane;
+        /** Whether something is open that is never saved, such as the guide. */
+        isPlain: boolean;
         /** Whether the lesson must not be sent now, as while it is being saved. */
         isLocked: boolean;
         isDirty: boolean;
         canPublish: boolean;
         onsave: () => void;
         onreview: () => void;
+        /** Which place of Studio is being introduced. */
+        stop: Stop | undefined;
+        /** Who else has Studio open. */
+        crowd: Snippet;
     }
 
     let {
@@ -29,43 +40,33 @@
         address,
         status,
         isPublisher,
-        isTreeOpen = $bindable(),
+        pane,
+        isPlain,
         isLocked,
         isDirty,
         canPublish,
         onsave,
         onreview,
+        stop,
+        crowd,
     }: Props = $props();
-
-    let treeButton = $state<HTMLButtonElement>();
-
-    /** Puts the focus back on the button after the list it opened is gone. */
-    export const focusTree = (): void => treeButton?.focus();
 </script>
 
 <header>
-    <button
-        type="button"
-        class="icon-button tree-button"
-        bind:this={treeButton}
-        aria-expanded={isTreeOpen}
-        aria-label={say("lessons")}
-        data-tip={say("lessons")}
-        onclick={() => (isTreeOpen = !isTreeOpen)}
-    >
-        <Icon name={isTreeOpen ? "close" : "menu"} />
-    </button>
-    <Brand href={site}>
+    <PaneButton {pane} class={stop === "list" ? "shown" : undefined} />
+    <Brand href={site} label={STUDIO_NAME}>
         <span class="name">
-            Roux <span class="long">Method</span> <span class="muted">Studio</span>
+            Roux <span class="long">Team</span> <span class="muted">Studio</span>
         </span>
     </Brand>
 
     <div class="actions">
         <span class="status" role="status">
-            {#if status}<State {status} />{/if}
+            {#if status && !isPlain}<State {status} />{/if}
         </span>
-        {#if isDirty || (link && link.draft !== link.published)}
+        {#if isPlain}
+            <!-- The lesson that is open behind it cannot be seen, so nothing here acts on it. -->
+        {:else if isDirty || (link && link.draft !== link.published)}
             <button type="button" class={["chip", { spare: isPublisher }]} disabled={isLocked} onclick={onreview}>
                 {say("preview")}
             </button>
@@ -79,18 +80,26 @@
                 {say("openPage")}
             </a>
         {/if}
-        <Preferences />
-        <button
-            type="button"
-            class={["button", { ghost: isPublisher }]}
-            disabled={!isDirty || isLocked}
-            data-tip="Ctrl + S"
-            onclick={onsave}
-        >
-            {say("save")}
-        </button>
-        {#if isPublisher}
-            <button type="button" class="button" disabled={!canPublish || isLocked} onclick={onreview}>
+        <div class="crowd">{@render crowd()}</div>
+        <Languages />
+        {#if !isPlain}
+            <button
+                type="button"
+                class={["button", { ghost: isPublisher, shown: stop === "save" }]}
+                disabled={!isDirty || isLocked}
+                data-tip={keysOf("save")}
+                onclick={onsave}
+            >
+                {say("save")}
+            </button>
+        {/if}
+        {#if isPublisher && !isPlain}
+            <button
+                type="button"
+                class={["button", { shown: stop === "save" }]}
+                disabled={!canPublish || isLocked}
+                onclick={onreview}
+            >
                 {say("publish")}
             </button>
         {/if}
@@ -101,14 +110,6 @@
     @use "mixins" as *;
     @use "studio" as *;
 
-    .tree-button {
-        display: none;
-
-        @include below($tree) {
-            display: inline-grid;
-        }
-    }
-
     header {
         position: sticky;
         top: 0;
@@ -118,8 +119,9 @@
         align-items: center;
         height: var(--topbar);
         padding: 0 20px;
+        container: bar / inline-size;
 
-        @include material(var(--bg), 72%, 20px);
+        @include glass(var(--bg), 88%);
     }
 
     .actions {
@@ -129,40 +131,47 @@
         margin-left: auto;
 
         .button {
-            min-height: 36px;
-
-            @include touch {
-                min-height: 44px;
-            }
+            @include small-button;
         }
     }
 
     // Quieter than the buttons that change something.
     .chip {
         @include chip;
-        display: inline-flex;
-        align-items: center;
-        border-color: transparent;
         text-decoration: none;
         white-space: nowrap;
     }
 
+    // Publishing opens the same preview, and the name leads to the site.
+    @include cramped(66rem) {
+        .spare {
+            display: none;
+        }
+    }
+
     // The name gives way in two steps, so the buttons always fit beside it.
-    @include below(840px) {
+    @include cramped(60rem) {
         .long {
             display: none;
         }
     }
 
-    @include below(780px) {
+    @include cramped(56rem) {
         .name {
             display: none;
         }
+
+        // The logo alone is narrower than a finger, so its target reaches under the status beside it.
+        header > :global(.brand) {
+            @include touch {
+                margin-right: -24px;
+            }
+        }
     }
 
-    @include narrow {
-        // Publishing opens the same preview, and the name leads to the site.
-        .spare {
+    // The list of lessons has it here, where there is room.
+    @include below($bar) {
+        .crowd {
             display: none;
         }
 
@@ -181,15 +190,33 @@
     }
 
     // Saving and publishing matter more here, and the preview still has the switch.
-    @include below(430px) {
-        .actions :global(.sound) {
+    @include cramped(17rem) {
+        .actions :global(.languages) {
+            display: none;
+        }
+    }
+
+    @include cramped(11rem) {
+        header :global(sup) {
             display: none;
         }
     }
 
     @include below(360px) {
-        .actions :global(.theme) {
-            display: none;
+        header,
+        .actions {
+            gap: 4px;
+            padding: 0 2px;
         }
+
+        .actions .button {
+            padding-inline: 8px;
+        }
+    }
+
+    .shown,
+    header > :global(.shown) {
+        @include shown;
+        outline-offset: 2px;
     }
 </style>

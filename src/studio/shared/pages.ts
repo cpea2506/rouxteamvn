@@ -1,15 +1,32 @@
 import { buildFigure, cubeSpec } from "../../lib/content/case.ts";
-import type { EnglishBlock, EnglishPage, PageBundle } from "../../lib/content/english.ts";
-import { LOOKS, type DisplayBlock, type List, type Mark, type Run } from "../../lib/content/types.ts";
-import type { Locale } from "../../lib/types.ts";
+import { STILL } from "../../lib/content/motion.ts";
+import type { PageBundle, TranslatedBlock, TranslatedPage } from "../../lib/content/translations.ts";
+import {
+    LOOKS,
+    type Align,
+    type Credits,
+    type DisplayBlock,
+    type List,
+    type Mark,
+    type Run,
+} from "../../lib/content/types.ts";
+import { flat } from "../../lib/content/figures.ts";
+import { LOCALES, SOURCE, TRANSLATIONS, localized, type Locale } from "../../lib/types.ts";
 import type { CubeBlock, Lesson, LessonBlock, Words } from "../lessons.ts";
 
 /** What is stored of a lesson. Its address and version are columns of their own. */
 export type Stored = Omit<Lesson, "path" | "version">;
 
 type Cube = Extract<DisplayBlock, { type: "figure" }>;
+type Columns = Extract<LessonBlock, { type: "columns" }>;
+type Grid = Extract<LessonBlock, { type: "grid" }>;
 
-const textIn = (locale: Locale, { vi, en }: Words): Run[] => (locale === "vi" ? vi : en) ?? vi ?? en ?? [];
+/** Returns what readers of a language see, which is the original while nobody has translated it. */
+export const textIn = (locale: Locale, words: Words): Run[] =>
+    [locale, SOURCE, ...LOCALES].map((each) => words[each]).find(Boolean) ?? [];
+
+export const cubesIn = (blocks: LessonBlock[]): CubeBlock[] =>
+    flat(blocks).flatMap((block) => (block.type === "grid" ? block.cubes : []));
 
 const markOf = ({ mark }: { mark?: Mark }) => (mark ? { mark } : {});
 
@@ -28,9 +45,11 @@ function listOf(locale: Locale, block: Extract<LessonBlock, { type: "list" }>): 
     };
 }
 
-type Written = Exclude<DisplayBlock, Cube | { type: "gallery" }>;
+type Written = Exclude<DisplayBlock, Cube | { type: "gallery" | "columns" }>;
 
-function writtenOf(locale: Locale, block: Exclude<LessonBlock, { type: "grid" }>): Written {
+const alignOf = ({ align }: { align?: Align }) => (align ? { align } : {});
+
+function writtenOf(locale: Locale, block: Exclude<LessonBlock, { type: "grid" | "columns" }>): Written {
     switch (block.type) {
         case "heading":
             return {
@@ -38,6 +57,7 @@ function writtenOf(locale: Locale, block: Exclude<LessonBlock, { type: "grid" }>
                 level: block.level,
                 id: block.id,
                 runs: textIn(locale, block),
+                ...alignOf(block),
             };
         case "paragraph":
             return {
@@ -46,6 +66,7 @@ function writtenOf(locale: Locale, block: Exclude<LessonBlock, { type: "grid" }>
                 // Copies from before a look was dropped still name it, and read as plain text.
                 ...(LOOKS.some((look) => look === block.look) && block.look ? { look: block.look } : {}),
                 ...(block.color ? { color: block.color } : {}),
+                ...alignOf(block),
             };
         case "list":
             return { type: "list", ...listOf(locale, block) };
@@ -55,6 +76,7 @@ function writtenOf(locale: Locale, block: Exclude<LessonBlock, { type: "grid" }>
                 file: block.file,
                 ...(block.alt[locale] ? { alt: block.alt[locale] } : {}),
                 ...(block.size ? { size: block.size } : {}),
+                ...alignOf(block),
                 ...markOf(block),
             };
         case "embed":
@@ -64,42 +86,120 @@ function writtenOf(locale: Locale, block: Exclude<LessonBlock, { type: "grid" }>
                 ...(block.openUrl ? { openUrl: block.openUrl } : {}),
                 ...markOf(block),
             };
+        // Holds every language, since its links and cubes are the same in each.
+        case "widget":
+            return block;
     }
 }
 
-/** Turns a stored lesson into the page the site shows, with the English words beside it. */
-export function bundleOf(path: string, { title, banner, color, blocks }: Stored): PageBundle {
-    const vi: DisplayBlock[] = [];
-    const en: EnglishBlock[] = [];
-    const figures: NonNullable<EnglishPage["figures"]> = {};
+const styleOf = ({ widths, order, look, places, motion = STILL, mark }: Columns) => ({
+    type: "columns" as const,
+    widths,
+    ...(order ? { order } : {}),
+    ...(look ? { look } : {}),
+    ...(places ? { places } : {}),
+    ...(motion.kind !== "none" || motion.counts ? { motion } : {}),
+    ...markOf({ mark }),
+});
 
-    for (const [at, block] of blocks.entries()) {
-        if (block.type !== "grid") {
-            vi.push(writtenOf("vi", block));
-            en.push(writtenOf("en", block));
-            continue;
+/** Gives a page that has no large heading yet its name as one, which is then text like any other. */
+export function headingOf({ title, banner }: Pick<Stored, "title" | "banner">): Stored["banner"] {
+    const original = title[SOURCE].trim();
+
+    return localized((locale) => {
+        const name = title[locale].trim();
+
+        return banner[locale].trim() || (name !== original && name) || banner[SOURCE].trim() || original;
+    });
+}
+
+/** Returns who a page names, which is nobody while no name is known. A name of its own comes before its history. */
+export function creditsOf({ credits: choice, history }: Pick<Stored, "credits" | "history">): Credits | undefined {
+    const creator = choice?.creator || history?.creator || "";
+    const maintainer = choice?.maintainer || history?.maintainer || "";
+
+    return choice?.isShown && (creator || maintainer)
+        ? { creator, maintainer, updated: history?.updated ?? "" }
+        : undefined;
+}
+
+const figuresOf = (all: LessonBlock[], at: number, { cubes }: Grid): DisplayBlock[] =>
+    cubes.map((cube, i) => ({
+        ...cubeOf(cube),
+        // Rows that follow each other would otherwise read as one.
+        ...(!i && all[at - 1]?.type === "grid" ? { newGrid: true } : {}),
+        ...markOf(cube),
+    }));
+
+const originalOf = (all: LessonBlock[]): DisplayBlock[] =>
+    all.flatMap((block, at): DisplayBlock[] => {
+        switch (block.type) {
+            case "grid":
+                return figuresOf(all, at, block);
+            case "columns":
+                return [
+                    { ...styleOf(block), columns: block.columns.map(({ blocks }) => ({ blocks: originalOf(blocks) })) },
+                ];
+            default:
+                return [writtenOf(SOURCE, block)];
         }
+    });
 
-        for (const [i, cube] of block.cubes.entries()) {
-            const isNewGrid = !i && blocks[at - 1]?.type === "grid";
-            const words = cube.enTitle.trim();
-
-            vi.push({ ...cubeOf(cube), ...(isNewGrid ? { newGrid: true } : {}), ...markOf(cube) });
-            en.push({ type: "ref", id: cube.id });
-
-            if (words || cube.enAlgs) {
-                figures[cube.id] = {
-                    ...(words ? { title: [{ text: words }] } : {}),
-                    ...(cube.enAlgs ? { algs: cube.enAlgs } : {}),
-                };
-            }
+const translatedOf = (locale: Locale, all: LessonBlock[]): TranslatedBlock[] =>
+    all.flatMap((block): TranslatedBlock[] => {
+        switch (block.type) {
+            case "grid":
+                return block.cubes.map(({ id }) => ({ type: "ref", id }));
+            case "columns":
+                return [
+                    {
+                        ...styleOf(block),
+                        columns: block.columns.map(({ blocks }) => ({ blocks: translatedOf(locale, blocks) })),
+                    },
+                ];
+            default:
+                return [writtenOf(locale, block)];
         }
-    }
+    });
 
-    const name = title.vi.trim() || path;
+/** Returns what the cubes of a page say in a translation, by their ids. */
+const cubeWordsIn = (locale: Locale, blocks: LessonBlock[]): TranslatedPage["figures"] =>
+    Object.fromEntries(
+        cubesIn(blocks).flatMap(({ id, titles }) => {
+            const title = titles[locale]?.trim();
+
+            return title ? [[id, { title: [{ text: title }] }]] : [];
+        }),
+    );
+
+/** Turns a stored lesson into the page the site shows, with the words of its translations beside it. */
+export function bundleOf(path: string, lesson: Stored): PageBundle {
+    const { title, description, color, layout, blocks } = lesson;
+    const credits = creditsOf(lesson);
+    const banner = headingOf(lesson);
+    const name = title[SOURCE].trim() || path;
 
     return {
-        page: { path, title: name, banner: banner.vi.trim(), ...(color ? { color } : {}), blocks: vi },
-        english: { title: title.en.trim() || name, banner: banner.en.trim(), blocks: en, figures },
+        page: {
+            path,
+            title: name,
+            banner: banner[SOURCE] || name,
+            ...(description ? { description } : {}),
+            ...(color ? { color } : {}),
+            ...(layout ? { layout } : {}),
+            ...(credits ? { credits } : {}),
+            blocks: originalOf(blocks),
+        },
+        translations: Object.fromEntries(
+            TRANSLATIONS.map((locale): [Locale, TranslatedPage] => [
+                locale,
+                {
+                    title: title[locale].trim() || name,
+                    banner: banner[locale] || name,
+                    blocks: translatedOf(locale, blocks),
+                    figures: cubeWordsIn(locale, blocks),
+                },
+            ]),
+        ),
     };
 }

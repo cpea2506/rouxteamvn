@@ -8,12 +8,14 @@ type Content = Setting["content"];
 /** Longest pause within one step of undo, the same as in a lesson. */
 const PAUSE = 500;
 
-/** The page beside the lessons that is being edited, such as the home page. */
+/** The page with the links of the menu and the footer, while it is being edited. */
 export class SettingEditor {
     path = $state<SettingName>();
     content = $state.raw<Content>({});
     version = "";
 
+    /** The content as it was last saved, by anybody. */
+    private base: Content = {};
     private saved = $state("");
     private past: Content[] = [];
     private future: Content[] = [];
@@ -24,7 +26,7 @@ export class SettingEditor {
     open({ path, version, content }: Setting): void {
         this.path = path;
         this.version = version;
-        this.content = tidiedAll(SETTINGS[path], content);
+        this.content = this.base = tidiedAll(SETTINGS[path], content);
         this.saved = stable(this.content);
         this.past = [];
         this.future = [];
@@ -68,9 +70,37 @@ export class SettingEditor {
         const sent = this.content;
 
         return ({ version, content: kept = sent }) => {
-            this.content = this.content === sent ? kept : merged(sent, this.content, kept).value;
-            this.saved = stable(kept);
+            this.takeIn(sent, kept);
             this.version = version;
         };
+    }
+
+    /** Takes in what somebody else saved, unless it changes a place that was also changed here. */
+    receive({ path, version, content }: Setting): boolean {
+        const theirs = tidiedAll(SETTINGS[path], content);
+
+        if (merged(this.base, this.content, theirs).clashes) {
+            return false;
+        }
+
+        this.takeIn(this.base, theirs);
+        this.version = version;
+
+        return true;
+    }
+
+    /** Shows what is kept now. Older steps get it as well, or undo would take the work of others back. */
+    private takeIn(base: Content, kept: Content): void {
+        const next = (content: Content): Content =>
+            content === base || base === kept ? kept : merged(base, content, kept).value;
+
+        if (base !== kept) {
+            this.past = this.past.map(next);
+            this.future = this.future.map(next);
+            this.content = next(this.content);
+        }
+
+        this.base = kept;
+        this.saved = stable(kept);
     }
 }
