@@ -30,7 +30,7 @@ export const PREFERENCES: { [Name in keyof Preferences]: Setting<StudioKey> } = 
 /** The groups that the settings are in, each on a page of its own. */
 export const CATEGORIES = {
     appearance: ["theme", "density"],
-    cubes: [...FACES, "sound", "volume"],
+    cubes: ["cubeStyle", "cubeFinish", ...FACES, "sound", "volume"],
     keys: [],
     editing: ["autosaves", "snaps", "selects"],
     access: ["textSize", "contrast", "motion"],
@@ -46,7 +46,7 @@ export const USUAL = preferencesFrom({});
 export const changedIn = (preferences: Partial<Preferences>): Partial<Preferences> => changedFrom(USUAL, preferences);
 
 /** Choices that a person finds again on every computer. The others depend on its screen, speakers and keyboard. */
-export const FOLLOWING = [...FACES, ...CATEGORIES.editing] as const;
+export const FOLLOWING = ["cubeStyle", "cubeFinish", ...FACES, ...CATEGORIES.editing] as const;
 
 /** What a person chose of them, without what is as usual. */
 export type Following = Partial<Pick<Preferences, (typeof FOLLOWING)[number]>>;

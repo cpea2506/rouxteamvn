@@ -50,7 +50,7 @@ describe("the settings", () => {
 
     test("each that is not plain says what it does", () => {
         // Told by their names alone, or by the switch right above them.
-        const plain = ["theme", ...CATEGORIES.cubes.filter((name) => name.startsWith("face")), "volume"];
+        const plain = ["theme", "cubeFinish", ...CATEGORIES.cubes.filter((name) => name.startsWith("face")), "volume"];
 
         expect(
             Object.entries(PREFERENCES)

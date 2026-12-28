@@ -1,6 +1,7 @@
 // Lists what each person can set for themselves, on the site and in Studio. No lesson holds any of it.
 import type { Face } from "./cube/model.ts";
 import { STICKER_COLORS, type StickerColors } from "./cube/renderer.ts";
+import { CUBE_FINISHES, CUBE_STYLE_NAMES, hasFinish, type CubeFinish, type CubeStyleName } from "./cube/styles.ts";
 import { choice, toggle, valueIn, type Setting } from "./fields.ts";
 import type { ThemeMode } from "./theme.svelte.ts";
 
@@ -9,6 +10,8 @@ type FaceColors = Record<`face${Face}`, string>;
 
 export interface Preferences extends FaceColors {
     theme: ThemeMode;
+    cubeStyle: CubeStyleName;
+    cubeFinish: CubeFinish;
     sound: boolean;
     volume: number;
     motion: "auto" | "calm";
@@ -27,6 +30,11 @@ export const PREFERENCES: { [Name in keyof Preferences]: Setting } = {
     contrast: { ...choice("contrast", ["auto", "more"], (contrast) => `contrast-${contrast}`), help: "contrastHelp" },
     motion: { ...choice("motion", ["auto", "calm"], (motion) => `calm-${motion}`), help: "calmHelp" },
 
+    cubeStyle: { ...choice("cubeStyle", CUBE_STYLE_NAMES, (style) => `cube-${style}`), help: "cubeStyleHelp" },
+    cubeFinish: {
+        ...choice("cubeFinish", CUBE_FINISHES, (finish) => `cube-${finish}`),
+        when: ({ cubeStyle }) => hasFinish(cubeStyle as CubeStyleName),
+    },
     faceU: face("U"),
     faceD: face("D"),
     faceF: face("F"),

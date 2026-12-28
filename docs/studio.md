@@ -89,10 +89,10 @@ the name changes. A test fails when there is no such name.
 Studio. The choices count at once and never reach the site or a lesson. Studio puts `studio-` before every name it
 stores in the browser, since both can have the same address.
 
-The choices in `FOLLOWING`, which are the colours of a cube and the group for editing, follow the person to every
-computer. The database keeps them with the account, and for each setting the newest choice wins. How Studio looks,
-sounds and reads, and the shortcuts, belong to the device and stay in the browser. A choice made without a
-connection is sent later.
+The choices in `FOLLOWING`, which are the look and the colours of a cube and the group for editing, follow the
+person to every computer. The database keeps them with the account, and for each setting the newest choice wins.
+How Studio looks, sounds and reads, and the shortcuts, belong to the device and stay in the browser. A choice made
+without a connection is sent later.
 
 Readers have settings of their own, behind the gear in the top bar. The theme, text size, contrast, motion, cube
 colours and sound are the same in both places, so [`lib/preferences.ts`](../src/lib/preferences.ts) lists them once,

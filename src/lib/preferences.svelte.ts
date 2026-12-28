@@ -1,4 +1,5 @@
 import { stickers } from "./cube/colors.svelte.ts";
+import { styleOf } from "./cube/styles.ts";
 import type { Setting } from "./fields.ts";
 import { changedFrom, colorsOf, preferencesIn, type Preferences } from "./preferences.ts";
 import { setSound, sound } from "./sound.svelte.ts";
@@ -58,10 +59,11 @@ export class Chosen<All extends Preferences> {
     }
 
     protected apply(): void {
-        const { motion, contrast, textSize, volume } = this.kept;
+        const { motion, contrast, textSize, volume, cubeStyle, cubeFinish } = this.kept;
 
         Object.assign(document.documentElement.dataset, { motion, contrast, text: textSize });
         sound.volume = volume / 100;
         stickers.own = colorsOf(this.kept);
+        stickers.ownStyle = styleOf(cubeStyle, cubeFinish);
     }
 }

@@ -1,4 +1,5 @@
 import type { Axis, Move } from "./notation.ts";
+import type { PieceKind } from "./styles.ts";
 
 export type Vec3 = readonly [number, number, number];
 /** Face letter of the sticker's colour, or `null` for a grey one. */
@@ -79,6 +80,13 @@ const cubeOf = (size: CubeSize) => {
 const CUBES = { 3: cubeOf(3), 4: cubeOf(4) };
 
 export const slotsOf = (size: CubeSize): readonly Slot[] => CUBES[size].slots;
+
+/** Tells the kind of piece by how many sides of its face it lies at. */
+export function kindOf({ position, normal }: Slot, size: CubeSize): PieceKind {
+    const sides = position.filter((at, axis) => !normal[axis] && Math.abs(at) === outerLayer(size)).length;
+
+    return sides === 2 ? "corner" : sides ? "edge" : "centre";
+}
 
 /** Slots of the 3x3, the cube of nearly every lesson. */
 export const SLOTS = slotsOf(3);
@@ -164,6 +172,28 @@ export function applyMove(state: Facelets, move: Move): Facelets {
 
     for (const [from, to] of permutationOf(move, sizeOf(state))) {
         next[to] = state[from] ?? null;
+    }
+
+    return next;
+}
+
+/** Where a sticker was at the start, and where its upper side points now. */
+export interface Origin {
+    slot: number;
+    up: Vec3;
+}
+
+export const originsOf = (size: CubeSize): readonly Origin[] =>
+    slotsOf(size).map(({ normal }, slot) => ({ slot, up: normal[1] ? [0, 0, 1] : [0, 1, 0] }));
+
+/** Follows each sticker through a move, which its colour alone cannot tell. */
+export function moveOrigins(origins: readonly Origin[], move: Move): readonly Origin[] {
+    const next = [...origins];
+
+    for (const [from, to] of permutationOf(move, sizeOf(origins))) {
+        const { slot, up } = origins[from]!;
+
+        next[to] = { slot, up: rotateQuarterTurns(up, move.axis, move.turns) };
     }
 
     return next;

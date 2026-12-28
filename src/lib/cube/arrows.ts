@@ -1,7 +1,8 @@
 import { HUES } from "../content/palette.ts";
 import type { Arrow, ArrowEnd, ArrowWidth, Spot } from "../content/types.ts";
 import { slotsOf, type CubeSize } from "./model.ts";
-import { cameraOf, dot, stickerPlace, sub, toView } from "./renderer.ts";
+import { dot, stickerPlace, sub } from "./geometry.ts";
+import { cameraOf, toView } from "./renderer.ts";
 import type { View } from "./view.ts";
 
 type Point = readonly [x: number, y: number];

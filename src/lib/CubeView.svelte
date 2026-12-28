@@ -194,10 +194,11 @@
         }
 
         const scene: Scene = {
-            frame: player.frame(),
+            frame: player.frame(stickers.style.isWorn),
             view: current,
             size: cubeSize,
             colors: stickers.colors,
+            style: stickers.style,
             arrows,
             // Arrows tell about the start, so they leave with the first move.
             arrowAlpha: Math.max(0, 1 - player.progress),
@@ -373,7 +374,7 @@
     });
 
     $effect(() => {
-        void [activeMode, arrows, editor?.held, centring.current, stickers.colors];
+        void [activeMode, arrows, editor?.held, centring.current, stickers.colors, stickers.style];
         untrack(draw);
     });
 
@@ -446,7 +447,8 @@
         return stickerAt(
             isBack ? oppositeView() : current,
             isBack ? target.clientWidth : frontSize(),
-            cubeSize,
+            player.frame(stickers.style.isWorn),
+            stickers.style,
             ...pointUnder(event, target, isBack),
         );
     }

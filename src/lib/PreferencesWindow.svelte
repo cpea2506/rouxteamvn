@@ -60,6 +60,8 @@
             </section>
             <section aria-labelledby="{id}-cubes">
                 <h3 id="{id}-cubes">{t("prefs-cubes")}</h3>
+                {@render setting("cubeStyle")}
+                {@render setting("cubeFinish")}
                 <div class="cubes">
                     <div class="faces">
                         {#each FACES as name (name)}{@render setting(name)}{/each}

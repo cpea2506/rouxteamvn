@@ -80,6 +80,24 @@ faces of every cubie are drawn as black plastic.
 Every cube has the same camera, 24 units away from a cube 3 units wide. Closer, the far side looks
 pinched. Without perspective, it seems to swell. A 4x4 is drawn as wide as a 3x3, with smaller cubies.
 
+### Styles
+
+[`styles.ts`](../src/lib/cube/styles.ts) lists how the pieces of real cubes look. A style says how much of its piece
+a sticker covers and how far its corners are taken off, at the rim of a face and where four pieces meet. Every
+shape also comes without stickers. Its seams are then a darker shade of the colour beside them, and black shows only
+where four pieces meet and inside the cube.
+
+The stickers of an old cube are torn, and its centres are askew ([`wear.ts`](../src/lib/cube/wear.ts)). The damage has
+to travel with its sticker and turn with it, which the colours cannot tell. `CubePlayer` therefore also follows where
+each sticker came from and where its upper side points, but only for a cube that shows it.
+
+The shapes follow what many cubes have in common and are drawn from scratch. Name one after its shape, never after a
+brand, and copy no logo, picture or drawing of a maker.
+
+A style is a choice of each reader and never part of a lesson. [`geometry.ts`](../src/lib/cube/geometry.ts) works out
+the outlines, once for each style and size, and `stickerAt` uses the same ones, so a click meets what is drawn. To add a
+style, add a line to the list and its name to `src/lib/messages.ts`.
+
 ### Why not WebGL
 
 A lesson can hold hundreds of cubes, and browsers keep only a small number of WebGL contexts alive in a

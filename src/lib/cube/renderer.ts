@@ -1,22 +1,35 @@
 import type { Move } from "./notation.ts";
 import {
     isInLayer,
-    layersOf,
     rotateAngle,
     sizeOf,
     slotsOf,
-    type CubeSize,
     type Face,
     type Facelet,
     type Facelets,
+    type Origin,
     type Vec3,
 } from "./model.ts";
+import {
+    STICKER_LIFT,
+    cubieWidth,
+    dot,
+    faceCentre,
+    faceCorners,
+    moved,
+    sidesOf,
+    stickerOutlines,
+    sub,
+} from "./geometry.ts";
+import { CUBE_STYLES, type CubeStyle } from "./styles.ts";
 import type { View } from "./view.ts";
 
 export interface Frame {
     state: Facelets;
     /** Stickers to fade so the others stand out, laid out like `state` so they travel with it. */
     faded?: Facelets;
+    /** Where each sticker came from, without which a worn one has the damage of its place. */
+    origins?: readonly Origin[];
     /** The move being animated and how far it has turned (0..1), if any. */
     move?: Move;
     fraction?: number;
@@ -36,10 +49,9 @@ export const STICKER_COLORS: StickerColors = {
 
 export const MASKED_COLOR = "#3a3a3a";
 const PLASTIC_COLOR = "#0d0d0d";
+/** How much darker plastic is than the colour it was made in, as the gaps between pieces show. */
+const BODY_SHADE = 0.34;
 
-/** Share of its cubie that a sticker covers, from the middle to its side. */
-const STICKER_SHARE = 0.43;
-const STICKER_LIFT = 0.004;
 // A faded sticker is darkened, not greyed, because grey would make all colours alike.
 const FADE_AMOUNT = 0.62;
 /**
@@ -47,37 +59,12 @@ const FADE_AMOUNT = 0.62;
  * without perspective the far side seems to swell.
  */
 const CAMERA_DISTANCE = 24;
-/** Every cube is drawn this wide, whatever its size, so they look alike and share their cameras. */
-const CUBE_WIDTH = 3;
 /** Distance from the cube centre to its farthest corner, in cube units. */
 const CORNER_REACH = 2.6;
 const FIT_MARGIN = 1.05;
 // Perspective enlarges near corners, so they need more room than the cube itself.
 const SPAN = 2 * CORNER_REACH * (CAMERA_DISTANCE / (CAMERA_DISTANCE - CORNER_REACH)) * FIT_MARGIN;
 const CAMERA: Vec3 = [0, 0, CAMERA_DISTANCE];
-
-const scaled = (v: Vec3, by: number): Vec3 => [v[0] * by, v[1] * by, v[2] * by];
-
-const moved = (v: Vec3, along: Vec3, by: number): Vec3 => [
-    v[0] + along[0] * by,
-    v[1] + along[1] * by,
-    v[2] + along[2] * by,
-];
-
-const cubieWidth = (size: CubeSize) => CUBE_WIDTH / size;
-
-/** Returns the middle of a cubie's face, as drawn. */
-const faceCentre = (position: Vec3, normal: Vec3, size: CubeSize): Vec3 =>
-    scaled(moved(position, normal, 0.5), cubieWidth(size));
-
-/** Returns where a sticker is drawn, which pointing at one shares. */
-export const stickerPlace = (position: Vec3, normal: Vec3, size: CubeSize) => ({
-    centre: moved(faceCentre(position, normal, size), normal, STICKER_LIFT),
-    half: STICKER_SHARE * cubieWidth(size),
-});
-
-export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-export const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 function mixColors(color: string, towards: string, amount: number): string {
     const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
@@ -123,35 +110,13 @@ const GLASS_COLOURED: FaceStyle = { alpha: 1, backAlpha: 0.6 };
 interface DrawOptions {
     seeThrough?: boolean;
     colors?: StickerColors;
+    style?: CubeStyle;
 }
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
 export function toView(v: Vec3, view: View): Vec3 {
     return rotateAngle(rotateAngle(v, 1, toRadians(view.yaw)), 0, toRadians(view.pitch));
-}
-
-export function faceCorners(center: Vec3, normal: Vec3, half: number): Vec3[] {
-    const axes = ([0, 1, 2] as const).filter((a) => normal[a] === 0);
-    const [a, b] = axes;
-
-    if (a === undefined || b === undefined) {
-        return [];
-    }
-
-    return [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-    ].map(([i = 0, j = 0]) => {
-        const corner: [number, number, number] = [...center];
-
-        corner[a] += i * half;
-        corner[b] += j * half;
-
-        return corner;
-    });
 }
 
 /** Returns the camera that drawing and pointing share, so a click lands on what is drawn. */
@@ -172,7 +137,7 @@ export function drawCube(
     cssSize: number,
     view: View,
     frame: Frame,
-    { seeThrough = false, colors }: DrawOptions = {},
+    { seeThrough = false, colors, style: cubeStyle = CUBE_STYLES.classic }: DrawOptions = {},
 ): void {
     const { position: camera, project } = cameraOf(cssSize);
     const angle = frame.move ? (frame.fraction ?? 0) * frame.move.turns * (Math.PI / 2) : 0;
@@ -189,7 +154,7 @@ export function drawCube(
     const pushFace = (
         center: Vec3,
         normal: Vec3,
-        half: number,
+        outline: Vec3[],
         offset: number,
         moving: boolean,
         fill: string,
@@ -204,7 +169,7 @@ export function drawCube(
             return;
         }
 
-        const points = faceCorners(lifted, normal, half).map((c) => project(place(c, moving)));
+        const points = outline.map((c) => project(place(c, moving)));
 
         polygons.push({
             points,
@@ -215,52 +180,33 @@ export function drawCube(
         });
     };
 
-    // Mid-turn, the cut faces of the moving layer become visible, so every cubie face is needed.
-    if (animating) {
-        const layers = layersOf(size);
+    const colorAt = (i: number): string => stickerColor(frame.state[i] ?? null, Boolean(frame.faded?.[i]), colors);
 
-        for (const x of layers) {
-            for (const y of layers) {
-                for (const z of layers) {
-                    const position: Vec3 = [x, y, z];
-                    const moving = frame.move ? isInLayer(position, frame.move) : false;
+    // Mid-turn, the cut faces of the moving layer become visible, so every side of a piece is needed.
+    for (const { position, normal } of animating ? sidesOf(size) : slotsOf(size)) {
+        const moving = frame.move ? isInLayer(position, frame.move) : false;
+        const centre = faceCentre(position, normal, size);
 
-                    for (const axis of [0, 1, 2] as const) {
-                        for (const sign of [-1, 1]) {
-                            const normal: [number, number, number] = [0, 0, 0];
-
-                            normal[axis] = sign;
-                            pushFace(
-                                faceCentre(position, normal, size),
-                                normal,
-                                plasticHalf,
-                                0,
-                                moving,
-                                PLASTIC_COLOR,
-                                plasticStyle,
-                            );
-                        }
-                    }
-                }
-            }
-        }
+        pushFace(centre, normal, faceCorners(centre, normal, plasticHalf), 0, moving, PLASTIC_COLOR, plasticStyle);
     }
 
-    const { half: stickerHalf } = stickerPlace([0, 0, 0], [0, 0, 0], size);
+    const shapes = stickerOutlines(size, cubeStyle, frame.origins);
+    // A see-through cube shows its plastic only as lines.
+    const bodies = cubeStyle.body && !seeThrough ? stickerOutlines(size, cubeStyle.body) : [];
 
     slotsOf(size).forEach(({ position, normal }, i) => {
         const moving = frame.move ? isInLayer(position, frame.move) : false;
         const centre = faceCentre(position, normal, size);
+        const stickerStyle = !seeThrough ? SOLID : frame.state[i] ? GLASS_COLOURED : GLASS_MASKED;
 
-        if (!animating) {
-            pushFace(centre, normal, plasticHalf, 0, moving, PLASTIC_COLOR, plasticStyle);
+        const color = colorAt(i);
+        const body = bodies[i];
+
+        if (body) {
+            pushFace(centre, normal, body, STICKER_LIFT / 2, moving, mixColors(color, PLASTIC_COLOR, BODY_SHADE));
         }
 
-        const facelet = frame.state[i] ?? null;
-        const color = stickerColor(facelet, Boolean(frame.faded?.[i]), colors);
-        const stickerStyle = !seeThrough ? SOLID : facelet ? GLASS_COLOURED : GLASS_MASKED;
-
-        pushFace(centre, normal, stickerHalf, STICKER_LIFT, moving, color, stickerStyle);
+        pushFace(centre, normal, shapes[i] ?? [], STICKER_LIFT, moving, color, stickerStyle);
     });
 
     polygons.sort((a, b) => a.depth - b.depth);

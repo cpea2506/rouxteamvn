@@ -4,6 +4,7 @@ import { drawArrows } from "./arrows.ts";
 import { outlineStickers } from "./hit.ts";
 import { drawCube, type Frame, type StickerColors } from "./renderer.ts";
 import type { CubeSize } from "./model.ts";
+import type { CubeStyle } from "./styles.ts";
 import type { View } from "./view.ts";
 
 /** What there is to see of a cube at one moment. */
@@ -13,6 +14,7 @@ export interface Scene {
     /** Layers along an edge. */
     size: CubeSize;
     colors: StickerColors;
+    style: CubeStyle;
     arrows: readonly Arrow[];
     arrowAlpha: number;
     /** Stickers to mark. */
@@ -67,18 +69,18 @@ export function drawFront(canvas: HTMLCanvasElement, scene: Scene, front: Front)
         return;
     }
 
-    const { frame, view, size, colors, arrows, arrowAlpha, outlined } = scene;
+    const { frame, view, size, colors, style, arrows, arrowAlpha, outlined } = scene;
     const { width, inset, isSeeThrough: seeThrough, held, next } = front;
 
     ctx.translate(inset, inset);
-    drawCube(ctx, width, view, frame, { seeThrough, colors });
+    drawCube(ctx, width, view, frame, { seeThrough, colors, style });
     drawArrows(ctx, width, view, arrows, { size, alpha: arrowAlpha, seeThrough });
 
     if (held !== undefined) {
         drawArrows(ctx, width, view, next, { size, alpha: 0.6, seeThrough, held });
     }
 
-    outlineStickers(ctx, width, view, size, outlined);
+    outlineStickers(ctx, width, view, frame, style, outlined);
 }
 
 /** Draws the sides that the large picture hides. */
@@ -89,9 +91,9 @@ export function drawBack(canvas: HTMLCanvasElement, scene: Scene): void {
         return;
     }
 
-    const { frame, view, size, colors, arrows, arrowAlpha, outlined } = scene;
+    const { frame, view, size, colors, style, arrows, arrowAlpha, outlined } = scene;
 
-    drawCube(ctx, width, view, frame, { colors });
+    drawCube(ctx, width, view, frame, { colors, style });
     drawArrows(ctx, width, view, arrows, { size, alpha: arrowAlpha, isBack: true });
-    outlineStickers(ctx, width, view, size, outlined);
+    outlineStickers(ctx, width, view, frame, style, outlined);
 }

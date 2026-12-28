@@ -1,4 +1,13 @@
-import { applyMove, applyMoves, sizeOf, solvedFacelets, type Facelets } from "./model.ts";
+import {
+    applyMove,
+    applyMoves,
+    moveOrigins,
+    originsOf,
+    sizeOf,
+    solvedFacelets,
+    type Facelets,
+    type Origin,
+} from "./model.ts";
 import { invertAlg, parseAlg, type Move } from "./notation.ts";
 import type { Frame } from "./renderer.ts";
 
@@ -21,6 +30,8 @@ export class CubePlayer {
     readonly states: Facelets[];
     /** Faded stickers at each state, laid out like it. */
     private readonly faded: Facelets[];
+    /** Where the stickers came from at each state, worked out only for a cube that shows it. */
+    private origins?: (readonly Origin[])[];
     progress = 0;
     isPlaying = false;
     private stopAt: number | null = null;
@@ -43,6 +54,15 @@ export class CubePlayer {
         }
 
         return states;
+    }
+
+    private originsAt(index: number): readonly Origin[] | undefined {
+        this.origins ??= this.moves.reduce(
+            (all, move) => [...all, moveOrigins(all.at(-1) ?? [], move)],
+            [originsOf(sizeOf(this.states[0] ?? []))],
+        );
+
+        return this.origins[index];
     }
 
     get length(): number {
@@ -149,17 +169,19 @@ export class CubePlayer {
         return this.isAnimating;
     }
 
-    frame(): Frame {
+    /** Returns what to draw now. With `isTracked` it also tells where each sticker came from. */
+    frame(isTracked = false): Frame {
         const index = Math.min(Math.floor(this.progress), this.length);
         const state = this.states[index] ?? this.states[0] ?? solvedFacelets();
         const faded = this.faded[index];
+        const origins = isTracked ? this.originsAt(index) : undefined;
         const fraction = this.progress - index;
         const move = this.moves[index];
 
         if (!move || fraction <= 0) {
-            return { state, faded };
+            return { state, faded, origins };
         }
 
-        return { state, faded, move, fraction: easeInOut(fraction) };
+        return { state, faded, origins, move, fraction: easeInOut(fraction) };
     }
 }
