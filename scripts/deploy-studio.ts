@@ -25,7 +25,7 @@ const configOf = (policy: string) => ({
         BACKUP_TOKEN: { type: "secret" },
     },
     // Every Sunday night in Vietnam.
-    triggers: [{ type: "scheduled", schedule: "0 18 * * 0" }],
+    triggers: [{ type: "scheduled", schedule: "0 18 * * SUN" }],
     assets: {
         notFoundHandling: "single-page-application",
         runWorkerFirst: true,
