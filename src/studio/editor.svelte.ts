@@ -4,6 +4,7 @@ import { AllSelection, EditorState, NodeSelection, TextSelection, type Command }
 import { EditorView } from "prosemirror-view";
 import { isCalm } from "../lib/calm.ts";
 import { i18n, setLocale } from "../lib/i18n.svelte.ts";
+import { keepInPlace } from "../lib/scroll.ts";
 import type { Credits, CreditsChoice, PageLayout } from "../lib/content/types.ts";
 import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../lib/types.ts";
 import type { WidgetSite } from "../lib/widgets/site.ts";
@@ -165,10 +166,24 @@ export class LessonEditor {
         this.path = path;
         this.version = version;
         this.history = lesson.history;
-        this.hasCursor = this.view?.hasFocus() ?? false;
+        this.leaveText();
         this.state = EditorState.create({ doc, plugins: pluginsOf(cubePrefixOf(path), doc) });
         this.view?.updateState(this.state);
         this.remember(doc);
+    }
+
+    /** Takes the cursor out of the text, or the browser would leave it somewhere in the next lesson. */
+    private leaveText(): void {
+        const dom = this.view?.dom;
+        const selection = getSelection();
+
+        this.hasCursor = false;
+
+        if (dom?.contains(selection?.anchorNode ?? null)) {
+            selection?.removeAllRanges();
+        }
+
+        dom?.blur();
     }
 
     private remember(doc: Node): void {
@@ -221,7 +236,7 @@ export class LessonEditor {
                 : TextSelection.near(tr.doc.resolve(Math.min(at + 1, tr.doc.content.size))),
         );
 
-        view.dispatch(tr);
+        void keepInPlace(view.dom, () => view.dispatch(tr));
         view.dispatch(closeHistory(view.state.tr));
     }
 
@@ -373,7 +388,7 @@ export class LessonEditor {
     /** Leaves no lesson open, as before the first one. */
     close(): void {
         this.path = "";
-        this.hasCursor = false;
+        this.leaveText();
         this.state = EditorState.create({ schema });
         this.view?.updateState(this.state);
     }

@@ -13,6 +13,7 @@
     import Pane from "../lib/Pane.svelte";
     import { Swipe } from "../lib/swipe.svelte.ts";
     import { href, navigate, route, startRouter } from "../lib/router.svelte.ts";
+    import { scrollBack } from "../lib/scroll.ts";
     import type { Localized } from "../lib/types.ts";
     import BlockHandle from "./BlockHandle.svelte";
     import ConfirmDialog from "./ConfirmDialog.svelte";
@@ -120,11 +121,18 @@
         }
     }
 
+    /** Goes to where this page was left, or to its top when it was not open before. */
+    const showPlace = (): void => {
+        if (!scrollBack()) {
+            scrollTo(0, 0);
+        }
+    };
+
     async function load(path: string): Promise<true> {
         await session.load(path);
         pane.isOpen = false;
         isPanelOpen = false;
-        scrollTo(0, 0);
+        showPlace();
 
         return true;
     }
@@ -395,8 +403,14 @@
     $effect(() => {
         if (apart) {
             pane.isOpen = isPanelOpen = false;
-            untrack(() => scrollTo(0, 0));
         }
+
+        // The lesson behind it is still open, so nothing else brings its place back.
+        untrack(() => {
+            if (apart || route.path === session.path) {
+                showPlace();
+            }
+        });
     });
 
     // Saves a while after the last change, for those who want that.

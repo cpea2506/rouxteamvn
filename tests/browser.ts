@@ -5,6 +5,7 @@ const BROWSER = {
     window: { addEventListener: () => undefined },
     document: { documentElement: { style: {}, dataset: {} }, baseURI: "http://localhost/" },
     location: new URL("http://localhost/"),
+    getSelection: () => null,
 };
 
 export async function startBrowser(): Promise<void> {

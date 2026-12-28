@@ -30,7 +30,7 @@
         const { doc } = editor.state;
         const { view, current } = editor;
         const found = view && hovered?.isConnected ? posOf(view, hovered) : undefined;
-        const pos = found ?? current?.pos;
+        const pos = found ?? (editor.hasCursor ? current?.pos : undefined);
         const node = pos === undefined || pos > doc.content.size ? null : doc.nodeAt(pos);
 
         return node && pos !== undefined ? { node, pos } : undefined;

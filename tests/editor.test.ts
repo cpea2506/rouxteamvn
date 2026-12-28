@@ -45,6 +45,7 @@ function open(first: Lesson, locale: Locale = "vi"): LessonEditor {
     const view = {
         state: editor.state,
         hasFocus: () => true,
+        dom: { children: [], contains: () => false, blur: () => undefined },
         updateState: (state: EditorState) => void (view.state = state),
         dispatch: (tr: Transaction) => view.updateState((editor.state = view.state.apply(tr))),
     };

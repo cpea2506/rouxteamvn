@@ -85,6 +85,39 @@ function expect(isTrue: boolean, what: string): void {
     }
 }
 
+/** Opens a lesson in Studio, without the tour that lies over it for somebody new. */
+async function openStudio(page: Page, studio: string, path: string): Promise<void> {
+    await page.goto(`${studio}/studio/`);
+    await page.evaluate(() => localStorage.setItem("studio-intro", "seen"));
+    await page.goto(`${studio}/studio/${path}`);
+    await page.locator(".document .ProseMirror > p").first().waitFor();
+}
+
+/** Opens another lesson from the list and waits until it is there. */
+async function openOther(page: Page): Promise<void> {
+    const path = await page.locator("nav .scroller a:not([aria-current])").first().getAttribute("href");
+
+    // Pressed by a script, since looking for a link can scroll the page as well.
+    await page.locator(`nav .scroller a[href="${path}"]`).evaluate((link) => (link as HTMLElement).click());
+    await page.locator(`nav .scroller a[href="${path}"][aria-current]`).waitFor();
+}
+
+/** Goes back to the lesson before, and waits until it has taken its place. */
+async function goBack(page: Page, path: string): Promise<void> {
+    await page.goBack();
+    await page.locator(`nav .scroller a[href="${encodeURI(path)}/"][aria-current]`).waitFor();
+    await page.waitForTimeout(300);
+}
+
+/** Tells where the block a third down the window is, by its number and its distance from the top. */
+const placeOf = (page: Page): Promise<{ at: number; top: number }> =>
+    page.evaluate(() => {
+        const blocks = [...document.querySelectorAll(".document .ProseMirror > *")];
+        const at = blocks.findIndex((each) => each.getBoundingClientRect().bottom > innerHeight / 3);
+
+        return { at, top: blocks[at]?.getBoundingClientRect().top ?? 0 };
+    });
+
 /** Every trial starts on a page of its own and fails with whatever the page reports. */
 type Trial = (page: Page, site: string, studio: string) => Promise<void>;
 
@@ -151,10 +184,7 @@ const trials: Record<string, Trial> = {
     "a draft is saved": async (page, _, studio) => {
         const words = `Thử lưu ${Date.now()}`;
 
-        // Without this the tour for somebody new lies over the lesson.
-        await page.goto(`${studio}/studio/`);
-        await page.evaluate(() => localStorage.setItem("studio-intro", "seen"));
-        await page.goto(`${studio}/studio/${playedLesson()}`);
+        await openStudio(page, studio, playedLesson());
 
         const text = page.locator(".ProseMirror > p").first();
 
@@ -165,6 +195,67 @@ const trials: Record<string, Trial> = {
         await page.locator("header .actions button.button:disabled").first().waitFor();
         await page.reload();
         await page.locator(".ProseMirror", { hasText: words }).waitFor();
+    },
+    "a lesson opens without a cursor in it": async (page, _, studio) => {
+        const hasCursor = () =>
+            page.evaluate(() => {
+                const text = document.querySelector(".document .ProseMirror");
+
+                return [document.activeElement, getSelection()?.anchorNode].some(
+                    (each) => each && text?.contains(each),
+                );
+            });
+
+        await openStudio(page, studio, playedLesson());
+        await page.locator(".document .ProseMirror > p").first().click();
+        await openOther(page);
+        expect(!(await hasCursor()), "The cursor of the lesson before is still there");
+        await page.mouse.move(0, 0);
+        expect(!(await page.locator(".page .handle").count()), "A block has its handle without a cursor or a pointer");
+
+        await page.locator(".document .ProseMirror p").first().click();
+        await goBack(page, playedLesson());
+        expect(!(await hasCursor()), "Going back puts the cursor into the lesson");
+    },
+    "going back leads to the same place of a lesson": async (page, _, studio) => {
+        await openStudio(page, studio, playedLesson());
+        await page.evaluate(() => scrollTo(0, 500));
+        await page.waitForTimeout(300);
+
+        const before = await placeOf(page);
+
+        await openOther(page);
+        expect(!(await page.evaluate(() => scrollY)), "Another lesson does not open at its top");
+        await goBack(page, playedLesson());
+
+        const after = await placeOf(page);
+
+        expect(
+            before.at === after.at && Math.abs(before.top - after.top) < 2,
+            `The place moved from ${JSON.stringify(before)} to ${JSON.stringify(after)}`,
+        );
+    },
+    "another language keeps the place in a lesson": async (page, _, studio) => {
+        await openStudio(page, studio, playedLesson());
+        await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2));
+        await page.waitForTimeout(300);
+
+        for (const name of ["EN", "VI"]) {
+            const before = await placeOf(page);
+            const { x, y } = (await page.getByRole("button", { name, exact: true }).first().boundingBox())!;
+
+            // Pressed by its place, since looking for a button can scroll the page as well.
+            await page.mouse.click(x + 10, y + 10);
+            await page.locator(`html[lang=${name.toLowerCase()}]`).waitFor();
+            await page.waitForTimeout(500);
+
+            const after = await placeOf(page);
+
+            expect(
+                before.at === after.at && Math.abs(before.top - after.top) < 2,
+                `${name} moved the place from ${JSON.stringify(before)} to ${JSON.stringify(after)}`,
+            );
+        }
     },
 };
 

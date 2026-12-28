@@ -1,3 +1,5 @@
+import { tick } from "svelte";
+
 const STORAGE_KEY = "scroll";
 
 /** How far each history entry was scrolled, by the key stored in its state. */
@@ -91,6 +93,22 @@ function hold(place: number): void {
     }
 
     setTimeout(stop, SETTLING);
+}
+
+/** Keeps the block being read where it is while all of them are drawn anew, which a browser can take for a move. */
+export async function keepInPlace(parent: Element, draw: () => void): Promise<void> {
+    const at = [...parent.children].findIndex((each) => each.getBoundingClientRect().bottom > innerHeight / 3);
+    const topNow = (): number => parent.children[at]?.getBoundingClientRect().top ?? 0;
+    const top = topNow();
+
+    draw();
+    // Cubes have their full height only after this, and still before anything is shown.
+    await tick();
+
+    // The top of a page stays the top, however high its title is.
+    if (at >= 0 && scrollY) {
+        scrollBy({ top: topNow() - top, behavior: "instant" });
+    }
 }
 
 /** Tells whether the reader comes back to a place further down. */

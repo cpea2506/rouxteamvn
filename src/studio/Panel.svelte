@@ -51,7 +51,9 @@
     const twin = $derived(cube && twinOf(cube, cubesIn(editor.state.doc)));
 
     const widget = $derived(current && type === nodes.widget ? widgetOf(current.node) : undefined);
-    const columns = $derived(columnsOf(editor.state));
+    /** Whether somebody chose a place, since a lesson opens with a cursor nobody sees. */
+    const isSeen = $derived(editor.hasCursor || editor.state.selection instanceof NodeSelection);
+    const columns = $derived(isSeen ? columnsOf(editor.state) : undefined);
 
     /** What is selected with all it stands in, of which the panel shows one at a time. */
     const levels = $derived.by(() => {
@@ -80,9 +82,6 @@
         if (chosen?.at === at && levels.some(({ id }) => id === chosen?.level)) {
             return chosen.level;
         }
-
-        // A lesson opens with a cursor nobody sees, which is no reason to show where it stands.
-        const isSeen = editor.hasCursor || editor.state.selection instanceof NodeSelection;
 
         return levels.at(isSeen ? -1 : 0)?.id;
     });
