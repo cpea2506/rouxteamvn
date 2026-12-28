@@ -9,29 +9,35 @@ import {
     type Transaction,
 } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
+import { STILL } from "../src/lib/content/motion.ts";
+import { MAX_COLUMNS } from "../src/lib/content/types.ts";
+import { PLACEHOLDER } from "../src/lib/content/values.ts";
 import type { Locale } from "../src/lib/types.ts";
+import { duplicate, insertAfter, joinGrid, move, remove, splitGrid, withoutLastLine } from "../src/studio/blocks.ts";
+import {
+    addColumn,
+    columnsOf,
+    dissolveColumns,
+    duplicateColumn,
+    moveColumn,
+    newColumns,
+    removeColumn,
+} from "../src/studio/columns.ts";
 import {
     clearFormat,
-    continueList,
-    duplicate,
-    indent,
-    insertAfter,
-    joinGrid,
-    move,
-    outdent,
-    remove,
-    setListStart,
+    insertValue,
     setMark,
     setStyle,
-    splitGrid,
     styleOf,
     toggleBold,
     toggleBox,
-    toggleList,
+    alignOf,
+    setAlign,
 } from "../src/studio/commands.ts";
-import { blocksOf, documentOf, runsOf } from "../src/studio/document.ts";
+import { continueList, indent, outdent, setListStart, toggleList } from "../src/studio/lists.ts";
+import { blocksOf, documentOf, lacksTranslation, runsOf } from "../src/studio/document.ts";
 import type { CubeBlock, LessonBlock, Words } from "../src/studio/lessons.ts";
-import { cubePrefixOf, nextUntranslated, pluginsOf } from "../src/studio/plugins.ts";
+import { cubePrefixOf, pluginsOf, writeAtEnd } from "../src/studio/plugins.ts";
 import { nodes } from "../src/studio/schema.ts";
 
 const words = (vi: string, en: string | null): Words => ({
@@ -56,8 +62,7 @@ const cube = (id: string): CubeBlock => ({
     type: "cube",
     id,
     fields: { title: id },
-    enTitle: "",
-    enAlgs: null,
+    titles: {},
 });
 
 const grid = (...ids: string[]): LessonBlock => ({ type: "grid", cubes: ids.map(cube) });
@@ -147,29 +152,37 @@ class Editor {
         const plain = (runs: Words["vi"]) => runs?.map((run) => run.text).join("") ?? "-";
         const pair = ({ vi, en }: Words) => `${plain(vi)}/${plain(en)}`;
 
-        return blocksOf(this.locale, this.state.doc)
-            .map((block) => {
-                switch (block.type) {
-                    case "heading":
-                        return `h${block.level}:${pair(block)}`;
-                    case "paragraph":
-                        return `${block.look ?? "p"}:${pair(block)}`;
-                    case "list": {
-                        const items = block.items.map(
-                            (item) => pair(item) + (item.children ? `[${item.children.items.map(pair).join()}]` : ""),
-                        );
+        const short = (blocks: LessonBlock[]): string =>
+            blocks
+                .map((block) => {
+                    switch (block.type) {
+                        case "widget":
+                            return block.kind;
+                        case "columns":
+                            return `columns${block.widths.join("")}(${block.columns.map((each) => short(each.blocks)).join(" | ")})`;
+                        case "heading":
+                            return `h${block.level}:${pair(block)}`;
+                        case "paragraph":
+                            return `${block.look ?? "p"}:${pair(block)}`;
+                        case "list": {
+                            const items = block.items.map(
+                                (item) =>
+                                    pair(item) + (item.children ? `[${item.children.items.map(pair).join()}]` : ""),
+                            );
 
-                        return `${block.ordered ? `ol${block.start}` : "ul"}(${items.join()})`;
+                            return `${block.ordered ? `ol${block.start}` : "ul"}(${items.join()})`;
+                        }
+                        case "grid":
+                            return `grid(${block.cubes.map(({ id }) => id).join()})`;
+                        case "image":
+                            return block.file;
+                        case "embed":
+                            return block.src;
                     }
-                    case "grid":
-                        return `grid(${block.cubes.map(({ id }) => id).join()})`;
-                    case "image":
-                        return block.file;
-                    case "embed":
-                        return block.src;
-                }
-            })
-            .join(" ");
+                })
+                .join(" ");
+
+        return short(blocksOf(this.locale, this.state.doc));
     }
 }
 
@@ -248,11 +261,10 @@ describe("translations follow their text", () => {
         expect(editor.blocks).toBe("p:hai/two");
     });
 
-    test("text without English is found in either language", () => {
-        const blocks = [text("chào", null), text("một", "one"), text("OK", null)];
+    test("text without a translation is found", () => {
+        const { children } = documentOf("en", [text("chào", null), text("một", "one"), text("OK", null)]);
 
-        expect(nextUntranslated(new Editor(blocks, "en").state).count).toBe(1);
-        expect(nextUntranslated(new Editor(blocks, "vi").state).count).toBe(1);
+        expect(children.map((node) => lacksTranslation("en", node))).toEqual([true, false, false]);
     });
 });
 
@@ -434,5 +446,229 @@ describe("cubes", () => {
 
         editor.run(remove(1));
         expect(editor.blocks).toBe("grid(q-2)");
+    });
+});
+
+describe("text that the site writes", () => {
+    const blocks: LessonBlock[] = [
+        {
+            type: "paragraph",
+            look: "big",
+            vi: [{ text: "Có " }, { text: PLACEHOLDER, bold: true, value: "cubes" }, { text: " rubik" }],
+            en: null,
+        },
+    ];
+
+    test("is kept as it is in both languages", () => {
+        for (const locale of ["vi", "en"] as const) {
+            expect(blocksOf(locale, documentOf(locale, blocks))).toEqual(blocks);
+        }
+    });
+
+    test("goes to the cursor, or below a block in a line of its own", () => {
+        const state = EditorState.create({ doc: documentOf("vi", [text("ab", null)]) });
+        const inside = state.apply(state.tr.setSelection(TextSelection.create(state.doc, 2)));
+
+        const added = (command: Command) => {
+            let next = inside;
+
+            command(inside, (tr) => (next = inside.apply(tr)));
+
+            return blocksOf("vi", next.doc);
+        };
+
+        expect(added(insertValue("pages"))).toMatchObject([{ vi: [{ text: "a" }, { value: "pages" }, { text: "b" }] }]);
+        expect(added(insertValue("pages", 0))).toMatchObject([{ vi: [{ text: "ab" }] }, { vi: [{ value: "pages" }] }]);
+    });
+});
+
+describe("columns", () => {
+    const columns = (...inner: LessonBlock[][]): LessonBlock => ({
+        type: "columns",
+        widths: inner.map(() => 1),
+        columns: inner.map((blocks) => ({ blocks })),
+    });
+
+    test("are kept as they are in both languages", () => {
+        const divider: LessonBlock = { type: "widget", kind: "divider", data: {} };
+
+        const blocks: LessonBlock[] = [
+            {
+                type: "columns",
+                widths: [2, 1],
+                look: "stage",
+                places: ["end", "start"],
+                motion: { ...STILL, kind: "zoom", repeats: true },
+                columns: [
+                    { blocks: [{ ...text("a", "x"), align: "center" } as LessonBlock] },
+                    { blocks: [grid("q-1")] },
+                ],
+            },
+            divider,
+        ];
+
+        for (const locale of ["vi", "en"] as const) {
+            expect(blocksOf(locale, documentOf(locale, blocks))).toEqual(blocks);
+        }
+    });
+
+    test("can be drawn with and without places", () => {
+        const drawn = (block: LessonBlock) => {
+            const node = documentOf("vi", [block]).firstChild!;
+
+            return JSON.stringify(node.type.spec.toDOM?.(node));
+        };
+
+        const plain = columns([text("a", "x")], [text("b", "y")]);
+
+        expect(drawn(plain)).not.toContain("--place");
+        expect(drawn({ ...plain, places: ["start", "end"] } as LessonBlock)).toContain("--place-2: end");
+        expect(drawn({ ...plain, widths: [0, 0] } as LessonBlock)).toContain("fitted");
+    });
+
+    test("are added, moved, copied and taken away one at a time", () => {
+        const editor = new Editor([columns([text("a", "x")], [text("b", "y")], [grid("q-1")])]);
+
+        editor.select("a").run(moveColumn(0, 2));
+        expect(editor.blocks).toBe("columns111(p:b/y | grid(q-1) | p:a/x)");
+        editor.run(duplicateColumn(1));
+        expect(editor.blocks).toBe("columns1111(p:b/y | grid(q-1) | grid(t-c1) | p:a/x)");
+        editor.run(removeColumn(0));
+        expect(editor.blocks).toBe("columns111(grid(q-1) | grid(t-c1) | p:a/x)");
+        editor.run(addColumn);
+        expect(editor.blocks).toBe("columns1111(grid(q-1) | grid(t-c1) | p:a/x | )");
+        expect(columnsOf(editor.state)?.at).toBe(3);
+    });
+
+    test("take their width and place along, and leave the others as they are", () => {
+        const editor = new Editor([columns([text("a", "x")], [text("b", "y")])]);
+
+        editor.select("a").run(addColumn);
+        editor.state = editor.state.apply(
+            editor.state.tr
+                .setNodeAttribute(0, "widths", [1, 2, 3])
+                .setNodeAttribute(0, "places", ["start", "end", "center"]),
+        );
+        const kept = editor.state.doc.firstChild?.child(0);
+
+        editor.run(moveColumn(2, 1));
+        expect(editor.state.doc.firstChild?.attrs).toMatchObject({
+            widths: [1, 3, 2],
+            places: ["start", "center", "end"],
+        });
+        // The same node, so a cube in it is not drawn anew.
+        expect(editor.state.doc.firstChild?.child(0)).toBe(kept);
+        editor.run(removeColumn(1));
+        expect(editor.state.doc.firstChild?.attrs).toMatchObject({ widths: [1, 2], places: ["start", "end"] });
+    });
+
+    test("keep at least one, and take no more than fit", () => {
+        const editor = new Editor([columns([text("a", "x")])]);
+
+        expect(editor.select("a").run(removeColumn(0))).toBe(false);
+
+        for (let i = 1; i < MAX_COLUMNS; i += 1) {
+            expect(editor.run(addColumn)).toBe(true);
+        }
+
+        expect(editor.run(addColumn)).toBe(false);
+        expect(editor.state.doc.firstChild?.childCount).toBe(MAX_COLUMNS);
+    });
+
+    test("a block moves through them and out on both sides", () => {
+        const editor = new Editor([columns([text("a", "x")], [text("b", "y")]), text("t", "u")]);
+
+        editor.select("a").run(move(1));
+        expect(editor.blocks).toBe("columns11( | p:a/x p:b/y) p:t/u");
+        editor.run(move(1));
+        editor.run(move(1));
+        expect(editor.blocks).toBe("columns11( | p:b/y) p:a/x p:t/u");
+        editor.select("b").run(move(-1));
+        expect(editor.blocks).toBe("columns11(p:b/y | ) p:a/x p:t/u");
+        editor.run(move(-1));
+        expect(editor.blocks).toBe("p:b/y columns11( | ) p:a/x p:t/u");
+    });
+
+    test("lists, headings and boxes work inside them", () => {
+        const editor = new Editor([columns([text("a", "x"), text("b", "y")], [text("c", "z")])]);
+
+        editor.select("a").run(toggleList("bullet_list"));
+        expect(editor.blocks).toBe("columns11(ul(a/x) p:b/y | p:c/z)");
+        editor.select("b").run(setStyle("h2"));
+        editor.select("c").run(toggleBox("note"));
+        expect(editor.blocks).toBe("columns11(ul(a/x) h2:b/y | note:c/z)");
+        editor.select("a").run(toggleList("bullet_list"));
+        expect(editor.blocks).toBe("columns11(p:a/x h2:b/y | note:c/z)");
+    });
+
+    test("new blocks land in the column, and new columns below all of them", () => {
+        const editor = new Editor([columns([text("a", "x")], [text("b", "y")])]);
+
+        editor.select("a").run(insertAfter(cubeNode("t-c1")));
+        expect(editor.blocks).toBe("columns11(p:a/x grid(t-c1) | p:b/y)");
+        editor.select("a").run(insertAfter(newColumns(3)));
+        expect(editor.blocks).toBe("columns11(p:a/x grid(t-c1) | p:b/y) columns111( |  | )");
+    });
+
+    test("give their blocks back when they are dissolved", () => {
+        const editor = new Editor([columns([text("a", "x")], [text("b", "y")], [grid("q-1")])]);
+
+        editor.select("a").run(dissolveColumns);
+        expect(editor.blocks).toBe("p:a/x p:b/y grid(q-1)");
+    });
+
+    test("a copied cube gets its own id, and the last one that goes leaves a line", () => {
+        const editor = new Editor([columns([grid("q-1")], [text("b", "y")])]);
+
+        editor.run(duplicate(3));
+        expect(editor.blocks).toBe("columns11(grid(q-1,t-c1) | p:b/y)");
+        editor.run(remove(3));
+        editor.run(remove(3));
+        expect(editor.blocks).toBe("columns11( | p:b/y)");
+        expect(editor.state.doc.firstChild?.childCount).toBe(2);
+    });
+});
+
+test("lines are aligned, except those in a box", () => {
+    const editor = new Editor([text("a", "x"), text("b", "y")]);
+
+    editor.select("a").run(setAlign("center"));
+    expect(alignOf(editor.state)).toBe("center");
+    expect(blocksOf("vi", editor.state.doc)[0]).toMatchObject({ align: "center" });
+    editor.run(toggleBox("note"));
+    expect(alignOf(editor.state)).toBeUndefined();
+    expect(editor.run(setAlign("end"))).toBe(false);
+});
+
+test("a picture is aligned like a line of text", () => {
+    const picture: LessonBlock = { type: "image", file: "a.png", alt: { vi: "a", en: "" }, size: "small" };
+    const editor = new Editor([picture]);
+
+    editor.state = editor.state.apply(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, 0)));
+    editor.run(setAlign("center"));
+    expect(alignOf(editor.state)).toBe("center");
+    expect(blocksOf("vi", editor.state.doc)).toEqual([{ ...picture, align: "center" }]);
+    editor.run(setAlign("start"));
+    expect(blocksOf("vi", editor.state.doc)).toEqual([picture]);
+});
+
+describe("writing below the last block", () => {
+    test("starts a line there, which is no change until something is written", () => {
+        const editor = new Editor([text("a", "x"), grid("q-1")]);
+        const before = editor.state.doc;
+
+        expect(editor.run(writeAtEnd)).toBe(true);
+        expect(editor.state.doc.childCount).toBe(3);
+        expect(editor.state.selection.$from.parent).toBe(editor.state.doc.child(2));
+        expect(withoutLastLine(editor.state.doc).eq(before)).toBe(true);
+
+        editor.dispatch(editor.state.tr.insertText("b"));
+        expect(withoutLastLine(editor.state.doc).eq(before)).toBe(false);
+    });
+
+    test("leaves a lesson alone that ends with text or a list", () => {
+        expect(new Editor([grid("q-1"), text("a", "x")]).run(writeAtEnd)).toBe(false);
+        expect(new Editor([grid("q-1"), numbered()]).run(writeAtEnd)).toBe(false);
+        expect(new Editor([]).run(writeAtEnd)).toBe(false);
     });
 });

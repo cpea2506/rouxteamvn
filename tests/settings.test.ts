@@ -1,4 +1,4 @@
-// Edits the pages beside the lessons, which hold what the code of the site only draws.
+// Edits the settings of the site and the parts of its pages, which the code of the site only draws.
 import { Database as Sqlite } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -7,14 +7,18 @@ import { join } from "node:path";
 import { openLocal, publishedIn, type LocalDatabase, type Seed } from "../scripts/content/local-database.ts";
 import { settingsOf } from "../scripts/content/published.ts";
 import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
-import { SETTING_NAMES, type HomeContent } from "../src/lib/content/settings.ts";
-import type { Page } from "../src/lib/content/types.ts";
+import { flat } from "../src/lib/content/figures.ts";
+import { SETTING_NAMES, type SiteContent } from "../src/lib/content/settings.ts";
+import type { WidgetKind, Widgets } from "../src/lib/content/widgets.ts";
+import { totalsOf, withValues } from "../src/lib/content/values.ts";
+import type { Page, Run } from "../src/lib/content/types.ts";
 import { answersIn, trainerCasesOf } from "../src/lib/content/trainer.ts";
-import { endsSolved } from "../src/lib/solve.ts";
-import type { LessonLink, SaveResult, Setting, SettingLink } from "../src/studio/lessons.ts";
+import type { Lesson, LessonBlock, LessonLink, SaveResult, Setting, SettingLink } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
-import { bundleOf } from "../src/studio/shared/pages.ts";
-import { SETTINGS, changesIn, pagesIn, tidiedAll } from "../src/studio/settings.ts";
+import { pageIn } from "../src/lib/content/translations.ts";
+import type { Locale } from "../src/lib/types.ts";
+import { bundleOf, headingOf } from "../src/studio/shared/pages.ts";
+import { SETTINGS, WIDGETS, changesIn, pagesIn, tidiedAll } from "../src/studio/settings.ts";
 
 const OWNER = "owner@example.com";
 const WRITER = "writer@example.com";
@@ -26,6 +30,7 @@ let db: LocalDatabase;
 beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), "roux-"));
     db = openLocal(join(folder, "lessons.sqlite"), OWNER, seed);
+    db.sqlite.query("INSERT INTO people (email, role) VALUES (?, 'publisher')").run(WRITER);
 });
 
 afterEach(() => {
@@ -40,133 +45,177 @@ async function ask<T>(email: string, path: string, body?: unknown): Promise<T> {
     return (await (await answer(request, { db, email, site: "/", rebuild: async () => undefined })).json()) as T;
 }
 
-type Home = Setting & { content: HomeContent };
+type Site = Setting & { content: SiteContent };
 
-const open = (path = "home") => ask<Home>(OWNER, `setting?path=${path}`);
+const open = () => ask<Site>(OWNER, "setting?path=site");
 
 const save = (setting: Setting, email = OWNER) =>
-    ask<SaveResult<HomeContent> & { failure?: string; detail?: string }>(email, "setting", {
+    ask<SaveResult<SiteContent> & { failure?: string; detail?: string }>(email, "setting", {
         setting,
         isForced: false,
     });
 
-const publish = (path: string, version: string, email = OWNER) =>
-    ask<SettingLink[] | { failure: string; detail: string }>(email, "settings", { path, version });
+const publish = (version: string, email = OWNER) =>
+    ask<SettingLink[] | { failure: string; detail: string }>(email, "settings", { path: "site", version });
+
+const openPage = (path: string) => ask<Lesson>(OWNER, `lesson?path=${path}`);
+
+const saveHome = (lesson: Lesson) => ask<SaveResult & { failure?: string }>(OWNER, "save", { lesson, isForced: false });
+
+/** Returns the first part of its kind on a page, also from inside columns. */
+const partOf = <Kind extends WidgetKind>({ blocks }: Pick<Lesson, "blocks">, kind: Kind): Widgets[Kind] => {
+    const [found] = flat(blocks).flatMap((block) => (block.type === "widget" && block.kind === kind ? [block] : []));
+
+    return found!.data as Widgets[Kind];
+};
+
+const samplePage = (path: string) => sampleLessons.find((each) => each.path === path)!.content;
+
+const line = (run: Partial<Run>): LessonBlock => ({
+    type: "paragraph",
+    look: null,
+    vi: [{ text: "Chữ", ...run }],
+    en: null,
+});
 
 describe("saving", () => {
     test("shows a change on the site only once it is published", async () => {
-        const home = await open();
+        const site = await open();
+        const shown = () => settingsOf(publishedIn(db).settings).site.menu[0]!.label.vi;
+        const before = shown();
 
-        home.content.title.vi = "Tiêu đề mới";
-        const { version } = await save(home);
+        site.content.menu[0]!.label.vi = "Tên mới";
+        const { version } = await save(site);
 
-        expect(settingsOf(publishedIn(db).settings).home.title.vi).toBe("Phương pháp mẫu");
-        await publish("home", version);
-        expect(settingsOf(publishedIn(db).settings).home.title.vi).toBe("Tiêu đề mới");
+        expect(shown()).toBe(before);
+        await publish(version);
+        expect(shown()).toBe("Tên mới");
     });
 
     test("joins what two people changed at different places", async () => {
         const [mine, theirs] = [await open(), await open()];
 
-        mine.content.title.vi = "Của tôi";
-        theirs.content.steps.items[1]!.name = "Của bạn";
+        mine.content.menu[0]!.label.vi = "Của tôi";
+        theirs.content.links[0]!.label.vi = "Của bạn";
         await save(theirs, WRITER);
         await save(mine);
 
         const { content } = await open();
 
-        expect(content.title.vi).toBe("Của tôi");
-        expect(content.steps.items[1]!.name).toBe("Của bạn");
+        expect(content.menu[0]!.label.vi).toBe("Của tôi");
+        expect(content.links[0]!.label.vi).toBe("Của bạn");
     });
 
     test("asks when both changed the same text", async () => {
         const [mine, theirs] = [await open(), await open()];
 
-        mine.content.title.vi = "Một";
-        theirs.content.title.vi = "Hai";
+        mine.content.menu[0]!.label.vi = "Một";
+        theirs.content.menu[0]!.label.vi = "Hai";
         await save(theirs, WRITER);
 
         expect(await save(mine)).toMatchObject({ failure: "changed" });
     });
 
-    test("only a publisher puts it on the site", async () => {
-        const { version } = await open();
+    test("only a publisher sees and changes it", async () => {
+        const site = await open();
 
-        expect(await publish("home", version, WRITER)).toMatchObject({ failure: "forbidden" });
+        db.sqlite.query("UPDATE people SET role = 'editor' WHERE email = ?").run(WRITER);
+
+        expect(await publish(site.version, WRITER)).toMatchObject({ failure: "forbidden" });
+        expect(await save(site, WRITER)).toMatchObject({ failure: "forbidden" });
+        expect(await ask<object>(WRITER, "setting?path=site")).toMatchObject({ failure: "forbidden" });
+        expect(await ask<object>(WRITER, "settings")).toEqual([]);
     });
 });
 
 describe("what is refused", () => {
-    test.each<[string, (home: HomeContent) => void]>([
-        ["home: title", (home) => (home.title.vi = " ")],
-        ["home: buttons.0.href", (home) => (home.buttons[0]!.href = "javascript:alert(1)")],
-        ["home: solve.scramble", (home) => (home.solve.scramble = "R Q")],
-        ["home: steps.items.0.cube", (home) => (home.steps.items[0]!.cube = { alg: "R Q" })],
+    test.each<[string, (site: SiteContent) => void]>([
+        ["site: menu.0.label", (site) => (site.menu[0]!.label.vi = " ")],
+        ["site: links.0.href", (site) => (site.links[0]!.href = "javascript:alert(1)")],
     ])("%s", async (detail, spoil) => {
-        const home = await open();
+        const site = await open();
 
-        spoil(home.content);
+        spoil(site.content);
 
-        expect(await save(home)).toEqual({ failure: "invalid", detail } as never);
+        expect(await save(site)).toEqual({ failure: "invalid", detail } as never);
     });
 
-    test("drops what the page has no place for", async () => {
-        const home = await open();
+    test.each<[string, (home: Lesson) => void]>([
+        ["a link that runs code", (home) => home.blocks.push(line({ href: "javascript:alert(1)" }))],
+        ["a value that the site does not know", (home) => home.blocks.push(line({ value: "secret" as never }))],
+        [
+            "a part of an unknown kind",
+            (home) => home.blocks.push({ type: "widget", kind: "script", data: {} } as never),
+        ],
+        [
+            "columns in columns",
+            (home) => {
+                const columns = home.blocks.find((block) => block.type === "columns")!;
 
-        Object.assign(home.content, { script: "alert(1)" });
-        await save(home);
+                columns.columns[0]!.blocks.push(structuredClone(columns));
+            },
+        ],
+        [
+            "a width for a column that is not there",
+            (home) => home.blocks.find((block) => block.type === "columns")!.widths.push(1),
+        ],
+        ["an unknown layout", (home) => (home.layout = { width: "huge" } as never)],
+    ])("%s in a page", async (_, spoil) => {
+        const home = await openPage("home");
+
+        spoil(home);
+
+        expect(await saveHome(home)).toMatchObject({ failure: "invalid" });
+    });
+
+    test("drops what a form has no place for", async () => {
+        const [site, practice] = [await open(), await openPage("practice")];
+
+        Object.assign(site.content, { script: "alert(1)" });
+        Object.assign(partOf(practice, "practice"), { script: "alert(1)" });
+        await save(site);
+        await saveHome(practice);
 
         expect((await open()).content).not.toHaveProperty("script");
+        expect(partOf(await openPage("practice"), "practice")).not.toHaveProperty("script");
     });
 
     test("a link to a lesson that is not on the site", async () => {
-        const home = await open();
+        const site = await open();
 
-        home.content.buttons[0]!.href = "/khong-co";
-        const { version } = await save(home);
+        site.content.links[0]!.href = "/khong-co";
+        const { version } = await save(site);
 
-        expect(await publish("home", version)).toEqual({ failure: "linking", detail: "khong-co" });
+        expect(await publish(version)).toEqual({ failure: "linking", detail: "khong-co" });
     });
 });
 
-describe("lessons these pages lead to", () => {
-    test("cannot be deleted until the link is gone", async () => {
-        const isFixed = async (path: string) =>
-            (await ask<LessonLink[]>(OWNER, "menu")).find((each) => each.path === path)?.isFixed;
+test("keeps the home page and the pages that the whole site links to", async () => {
+    const menu = await ask<LessonLink[]>(OWNER, "menu");
 
-        expect(await isFixed("lse")).toBe(true);
-        expect(await isFixed("nangcao")).toBe(false);
+    const linked = pagesIn(SETTINGS.site, settingsOf(sampleSettings).site);
 
-        const home = await open();
+    const fixed = menu.filter(({ isFixed }) => isFixed).map(({ path }) => path);
 
-        home.content.steps.items.pop();
-        const { version } = await save(home);
+    expect(["home", ...linked].filter((path) => !fixed.includes(path))).toEqual([]);
+    expect(menu.find(({ path }) => path === "fb")?.isFixed).toBe(false);
+});
 
-        // The copy on the site still has the link.
-        expect(await isFixed("lse")).toBe(true);
-        await publish("home", version);
-        expect(await isFixed("lse")).toBe(false);
-    });
-
-    test("are found with and without a place in them", () => {
-        const { home, practice } = settingsOf(sampleSettings);
-
-        expect(pagesIn("home", home)).toContain("tongquan");
-        expect(pagesIn("practice", practice)).toEqual(["cmll/all-cmll"]);
-    });
+test("finds the pages a form leads to", () => {
+    expect(pagesIn(WIDGETS.practice, partOf(samplePage("practice"), "practice"))).toEqual(["cmll/all-cmll"]);
 });
 
 test("counts a cube that was added in Studio among the cases to practise", () => {
     const { path, content } = sampleLessons.find((each) => each.path === "cmll/all-cmll")!;
     const { page } = bundleOf(path, content);
 
-    expect(trainerCasesOf(page, ["T", "S"]).map(({ group }) => group)).toEqual(["T", "S"]);
-    expect(trainerCasesOf(page, ["S"])).toHaveLength(1);
+    expect(trainerCasesOf(page, [{ name: "T" }, { name: "S" }]).map(({ group }) => group)).toEqual(["T", "S"]);
+    expect(trainerCasesOf(page, [{ name: "S" }])).toHaveLength(1);
     // What can be ticked in Studio always has a cube to ask about.
     const { headings, names } = answersIn(page);
 
     expect(headings).toContain("T");
-    expect([...headings, ...names].every((answer) => trainerCasesOf(page, [answer]).length > 0)).toBe(true);
+    expect([...headings, ...names].every((name) => trainerCasesOf(page, [{ name }]).length > 0)).toBe(true);
 });
 
 describe("answers to practise", () => {
@@ -187,7 +236,7 @@ describe("answers to practise", () => {
         const page = lesson(["Các trường hợp EO", "4/0", "3/1", "4/0"]);
 
         expect(answersIn(page)).toEqual({ headings: [], names: ["4/0", "3/1"] });
-        expect(trainerCasesOf(page, ["4/0"])).toHaveLength(2);
+        expect(trainerCasesOf(page, [{ name: "4/0" }])).toHaveLength(2);
     });
 
     test("leave out headings that are sentences", () => {
@@ -201,26 +250,53 @@ describe("answers to practise", () => {
     });
 });
 
-test("the sample solve ends solved", () => {
-    const { solve } = settingsOf(sampleSettings).home;
+test("writes what the site knows into the texts that ask for it", () => {
+    const bundles = sampleLessons.map(({ path, content }) => bundleOf(path, content));
+    const totals = totalsOf(bundles.map(({ page }) => page));
 
-    expect(endsSolved(solve)).toBe(true);
-    expect(endsSolved({ ...solve, scramble: "R" })).toBe(false);
+    const textIn = (path: string, locale: Locale) => {
+        const found = withValues(
+            bundles.find(({ page }) => page.path === path)!,
+            totals,
+            "2026-12-24",
+        );
+
+        return JSON.stringify(pageIn(locale, found));
+    };
+
+    expect(totals.cases).toBe(2);
+    expect(textIn("home", "vi")).toContain(`"text":"${totals.cubes}"`);
+    expect(textIn("contact", "vi")).toContain("24 tháng 12, 2026");
+    expect(textIn("contact", "en")).toContain("December 24, 2026");
+    expect(textIn("contact", "vi")).not.toContain('"value"');
 });
 
 test("lists every text that changed, in each language", () => {
-    const { home } = settingsOf(sampleSettings);
-    const next = structuredClone(home);
+    const { site } = settingsOf(sampleSettings);
+    const next = structuredClone(site);
+    const { label, href } = site.links.at(-1)!;
 
-    next.title.en = "Another";
-    next.buttons.pop();
+    next.menu[0]!.label.en = "Another";
+    next.links.pop();
 
-    expect(changesIn("home", home, next)).toEqual([
-        { locale: "en", before: "Sample method", after: "Another" },
-        { locale: "vi", before: "Công thức", after: "" },
-        { locale: "en", before: "Algorithms", after: "" },
-        { locale: undefined, before: "/cmll/all-cmll", after: "" },
+    expect(changesIn(SETTINGS.site, site, next)).toEqual([
+        { locale: "en", before: site.menu[0]!.label.en, after: "Another" },
+        { locale: "vi", before: label.vi, after: "" },
+        { locale: "en", before: label.en, after: "" },
+        { locale: undefined, before: href, after: "" },
     ]);
+});
+
+test("the forms have a place for all that is kept of the sample pages", () => {
+    const parts = sampleLessons.flatMap(({ content }) =>
+        flat(content.blocks).filter((block) => block.type === "widget"),
+    );
+
+    expect(parts.length).toBeGreaterThan(0);
+
+    for (const { kind, data } of parts) {
+        expect(tidiedAll(WIDGETS[kind], data)).toEqual({ ...data });
+    }
 });
 
 test.each(SETTING_NAMES)("the form of %s has a place for all that is kept", (name) => {
@@ -247,4 +323,58 @@ test("adds the pages to a database from before they were kept", () => {
     });
 
     expect(counts).toEqual([SETTING_NAMES.length, SETTING_NAMES.length]);
+});
+
+test("lets everybody go on who has written in a database from before there was a list", () => {
+    const file = join(folder, "earlier.sqlite");
+    const old = new Sqlite(file, { create: true });
+
+    for (const name of ["0001_lessons", "0002_settings", "0003_people"]) {
+        old.run(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), "utf8"));
+    }
+
+    old.run("PRAGMA user_version = 3");
+    old.run("INSERT INTO people (email, role, name) VALUES (?, 'publisher', 'Lan')", [OWNER.toUpperCase()]);
+
+    for (const author of ["content", WRITER, OWNER, WRITER]) {
+        old.run(
+            "INSERT INTO revisions (path, author, created, content) VALUES ('fb', ?, '2026-12-01 08:00:00', '{}')",
+            [author],
+        );
+    }
+
+    old.close();
+
+    const opened = openLocal(file, OWNER, seed);
+    const people = opened.sqlite.query("SELECT email, role, name, is_off, seen, preferences FROM people").all();
+
+    opened.sqlite.close();
+
+    const same = { is_off: 0, seen: Date.parse("2026-12-01T08:00:00Z"), preferences: "{}" };
+
+    expect(people).toEqual([
+        { email: OWNER, role: "publisher", name: "Lan", ...same },
+        { email: WRITER, role: "editor", name: "", ...same },
+    ]);
+});
+
+describe("the large heading of a page", () => {
+    const title = { vi: "Yêu thích", en: "Favourites" };
+
+    test("starts as the name of the page, so it is never only a hint", () => {
+        expect(headingOf({ title, banner: { vi: "", en: "" } })).toEqual(title);
+    });
+
+    test("shows its own words in English until they are translated", () => {
+        expect(headingOf({ title: { vi: "CMLL", en: "CMLL" }, banner: { vi: "Công thức", en: "" } })).toEqual({
+            vi: "Công thức",
+            en: "Công thức",
+        });
+    });
+
+    test("keeps what is written in both languages", () => {
+        const banner = { vi: "Công thức đã lưu", en: "Saved algorithms" };
+
+        expect(headingOf({ title, banner })).toEqual(banner);
+    });
 });

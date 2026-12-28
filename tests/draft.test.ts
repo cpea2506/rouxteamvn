@@ -1,14 +1,17 @@
 // Checks what the cube panel stores about stickers, and that the site then shows the same.
 import { describe, expect, test } from "bun:test";
-import { buildFigure, cubeSpec } from "../src/lib/content/case.ts";
+import { buildFigure, cubeSpec, isCubeFields } from "../src/lib/content/case.ts";
 import { applyMoves, slotsOf, solvedFacelets } from "../src/lib/cube/model.ts";
 import { parseAlg } from "../src/lib/cube/notation.ts";
 import { CubePlayer } from "../src/lib/cube/player.ts";
-import { faceletString, snapshotFacelets } from "../src/lib/cube/snapshot.ts";
+import { snapshotFacelets } from "../src/lib/cube/snapshot.ts";
 import { slotOf } from "../src/lib/cube/stickers.ts";
 import {
     fieldsOf,
-    cornerAt,
+    CORNERS,
+    anyArrow,
+    arrowBetween,
+    isSeenFrom,
     draftOf,
     fadedPlaces,
     inverted,
@@ -34,24 +37,42 @@ const press = (draft: CubeDraft, tool: Mark, name: string, scope: Scope = "stick
     ...toggled(draft, tool, scope, slotOf(name), movesDone),
 });
 
-const drawn = (moves: string) => draftFrom({ facelets: faceletString(applyMoves(solvedFacelets(), parseAlg(moves))) });
-
 describe("an arrow", () => {
-    const arrow = { from: slotOf("UFL"), to: slotOf("UFR"), hue: "purple" } as const;
     const draft = draftFrom({ alg: "R U R'", arrows: "UFL>UFR:grey" });
 
     test("reaches the site as it was drawn", () => {
-        const fields = fieldsOf({ ...draft, ...pointed(draft, { ...arrow, to: slotOf("BU") }) });
+        const fields = fieldsOf({ ...draft, ...pointed(draft, slotOf("UFL"), slotOf("BU")) });
 
-        expect(fields.arrows).toBe("UFL>UFR:grey UFL>BU:purple");
+        expect(fields.arrows).toBe("UFL>UFR:grey UFL>BU:grey");
         expect(buildFigure("a", cubeSpec(fields)).cube.arrows).toEqual(draftOf(fields).arrows);
     });
 
-    test("changes its colour, and goes when it is drawn again", () => {
-        const recoloured = { ...draft, ...pointed(draft, arrow) };
+    test("looks like the one before it, and is not drawn twice", () => {
+        const bent = draftFrom({ alg: "R U R'", arrows: "UFL>UFR:red:bend=40:width=thick:tip=open" });
+        const next = { ...bent, ...pointed(bent, slotOf("UF"), slotOf("DF")) };
 
-        expect(recoloured.arrows).toEqual([arrow]);
-        expect(pointed(recoloured, arrow).arrows).toEqual([]);
+        expect(fieldsOf(next).arrows).toEndWith(" UF>DF:red:bend=40:width=thick:tip=open");
+        expect(pointed(next, slotOf("UF"), slotOf("DF"))).toEqual({});
+        expect(arrowBetween(next, slotOf("UF"), slotOf("DF"))).toBe(1);
+    });
+
+    test("starts beside the cube, and stays there through a save", () => {
+        const next = { ...draft, ...pointed(draft, { x: -90, y: 40 }, slotOf("UF")) };
+        const fields = fieldsOf(next);
+
+        expect(fields.arrows).toEndWith("@-90,40>UF:grey");
+        expect(draftOf(fields).arrows).toEqual(next.arrows);
+    });
+
+    test("can be drawn without pointing at the cube, each time between other stickers", () => {
+        let drawn: CubeDraft = { ...draft, arrows: [] };
+
+        for (let i = 0; i < 12; i += 1) {
+            drawn = { ...drawn, ...anyArrow(drawn) };
+        }
+
+        expect(new Set(drawn.arrows.map(({ from, to }) => JSON.stringify([from, to]))).size).toBe(12);
+        expect(problemOf(drawn)).toBeUndefined();
     });
 
     test("points at the place a sticker had before the moves", () => {
@@ -60,18 +81,28 @@ describe("an arrow", () => {
         expect(placeAtStart(moved, slotOf("UFL"), 1)).toBe(slotOf("UFR"));
     });
 
-    test.each(["UFL>UFL:grey", "UFL>XX:grey", "UFL>UFR:nothing", "UFL"])("cannot be %s", (arrows) => {
+    test.each([
+        "UFL>UFL:grey",
+        "UFL>XX:grey",
+        "UFL>UFR:nothing",
+        "UFL",
+        "@-101,0>UF:grey",
+        "UFL>UFR:grey:bend=101",
+        "UFL>UFR:grey:bend=x",
+        "UFL>UFR:grey:heads=three",
+        "UFL>UFR:grey:size=1",
+    ])("cannot be %s", (arrows) => {
         expect(() => cubeSpec({ arrows })).toThrow();
     });
 });
 
-test("names the corner that faces the reader, which no side has", () => {
-    const corners = [45, 135, -135, -45].map((yaw) => cornerAt({ yaw, pitch: 33.5 }));
-
-    expect(corners).toEqual(["UFL", "UBL", "UBR", "UFR"]);
-    expect(cornerAt({ yaw: 405, pitch: -20 })).toBe("DFL");
-    expect(cornerAt({ yaw: 90, pitch: 33.5 })).toBe("");
-    expect(cornerAt({ yaw: 45, pitch: 0 })).toBe("");
+test("a corner is chosen only while the cube is seen from exactly its angle", () => {
+    for (const angle of CORNERS) {
+        expect(CORNERS.filter((each) => isSeenFrom(angle, each))).toEqual([angle]);
+        expect(isSeenFrom({ ...angle, yaw: angle.yaw - 360 }, angle)).toBe(true);
+        expect(isSeenFrom({ ...angle, yaw: angle.yaw + 1 }, angle)).toBe(false);
+        expect(isSeenFrom({ ...angle, pitch: angle.pitch + 0.5 }, angle)).toBe(false);
+    }
 });
 
 describe("a press", () => {
@@ -121,6 +152,29 @@ describe("a press", () => {
     });
 });
 
+describe("steps", () => {
+    const fields = {
+        alg: "R U | U' R'",
+        steps: "true",
+        names: "Một | ",
+        scramble: "R U R' U'",
+        plays: "true",
+        frame: "none",
+    };
+
+    test("keep their names, also where one has none", () => {
+        const draft = draftOf(fields);
+
+        expect(draft.algs.map(({ name }) => name)).toEqual(["Một", ""]);
+        expect(fieldsOf(draft)).toMatchObject({ names: "Một | ", plays: "true", frame: "none" });
+        expect(buildFigure("a", cubeSpec(fields)).algs.map(({ name }) => name)).toEqual(["Một", undefined]);
+    });
+
+    test("have no names once they are ways to choose from", () => {
+        expect(fieldsOf({ ...draftOf(fields), isStepped: false })).not.toHaveProperty("names");
+    });
+});
+
 describe("marks", () => {
     test("travel with their pieces while the cube plays", () => {
         const { cube } = buildFigure("a", cubeSpec(fieldsOf(press(draftFrom({ alg: "U" }), "fade", "LUF"))));
@@ -133,7 +187,7 @@ describe("marks", () => {
     });
 
     test("are kept by their place at the start and read back", () => {
-        for (const draft of [draftFrom({ alg: "M' U' M'" }), drawn("R U R' F2 M")]) {
+        for (const draft of [draftFrom({ alg: "M' U' M'" }), draftFrom({ scramble: "R U R' F2 M" })]) {
             const marked = press(press(draft, "fade", "FD"), "grey", "RF");
 
             expect(draftFrom(fieldsOf(marked))).toEqual(marked);
@@ -185,10 +239,10 @@ describe("a new cube", () => {
         expect(startOf(made)).toEqual(startOf({ ...before, algs: [] }));
         expect(made).toMatchObject({ camera: before.camera, algs: [] });
     });
+});
 
-    test("leaves out the marks of a drawn position", () => {
-        expect(draftFrom(fieldsAfter(press(drawn("R U R'"), "grey", "UF"))).hidden).toEqual([]);
-    });
+test("has no other start than the moves of a cube", () => {
+    expect(isCubeFields({ facelets: "U".repeat(54) })).toBe(false);
 });
 
 describe("a scramble", () => {

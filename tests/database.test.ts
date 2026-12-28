@@ -3,11 +3,14 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
+import { openLocal, publishedIn, type LocalDatabase } from "../scripts/content/local-database.ts";
+import { totalsIn } from "../scripts/content/published.ts";
 import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
-import type { Lesson, LessonBlock, Me, Person, SaveResult } from "../src/studio/lessons.ts";
+import type { Lesson, LessonBlock, LessonLink, Me, Member, SaveResult } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { Lessons } from "../src/studio/server/database.ts";
+import { People } from "../src/studio/server/people.ts";
+import { checked } from "../src/studio/server/rules.ts";
 import { merged, mergedLesson } from "../src/studio/shared/merge.ts";
 
 const OWNER = "owner@example.com";
@@ -37,6 +40,7 @@ function stop(): void {
 
 // Filling a database takes a while, so each test copies one.
 await start();
+db!.sqlite.query("INSERT INTO people (email, role) VALUES (?, 'editor')").run(WRITER);
 const image = db!.sqlite.serialize();
 
 stop();
@@ -142,8 +146,7 @@ describe("working at the same time", () => {
                     type: "cube",
                     id: "new-c1",
                     fields: { alg },
-                    enTitle: "",
-                    enAlgs: null,
+                    titles: {},
                 },
             ],
         });
@@ -259,9 +262,158 @@ describe("merging", () => {
         expect(clashes).toBe(0);
         expect(value).toEqual(list(item("a", "ay"), item("b"), item("c")));
     });
+
+    test("joins links that two people add or change around the site", () => {
+        const link = (vi: string, href: string) => ({ label: { vi, en: "" }, href });
+
+        for (const name of ["menu", "links"]) {
+            const { value, clashes } = merged(
+                { [name]: [link("a", "/a"), link("b", "/b")] },
+                { [name]: [link("a mới", "/a"), link("b", "/b")] },
+                { [name]: [link("a", "/a"), link("b", "/b"), link("c", "/c")] },
+            );
+
+            expect(clashes).toBe(0);
+            expect(value).toEqual({ [name]: [link("a mới", "/a"), link("b", "/b"), link("c", "/c")] });
+        }
+    });
+
+    test("keeps a width and a place for each column, whatever two people do to them", async () => {
+        const column = (vi: string) => ({ blocks: [{ type: "paragraph", look: null, vi: text(vi), en: null }] });
+
+        const change = (person: string, widths: number[], places: string[] | undefined, ...texts: string[]) => {
+            const block = { type: "columns", widths, ...(places && { places }), columns: texts.map(column) };
+
+            return open(person).then((lesson) => ({
+                ...lesson,
+                blocks: [block as unknown as LessonBlock, ...lesson.blocks.slice(1)],
+            }));
+        };
+
+        await save(OWNER, await change(OWNER, [1, 1], undefined, "a", "b"));
+
+        // One person adds a column in front while another one moves the last to the middle and widens it.
+        const mine = await change(OWNER, [2, 1, 1], undefined, "mới", "a", "b");
+        const theirs = await change(WRITER, [1, 3], ["start", "center"], "a", "b");
+
+        await save(WRITER, theirs);
+        expect((await save(OWNER, mine)).failure).toBeUndefined();
+
+        const [kept] = (await open()).blocks;
+
+        expect(kept).toMatchObject({
+            widths: [2, 1, 3],
+            places: ["start", "start", "center"],
+            columns: ["mới", "a", "b"].map(column),
+        });
+    });
+});
+
+describe("old drafts", () => {
+    const copies = () =>
+        db.sqlite
+            .query<{ id: number; is_kept: number }, [string]>(
+                "SELECT id, is_kept FROM revisions WHERE path = ? ORDER BY id",
+            )
+            .all(PATH);
+
+    async function write(times: number): Promise<string> {
+        let version = "";
+
+        for (let i = 0; i < times; i += 1) {
+            const lesson = await open();
+
+            paragraphs(lesson)[0]!.vi = text(`Bản ${i} ${rebuilds}`);
+            ({ version } = await save(OWNER, lesson));
+        }
+
+        return version;
+    }
+
+    const age = () => db.sqlite.run("UPDATE revisions SET created = datetime('now', '-2 days')");
+
+    test("go once there are more than 20, but never what was on the site", async () => {
+        const [first] = copies();
+
+        await ask(OWNER, "publish", { path: PATH, version: await write(3) });
+        const online = copies().at(-1)!.id;
+
+        await write(24);
+        age();
+        const last = await write(1);
+        const left = copies();
+
+        expect(left.filter(({ is_kept: isKept }) => !isKept)).toHaveLength(20);
+        expect(left.filter(({ is_kept: isKept }) => isKept).map(({ id }) => id)).toEqual([first!.id, online]);
+        expect(left.at(-1)!.id).toBe(Number(last));
+    });
+
+    test("stay for a day, since somebody may still have one open", async () => {
+        const before = copies().length;
+
+        await write(24);
+        expect(copies()).toHaveLength(before + 24);
+    });
+});
+
+describe("a part that is not finished", () => {
+    const saveWith = async (block: object) => {
+        const lesson = await open();
+
+        lesson.blocks.unshift(block as LessonBlock);
+
+        return save(OWNER, lesson);
+    };
+
+    test("is named together with its empty fields", async () => {
+        const button = { label: { vi: "", en: "" }, href: "", style: "plain", hasArrow: false, align: "center" };
+
+        expect(await saveWith({ type: "widget", kind: "buttons", data: { items: [button] } })).toMatchObject({
+            failure: "unfinished",
+            detail: "buttons linkText link",
+        });
+    });
+
+    test("a cube with endless moves is named by its title", async () => {
+        const lesson = await open();
+        const grid = lesson.blocks.find((block) => block.type === "grid")!;
+        const [cube] = grid.cubes;
+
+        cube!.fields = { ...cube!.fields, title: "Dài", alg: "R U ".repeat(251) };
+
+        expect(await save(OWNER, lesson)).toMatchObject({ failure: "longCube", detail: "Dài" });
+    });
 });
 
 describe("who may do what", () => {
+    test("lets an editor delete a lesson only while it is theirs alone and was never on the site", async () => {
+        const make = (email: string, vi: string) =>
+            ask<{ path: string }>(email, "create", { title: { vi, en: "" }, parent: "" });
+
+        const remove = async (path: string) =>
+            ask(WRITER, "remove", { path, version: (await open(OWNER, path)).version });
+
+        const [mine, theirs, shared] = [
+            await make(WRITER, "Của tôi"),
+            await make(OWNER, "Của bạn"),
+            await make(WRITER, "Của cả hai"),
+        ];
+
+        const lesson = await open(OWNER, shared.path);
+
+        lesson.title.vi = "Của cả hai người";
+        await save(OWNER, lesson);
+
+        const isOwn = new Map((await ask<LessonLink[]>(WRITER, "menu")).map((each) => [each.path, each.isOwn]));
+
+        expect([mine, theirs, shared].map(({ path }) => isOwn.get(path))).toEqual([true, false, false]);
+        expect(await remove(theirs.path)).toMatchObject({ failure: "forbidden" });
+        expect(await remove(shared.path)).toMatchObject({ failure: "forbidden" });
+        expect(await remove(PATH)).toMatchObject({ failure: "forbidden" });
+        expect(await remove(mine.path)).toBeArray();
+        expect(rebuilds).toBe(0);
+    });
+
     test("lets an editor save, and only a publisher publish", async () => {
         const lesson = await open(WRITER);
 
@@ -272,7 +424,7 @@ describe("who may do what", () => {
 
         expect(refused).toMatchObject({ failure: "forbidden" });
 
-        for (const path of ["menu", "remove", "people"]) {
+        for (const path of ["menu", "people"]) {
             expect(await ask(WRITER, path, {})).toMatchObject({ failure: "forbidden" });
         }
 
@@ -282,7 +434,7 @@ describe("who may do what", () => {
         const [before] = (await new Lessons(db).menu()).filter(({ path }) => path === PATH);
 
         expect(before!.published).not.toBe(version);
-        expect(before!.author).toBe(WRITER);
+        expect(before!.author).toBe("writer");
 
         await ask(OWNER, "publish", { path: PATH, version });
         const [after] = (await new Lessons(db).menu()).filter(({ path }) => path === PATH);
@@ -305,7 +457,7 @@ describe("who may do what", () => {
 
     test("changes a role, but keeps one publisher", async () => {
         expect(await ask<Me>(WRITER, "me")).toMatchObject({ role: "editor" });
-        await ask<Person[]>(OWNER, "people", { email: ` ${WRITER.toUpperCase()}`, role: "publisher" });
+        await ask<Member[]>(OWNER, "people", { email: ` ${WRITER.toUpperCase()}`, role: "publisher" });
         expect(await ask<Me>(WRITER, "me")).toMatchObject({ role: "publisher" });
 
         await ask(OWNER, "people", { email: OWNER, role: "editor" });
@@ -318,7 +470,7 @@ describe("who may do what", () => {
         await ask(OWNER, "people", { email: WRITER, role: "publisher" });
         await Promise.all([OWNER, WRITER].map((email) => ask(email, "people", { email, role: "editor" })));
 
-        const people = await new Lessons(db).people();
+        const people = await new People(db).all();
 
         expect(people.filter(({ role }) => role === "publisher")).toHaveLength(1);
     });
@@ -336,6 +488,55 @@ describe("who may do what", () => {
         expect(refused).toEqual({ failure: "linking", detail: path });
     });
 
+    test("does not publish a link to a lesson that was deleted, in the text or in a button", async () => {
+        const lesson = await open();
+        const label = { vi: "Xem", en: "" };
+
+        paragraphs(lesson)[0]!.vi = [{ text: "xem", href: "/da-xoa#dau" }];
+        lesson.blocks.push({
+            type: "widget",
+            kind: "buttons",
+            data: { items: [{ label, href: "/cung-da-xoa", style: "filled", hasArrow: false, align: "center" }] },
+        });
+
+        const { version } = await save(OWNER, lesson);
+
+        expect(await ask(OWNER, "publish", { path: PATH, version })).toEqual({
+            failure: "linking",
+            detail: "da-xoa, cung-da-xoa",
+        });
+        expect(rebuilds).toBe(0);
+    });
+
+    test("publishes links to the home page, to the form for reports, to itself and to other websites", async () => {
+        const lesson = await open();
+
+        paragraphs(lesson)[0]!.vi = ["/", "/#report", `/${PATH}#dau`, "https://example.com/none"].map((href) => ({
+            text: href,
+            href,
+        }));
+
+        const { version } = await save(OWNER, lesson);
+
+        expect(await ask(OWNER, "publish", { path: PATH, version })).toBeArray();
+        expect(rebuilds).toBe(1);
+    });
+
+    test("publishes a lesson only after the one it is in", async () => {
+        const create = async (vi: string, parent: string) => {
+            const { path } = await ask<{ path: string }>(OWNER, "create", { title: { vi, en: "" }, parent });
+
+            return { path, version: (await open(OWNER, path)).version };
+        };
+
+        const upper = await create("Phần mới", "");
+        const lower = await create("Bài con", upper.path);
+
+        expect(await ask(OWNER, "publish", lower)).toEqual({ failure: "unpublished", detail: "" });
+        expect(await ask(OWNER, "publish", upper)).toBeArray();
+        expect(await ask(OWNER, "publish", lower)).toBeArray();
+    });
+
     test("turns away other websites and forms", async () => {
         const from = (headers: Record<string, string>) =>
             answer(new Request("http://studio.test/api/save", { method: "POST", headers, body: "{}" }), {
@@ -346,7 +547,7 @@ describe("who may do what", () => {
             });
 
         expect((await from({ origin: "http://evil.test" })).status).toBe(403);
-        expect((await from({ "content-type": "text/plain" })).status).toBe(409);
+        expect((await from({ "content-type": "text/plain" })).status).toBe(400);
     });
 });
 
@@ -395,12 +596,27 @@ describe("the menu", () => {
         expect(results).toContainEqual({ failure: "exists", detail: "" });
     });
 
+    test("keeps a lesson that has others under it, until the last of them is gone", async () => {
+        const title = { vi: "Phần tạm", en: "" };
+        const { path } = await ask<{ path: string }>(OWNER, "create", { title, parent: "" });
+        const below = await ask<{ path: string }>(OWNER, "create", { title, parent: path });
+
+        const remove = async (each: string) =>
+            ask(OWNER, "remove", { path: each, version: (await open(OWNER, each)).version });
+
+        expect(await remove(path)).toEqual({ failure: "parent", detail: "" });
+        expect(await remove(below.path)).toBeArray();
+        expect(await remove(path)).toBeArray();
+        // Neither was on the site, which stays as it is.
+        expect(rebuilds).toBe(0);
+    });
+
     test("keeps a lesson that others link to, or that the site needs", async () => {
         const { version } = await open();
         const linked = await ask(OWNER, "remove", { path: PATH, version });
 
         expect(linked).toEqual({ failure: "linked", detail: "fb/khoi-vuong" });
-        expect(await ask(OWNER, "remove", { path: "fb", version })).toMatchObject({ failure: "fixed" });
+        expect(await ask(OWNER, "remove", { path: "home", version })).toMatchObject({ failure: "fixed" });
     });
 });
 
@@ -433,6 +649,58 @@ describe("colours", () => {
     });
 });
 
+test("keeps nothing of a block that has no place for it", async () => {
+    const lesson = await open();
+    const extra = { extra: "x", mark: "new" };
+    const run = { text: "a", bold: true, ...extra };
+    const words = { vi: [run], en: null };
+    const cube = { type: "cube", id: "own", fields: { alg: "R" }, titles: {}, ...extra };
+
+    lesson.blocks = [
+        { type: "heading", level: 2, id: "a", ...words, ...extra },
+        { type: "paragraph", look: null, align: "center", ...words, ...extra },
+        {
+            type: "list",
+            ordered: false,
+            start: 1,
+            items: [{ ...words, ...extra, children: { ordered: true, items: [{ ...words, ...extra }], ...extra } }],
+            ...extra,
+        },
+        { type: "embed", src: "https://example.com/", openUrl: "", ...extra },
+        { type: "grid", cubes: [cube], ...extra },
+        {
+            type: "columns",
+            widths: [1],
+            columns: [{ blocks: [{ type: "paragraph", look: null, ...words, ...extra }], ...extra }],
+            ...extra,
+        },
+    ] as unknown as LessonBlock[];
+
+    await save(OWNER, lesson);
+
+    const { blocks } = await open();
+    const kept = { vi: [{ text: "a", bold: true }], en: null };
+
+    expect(JSON.stringify(blocks)).not.toMatch(/extra|mark/);
+    expect(blocks.slice(0, 3)).toEqual([
+        { type: "heading", level: 2, id: "a", ...kept },
+        { type: "paragraph", look: null, align: "center", ...kept },
+        {
+            type: "list",
+            ordered: false,
+            start: 1,
+            items: [{ ...kept, children: { ordered: true, items: [kept] } }],
+        },
+    ]);
+    expect(blocks[5]).toMatchObject({ widths: [1], columns: [{ blocks: [{ type: "paragraph", ...kept }] }] });
+});
+
+test("the checks leave every lesson as it is", () => {
+    for (const { path, content } of sampleLessons) {
+        expect(checked(path, content)).toEqual(content);
+    }
+});
+
 describe("what is refused", () => {
     test.each([
         ["a script as a link", { type: "paragraph", look: null, vi: [{ text: "x", href: "javascript:1" }], en: null }],
@@ -451,12 +719,12 @@ describe("what is refused", () => {
             "a cube that is not made of texts",
             {
                 type: "grid",
-                cubes: [{ type: "cube", id: "a", fields: { alg: ["R"] } as never, enTitle: "", enAlgs: null }],
+                cubes: [{ type: "cube", id: "a", fields: { alg: ["R"] } as never, titles: {} }],
             },
         ],
         [
             "a cube with a part of its own",
-            { type: "grid", cubes: [{ type: "cube", id: "a", fields: { src: "x" }, enTitle: "", enAlgs: null }] },
+            { type: "grid", cubes: [{ type: "cube", id: "a", fields: { src: "x" }, titles: {} }] },
         ],
         ["a picture nobody added", { type: "image", file: "nope.png", alt: { vi: "", en: "" }, size: null }],
     ] as [string, object][])("%s", async (_name, block) => {
@@ -489,4 +757,21 @@ describe("what is refused", () => {
 
         expect(new Uint8Array(await back.arrayBuffer())).toEqual(bytes);
     });
+});
+
+test("lessons published before cubes had translations can still be read and counted", () => {
+    const usual = totalsIn(publishedIn(db));
+    const cube = /"titles":\{[^}]*\}/g;
+    let changes = 0;
+
+    for (const { id, content } of db.sqlite
+        .query<{ id: number; content: string }, []>("SELECT id, content FROM revisions")
+        .all()) {
+        const former = content.replace(cube, () => ((changes += 1), '"enTitle":"","enAlgs":null'));
+
+        db.sqlite.query("UPDATE revisions SET content = ? WHERE id = ?").run(former, id);
+    }
+
+    expect(changes).toBeGreaterThan(0);
+    expect(totalsIn(publishedIn(db))).toEqual(usual);
 });

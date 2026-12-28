@@ -26,6 +26,7 @@ beforeEach(() => {
         settings: sampleSettings,
         pictures: samplePictures,
     }));
+    db.sqlite.query("INSERT INTO people (email, role) VALUES (?, 'editor')").run("writer@example.com");
     web = spyOn(globalThis, "fetch").mockImplementation((() =>
         Promise.resolve(new Response("ok"))) as unknown as typeof fetch);
 });

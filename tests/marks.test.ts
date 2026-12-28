@@ -78,7 +78,10 @@ const marksOf = (before: LessonBlock[], after: LessonBlock[]): string[] =>
     });
 
 test("a changed cube is marked, and a removed one stays in its place", () => {
-    expect(marksOf([rowOf(one, two)], [rowOf({ ...one, enTitle: "New" }, two)])).toEqual(["one added", "two same"]);
+    expect(marksOf([rowOf(one, two)], [rowOf({ ...one, titles: { en: "New" } }, two)])).toEqual([
+        "one added",
+        "two same",
+    ]);
     expect(marksOf([rowOf(one, two)], [])).toEqual(["one removed", "two removed"]);
     expect(marksOf([rowOf(one)], [rowOf(one)])).toEqual(["one same"]);
 });
