@@ -61,6 +61,17 @@ STUDIO_URL=       # address of Studio, such as https://studio.example.com/
     - `BACKUP_TOKEN`, an API token with the permission to edit D1 and no other. Exporting asks for it, but it can
       change the database as well, so keep it as safe as a password.
 
+To put each push to `main` online by itself, connect the repository under Settings > Builds of the Worker as well:
+
+| Setting         | Value                                |
+| --------------- | ------------------------------------ |
+| Build command   | `bun run sample && bun run ci`       |
+| Build variables | The four settings above              |
+| Deploy command  | `bun run deploy:studio`              |
+| Preview builds  | Off, or a branch could reach lessons |
+
+A new file in `migrations/` still has to be applied by hand first. Until then the build stops and the old Studio stays.
+
 A Studio that is still behind Cloudflare Access keeps its Access application until steps 1, 3 and 4 are done and
 signing in with a password works. Until then the old code lets nobody in without Access.
 
