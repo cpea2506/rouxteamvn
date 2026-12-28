@@ -1,4 +1,6 @@
+import type { HTMLAnchorAttributes } from "svelte/elements";
 import { decode, targetOf } from "./links.ts";
+import { isReportLink } from "./report.ts";
 import { arrive, scrollToAnchor } from "./scroll.ts";
 
 export interface Route {
@@ -17,34 +19,32 @@ export function href(path: string, anchor = ""): string {
 }
 
 /** Returns the attributes of a link, which opens another website in a tab of its own. */
-export function linkTo(link: string): { href: string; target?: string; rel?: string } {
+export function linkTo(link: string): Pick<HTMLAnchorAttributes, "href" | "target" | "rel" | "aria-haspopup"> {
     const target = targetOf(link);
 
     return target
-        ? { href: href(target.path, target.anchor) }
+        ? { href: href(target.path, target.anchor), ...(isReportLink(target) && { "aria-haspopup": "dialog" }) }
         : { href: link, target: "_blank", rel: "noopener noreferrer" };
 }
 
-const read = ({ pathname, hash }: { pathname: string; hash: string }): Route => ({
+/** Returns the page and the place that an address of this site leads to. */
+export const read = ({ pathname, hash }: { pathname: string; hash: string }): Route => ({
     path: decode(pathname.slice(root().length)).replace(/\/$/, ""),
     anchor: decode(hash.slice(1)),
 });
 
 export const route = $state<Route>(read(location));
 
-/** Address the reader was at before opening the contact page, for a report that names it. */
-export const trail = $state({ from: "" });
+/** Where the reader comes from, for a report about it. */
+export const trail: Route = { path: "", anchor: "" };
 
 function sync(): void {
     arrive();
     const next = read(location);
 
-    if (next.path === "contact" && route.path !== "contact") {
-        trail.from = route.path && href(route.path, route.anchor);
-    }
-
-    // Only the page a reader lands on is there before the scripts, so later ones may fade in.
     if (next.path !== route.path) {
+        Object.assign(trail, { path: route.path, anchor: route.anchor });
+        // Only the page a reader lands on is there before the scripts, so later ones may fade in.
         delete document.documentElement.dataset.first;
     }
 
@@ -60,6 +60,20 @@ export function navigate(path: string, anchor = ""): void {
     } else if (!scrollToAnchor(anchor)) {
         scrollTo(0, 0);
     }
+}
+
+/** Shows another page instead of the one that is open, which leaves nothing to go back to. */
+export function replace(path: string): void {
+    if (path !== route.path) {
+        history.replaceState(history.state, "", href(path));
+        route.path = path;
+    }
+}
+
+/** Takes the place away from the address once it has done its work. */
+export function forgetAnchor(): void {
+    history.replaceState(history.state, "", href(route.path));
+    route.anchor = "";
 }
 
 /** Opens links to pages of the site without loading everything again. */

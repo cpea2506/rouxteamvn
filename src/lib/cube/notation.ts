@@ -69,10 +69,12 @@ const MOVES = { 3: movesOf(3), 4: movesOf(4) };
 
 const TOKEN = /^(2?[A-Za-z][a-z]?)(2?)('?)(2?)$/;
 
+/** Writes a turn to the left the one way that cubers type it, where some lessons have a curved mark. */
+export const straight = (moves: string): string => moves.replace(/[’‘]/g, "'");
+
 /** Accepts the typographic variants used on the source site (’ and 2'). */
 export function parseAlg(alg: string, size: CubeSize = 3): Move[] {
-    const tokens = alg
-        .replace(/[’‘]/g, "'")
+    const tokens = straight(alg)
         .replace(/[()[\]]/g, " ")
         .split(/\s+/)
         .filter(Boolean);
@@ -99,6 +101,9 @@ export function isMove(token: string, size: CubeSize = 3): boolean {
         return false;
     }
 }
+
+/** Tells whether a move turns the cube as a whole, which leaves its case as it is. */
+export const isRotation = (token: string): boolean => /^[xyz]/.test(token);
 
 export function invertAlg(alg: string, size: CubeSize = 3): string {
     return parseAlg(alg, size)

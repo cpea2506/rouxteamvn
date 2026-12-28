@@ -1,13 +1,12 @@
 <script lang="ts">
     import { untrack, type Snippet } from "svelte";
-    import Figure from "./Figure.svelte";
-    import Runs from "./Runs.svelte";
+    import Blocks from "./Blocks.svelte";
+    import Credits from "./Credits.svelte";
     import { t } from "./i18n.svelte.ts";
     import { href, route } from "./router.svelte.ts";
     import { hasPlace } from "./scroll.ts";
     import { nextEnd } from "./content/parts.ts";
-    import { frameOf } from "./content/embeds.ts";
-    import { boxStyle } from "./content/palette.ts";
+    import { flat } from "./content/figures.ts";
     import { inGrids, present } from "./content/present.ts";
     import type { Page } from "./content/types.ts";
 
@@ -17,8 +16,6 @@
         accent: string;
         /** Where a picture is, with its size when that is known before it loads. */
         pictureOf: (file: string) => { src: string; width?: number; height?: number } | undefined;
-        /** Returns the address of one cube, when it is not on the page shown. */
-        addressOf?: (id: string) => string;
         /** Whether all of the page is there, which a long one takes a moment for. */
         isWhole?: boolean;
         top?: Snippet;
@@ -29,21 +26,13 @@
         hasMore?: boolean;
     }
 
-    let {
-        page,
-        accent,
-        pictureOf,
-        addressOf = (id) => href(page.path, id),
-        isWhole = $bindable(false),
-        top,
-        intro,
-        bottom,
-        hasMore = false,
-    }: Props = $props();
+    let { page, accent, pictureOf, isWhole = $bindable(false), top, intro, bottom, hasMore = false }: Props = $props();
 
     const isEmpty = $derived(page.blocks.length === 0);
 
     const blocks = $derived(inGrids(present(page)));
+    const showsTitle = $derived(!page.layout?.hides?.includes("title"));
+    const isTitled = $derived(flat(blocks).some((block) => block.type === "heading" && block.level === 1));
 
     const isServer = typeof HTMLElement === "undefined";
     // A place further down only exists once everything above it does.
@@ -66,10 +55,14 @@
     });
 </script>
 
-<article class={{ growing: !isWhole }} style:--accent={accent}>
+<article class={{ growing: !isWhole, unruled: page.layout?.hides?.includes("rules") }} style:--accent={accent}>
     {@render top?.()}
 
-    <h1 id="page-title" tabindex="-1">{page.banner || page.title}</h1>
+    {#if showsTitle}
+        <h1 id="page-title" tabindex="-1">{page.banner}</h1>
+    {:else if !isTitled}
+        <h1 id="page-title" class="unseen" tabindex="-1">{page.title}</h1>
+    {/if}
 
     {@render intro?.()}
 
@@ -77,68 +70,20 @@
         <p class="empty">{t("emptyPage")}</p>
     {/if}
 
-    {#each shown as block}
-        {#if block.type === "heading"}
-            <svelte:element this={`h${block.level}`} id={block.id}>
-                <Runs runs={block.runs} />
-            </svelte:element>
-        {:else if block.type === "paragraph"}
-            <p><Runs runs={block.runs} /></p>
-        {:else if block.type === "label"}
-            <p class="label"><Runs runs={block.runs} /></p>
-        {:else if block.type === "result"}
-            <p class="result" style={boxStyle(block.color)}><Runs runs={block.runs} /></p>
-        {:else if block.type === "moves" || block.type === "note"}
-            <div class={block.type} style={boxStyle(block.color)}>
-                {#each block.lines as line}<div><Runs runs={line} /></div>{/each}
-            </div>
-        {:else if block.type === "outline"}
-            <svelte:element this={block.ordered ? "ol" : "ul"} start={block.start}>
-                {#each block.items as item}
-                    <li>
-                        <Runs runs={item.runs} />
-                        {#if "children" in item}
-                            <svelte:element this={item.children.ordered ? "ol" : "ul"}>
-                                {#each item.children.items as child}<li><Runs runs={child} /></li>{/each}
-                            </svelte:element>
-                        {/if}
-                    </li>
-                {/each}
-            </svelte:element>
-        {:else if block.type === "list"}
-            <svelte:element this={block.ordered ? "ol" : "ul"} start={block.start}>
-                {#each block.items as item}<li><Runs runs={item} /></li>{/each}
-            </svelte:element>
-        {:else if block.type === "image"}
-            <img
-                class={["photo", block.size, block.mark]}
-                {...pictureOf(block.file)}
-                alt={block.alt ?? ""}
-                loading="lazy"
-            />
-        {:else if block.type === "embed"}
-            {const frame = $derived(frameOf(block.src))}
-            <iframe title={page.title} {...frame} class={[frame.class, block.mark]} loading="lazy" allowfullscreen
-            ></iframe>
-        {:else if block.type === "gallery"}
-            <div class={["gallery", { alone: block.figures.length === 1 }]}>
-                {#each block.figures as figure (figure.id)}
-                    <Figure {figure} address={addressOf(figure.id)} />
-                {/each}
-            </div>
-        {/if}
-    {/each}
+    <Blocks blocks={shown} title={page.title} addressOf={(id) => href(page.path, id)} {pictureOf} />
 
-    {#if isWhole || isServer}{@render bottom?.()}{/if}
+    {#if isWhole || isServer}
+        {#if page.credits}<Credits {...page.credits} />{/if}
+        {@render bottom?.()}
+    {/if}
 </article>
 
 <style lang="scss">
     @use "mixins" as *;
-    @use "page" as *;
 
     // Fast and small, since readers change pages many times a day.
     article {
-        animation: enter 0.2s var(--ease);
+        animation: enter var(--slow) var(--ease);
 
         @include calm {
             animation-name: fade;
@@ -163,23 +108,36 @@
         --measure: 48rem;
         min-width: 0;
         font-size: var(--size-lead);
-        line-height: 1.75;
+        line-height: var(--leading-lesson);
 
-        // Reading text keeps a comfortable line, while the case grids use the whole column.
-        > :is(h1, h2, h3, h4, p, ul, ol, .moves, .note, .embed, .empty) {
+        // The page leaves the space at its top itself.
+        > :global(:first-child) {
+            margin-top: 0;
+        }
+
+        // Reading text keeps a comfortable line, while cubes and the line over a heading use the whole column.
+        > :is(h1, .empty),
+        > :global(:is(h1, h3, h4, p, ul, ol, .moves, .note, .embed)) {
             max-width: var(--measure);
         }
     }
-    @include page-text;
+    h1 {
+        margin-bottom: 40px;
 
-    h1 + :global(h2) {
-        margin-top: 0;
+        + :global(h2) {
+            margin-top: 0;
+        }
+
+        // The words that say what the page is for stand close to its title.
+        + :global(.lead) {
+            margin-top: -20px;
+        }
+    }
+    .unseen {
+        @include unseen;
     }
     .empty {
-        padding: 20px;
-        border: 1px dashed var(--line-strong);
-        border-radius: var(--radius);
-        color: var(--muted);
+        @include empty;
     }
     @include narrow {
         article {

@@ -2,68 +2,61 @@
     import { scrollY } from "svelte/reactivity/window";
     import Brand from "./Brand.svelte";
     import Icon from "./Icon.svelte";
-    import Preferences from "./Preferences.svelte";
-    import SectionNav from "./SectionNav.svelte";
+    import Languages from "./Languages.svelte";
+    import PaneButton from "./PaneButton.svelte";
     import { t } from "./i18n.svelte.ts";
+    import { SITE } from "./identity.ts";
+    import type { LessonPane } from "./lesson-pane.svelte.ts";
     import { href } from "./router.svelte.ts";
+    import { isMac } from "./system.ts";
 
     interface Props {
+        pane: LessonPane;
         onSearch: () => void;
-        onMenu: () => void;
-        isMenuOpen: boolean;
-        /** Name of the site. */
-        name: string;
+        onPreferences: () => void;
     }
 
-    let { onSearch, onMenu, isMenuOpen, name }: Props = $props();
+    let { pane, onSearch, onPreferences }: Props = $props();
 
-    const words = $derived(name.split(" "));
+    const keys = isMac ? "⌘ K" : "Ctrl K";
 
-    let menu = $state<HTMLButtonElement>();
+    const [first, ...rest] = SITE.name.split(" ");
+
     /** Decides on the hairline, which has nothing to part until the page slides under the bar. */
     const isScrolled = $derived((scrollY.current ?? 0) > 0);
-
-    /** Puts the focus back on the button after the menu it opened is gone. */
-    export const focusMenu = (): void => menu?.focus();
 </script>
 
 <header class={["topbar", { scrolled: isScrolled }]}>
-    <button
-        bind:this={menu}
-        type="button"
-        class="icon-button menu"
-        onclick={onMenu}
-        aria-expanded={isMenuOpen}
-        aria-label={isMenuOpen ? t("closeMenu") : t("openMenu")}
-    >
-        <Icon name={isMenuOpen ? "close" : "menu"} />
-    </button>
+    <PaneButton {pane} />
 
-    <Brand href={href("")} label={t("homeLabel", { name })}>
-        <!-- A small screen drops the words in the middle. -->
-        <span class="name">
-            {words[0]}
-            {#if words.length > 2}<span class="long">{words.slice(1, -1).join(" ")}</span>{/if}
-            {#if words.length > 1}<span class="muted">{words.at(-1)}</span>{/if}
-        </span>
+    <Brand href={href("")} label={t("homeLabel", { name: SITE.name })}>
+        <span class="name">{first} <span class="muted">{rest.join(" ")}</span></span>
     </Brand>
-
-    <SectionNav />
 
     <div class="actions">
         <button
             type="button"
             class="search"
             onclick={onSearch}
-            aria-label={t("searchButtonLabel")}
-            data-tip={t("searchButtonLabel")}
+            aria-label={t("searchButtonLabel", { keys })}
+            data-tip={t("searchButtonLabel", { keys })}
         >
             <Icon name="search" size={18} />
             <span class="label">{t("searchButton")}</span>
-            <kbd>Ctrl K</kbd>
+            <kbd>{keys}</kbd>
         </button>
 
-        <Preferences />
+        <Languages />
+
+        <button
+            type="button"
+            class="icon-button"
+            onclick={onPreferences}
+            aria-label={t("preferences")}
+            data-tip={t("preferences")}
+        >
+            <Icon name="settings" />
+        </button>
     </div>
 </header>
 
@@ -79,18 +72,9 @@
         gap: 16px;
         height: var(--topbar);
         padding: 0 20px;
-        border-bottom: 1px solid transparent;
-        transition: border-color 0.2s;
+        container: bar / inline-size;
 
-        @include material(var(--bg), 72%, 20px);
-
-        &.scrolled {
-            border-bottom-color: var(--line);
-        }
-    }
-
-    .menu {
-        display: none;
+        @include glass-bar;
     }
 
     .actions {
@@ -107,7 +91,7 @@
         height: 40px;
         padding: 0 10px 0 12px;
         border: 0;
-        border-radius: var(--radius);
+        border-radius: var(--radius-full);
         background: var(--wash);
         color: var(--muted);
         cursor: pointer;
@@ -115,7 +99,7 @@
         @include pressable;
 
         @include touch {
-            height: 44px;
+            height: $finger;
         }
     }
 
@@ -127,20 +111,10 @@
     }
 
     kbd {
-        padding: 1px 6px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius-small);
-        font: 500 var(--size-tiny) var(--font-mono);
+        @include keycap;
     }
 
-    @media (prefers-contrast: more) {
-        .topbar {
-            border-bottom-color: var(--ink);
-        }
-    }
-
-    // The links need the room the search label would take, so the search shrinks to an icon.
-    @include below(1400px) {
+    @include below($bar) {
         .label,
         kbd {
             display: none;
@@ -152,31 +126,29 @@
             justify-content: center;
 
             @include touch {
-                width: 44px;
+                width: $finger;
             }
         }
     }
 
-    @include compact {
-        .menu {
-            display: inline-grid;
-        }
-    }
-
-    // The name loses words before it loses the menu or the controls, which a phone needs more.
+    // The name stands in two lines before it gives way to the controls, which a phone needs more.
     @include below(480px) {
-        .muted {
+        .name {
+            display: inline-grid;
+            font-size: var(--size-small);
+            line-height: var(--leading-title);
+            vertical-align: middle;
+        }
+    }
+
+    // The switch beside it still tells the language.
+    @include below(375px) {
+        .topbar :global(sup) {
             display: none;
         }
     }
 
-    @include below(460px) {
-        .long {
-            display: none;
-        }
-    }
-
-    @include below(340px) {
+    @include cramped(21.8rem) {
         .name {
             display: none;
         }
@@ -190,6 +162,14 @@
 
         .actions {
             gap: 2px;
+        }
+    }
+
+    // The smallest phones have just enough room for every control at its full size.
+    @include below(340px) {
+        .topbar {
+            gap: 2px;
+            padding: 0 2px;
         }
     }
 </style>

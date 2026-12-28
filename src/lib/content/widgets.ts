@@ -1,0 +1,58 @@
+// The parts of a page that are more than text, whose words and choices all come from Studio.
+import type { Localized } from "../types.ts";
+
+export interface PracticeAnswer {
+    /** The name of a cube or a word in the heading above it. */
+    name: string;
+    /** What the button says when that is not the name. */
+    label: Localized<string>;
+    /** Shown once the reader has answered. */
+    hint: Localized<string>;
+}
+
+export interface PracticeSet {
+    /** Lesson whose cubes are asked about. */
+    source: string;
+    /** What the choice of a set says when that is not the name of its lesson. */
+    name: Localized<string>;
+    question: Localized<string>;
+    groups: PracticeAnswer[];
+}
+
+/** What practice says, where the words of the site stand in for an empty text. */
+export interface PracticeWords {
+    right: Localized<string>;
+    /** Can have `{answer}` where the right answer goes. */
+    wrong: Localized<string>;
+    next: Localized<string>;
+    showsScore: boolean;
+}
+
+export const BUTTON_STYLES = ["filled", "outlined", "plain"] as const;
+export type ButtonStyle = (typeof BUTTON_STYLES)[number];
+export const BUTTON_ALIGNS = ["start", "center", "end"] as const;
+
+export interface ButtonLink {
+    label: Localized<string>;
+    href: string;
+    style: ButtonStyle;
+    hasArrow: boolean;
+    /** Where the text stands in a button that is wider. */
+    align: (typeof BUTTON_ALIGNS)[number];
+}
+
+/** What is kept of each kind. */
+export interface Widgets {
+    buttons: { items: ButtonLink[] };
+    /** Lessons to choose from, where one alone needs no choice. */
+    practice: { sets: PracticeSet[] } & PracticeWords;
+    favourites: Record<never, never>;
+    divider: Record<never, never>;
+}
+
+export type WidgetKind = keyof Widgets;
+export const WIDGET_KINDS = ["buttons", "divider", "practice", "favourites"] as const satisfies readonly WidgetKind[];
+
+export type Widget = { [Kind in WidgetKind]: { kind: Kind; data: Widgets[Kind] } }[WidgetKind];
+
+export const isWidgetKind = (kind: unknown): kind is WidgetKind => WIDGET_KINDS.some((each) => each === kind);

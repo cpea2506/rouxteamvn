@@ -1,18 +1,23 @@
 <script lang="ts">
-    import type { SiteContent } from "./content/settings.ts";
-    import { said, t } from "./i18n.svelte.ts";
-    import { href, linkTo } from "./router.svelte.ts";
+    import type { LabelledLink } from "./content/settings.ts";
+    import { said } from "./i18n.svelte.ts";
+    import { SITE } from "./identity.ts";
+    import { linkTo } from "./router.svelte.ts";
 
     interface Props {
-        site: SiteContent;
+        links: LabelledLink[];
     }
 
-    let { site }: Props = $props();
+    let { links }: Props = $props();
 </script>
 
 <footer>
-    <p>{said(site.footer)} <a {...linkTo(site.archive.href)}>{said(site.archive.label)}.</a></p>
-    <p>{said(site.note)} <a href={href("contact")}>{t("navContact")}</a></p>
+    {#each SITE.footer as line}<p>{said(line)}</p>{/each}
+    {#if links.length}
+        <nav>
+            {#each links as { label, href }}<a {...linkTo(href)}>{said(label)}</a>{/each}
+        </nav>
+    {/if}
 </footer>
 
 <style lang="scss">
@@ -29,10 +34,24 @@
     p {
         max-width: 52rem;
         margin: 0 auto;
-        line-height: 1.6;
+        line-height: var(--leading-short);
+    }
+
+    nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0 20px;
+        margin-top: 4px;
     }
 
     a {
         @include text-link;
+
+        @include touch {
+            display: inline-flex;
+            align-items: center;
+            min-height: $finger;
+        }
     }
 </style>

@@ -1,4 +1,5 @@
-import type { DisplayBlock, Page, Run, SubList } from "./types.ts";
+import { shade } from "./palette.ts";
+import type { Align, ColumnsStyle, DisplayBlock, HeadingLevel, Look, Mark, Page, Run, SubList } from "./types.ts";
 
 interface OutlineItem {
     runs: Run[];
@@ -7,10 +8,11 @@ interface OutlineItem {
 
 /** What the page draws, which is the stored blocks with neighbours of one look joined. */
 export type Shown =
-    | DisplayBlock
+    | Exclude<DisplayBlock, { type: "columns" }>
+    | ({ type: "columns"; columns: { blocks: Shown[] }[]; mark?: Mark } & ColumnsStyle)
     | { type: "outline"; ordered: boolean; start?: number; items: (OutlineItem | { runs: Run[] })[] }
     | { type: "note"; lines: Run[][]; color?: string }
-    | { type: "label"; runs: Run[] }
+    | { type: "line"; look: Exclude<Look, "moves" | "note" | "result">; runs: Run[]; align?: Align }
     | { type: "result"; runs: Run[]; color?: string }
     | { type: "moves"; lines: Run[][]; color?: string };
 
@@ -30,21 +32,43 @@ export function withoutPrefix(runs: Run[], pattern: RegExp): Run[] {
     return text ? [{ ...first, text }, ...rest] : rest;
 }
 
-/** Keeps heading levels from skipping a step, so the page outline stays valid. */
-function steadyHeadings(blocks: Shown[]): Shown[] {
-    let previous = 1;
+/** Returns what gives each heading in turn its level on the page, where the outline never skips a step. */
+export function headingLevels(hasTitle: boolean): (level: number) => HeadingLevel {
+    /** The headings that the next one may stand under, from the outermost to the last. */
+    let above: { level: number; shown: number }[] = [];
+    // A page has one title, so another line that looks like it counts as a heading.
+    let isTitled = hasTitle;
 
-    return blocks.map((block) => {
+    return (level) => {
+        above = above.filter((each) => each.level < level);
+
+        const shown = Math.min(Math.max(level, isTitled ? 2 : 1), (above.at(-1)?.shown ?? 1) + 1) as HeadingLevel;
+
+        above.push({ level, shown });
+        isTitled ||= shown === 1;
+
+        return shown;
+    };
+}
+
+function steadyHeadings(all: Shown[], hasTitle: boolean): Shown[] {
+    const levelOf = headingLevels(hasTitle);
+
+    const steady = (block: Shown): Shown => {
+        if (block.type === "columns") {
+            return { ...block, columns: block.columns.map(({ blocks }) => ({ blocks: blocks.map(steady) })) };
+        }
+
         if (block.type !== "heading") {
             return block;
         }
 
-        const level = Math.min(block.level, previous + 1) as 2 | 3 | 4;
-
-        previous = level;
+        const level = levelOf(block.level);
 
         return level === block.level ? block : { ...block, level };
-    });
+    };
+
+    return all.map(steady);
 }
 
 /** Joins neighbouring paragraphs that make one shape, such as the lines of a note. */
@@ -54,7 +78,9 @@ function shape(blocks: DisplayBlock[]): Shown[] {
     for (const block of blocks) {
         const last = shown.at(-1);
 
-        if (block.type === "list" && block.children) {
+        if (block.type === "columns") {
+            shown.push({ ...block, columns: block.columns.map(({ blocks: inner }) => ({ blocks: shape(inner) })) });
+        } else if (block.type === "list" && block.children) {
             const { ordered, start, items, children } = block;
 
             shown.push({
@@ -69,7 +95,7 @@ function shape(blocks: DisplayBlock[]): Shown[] {
         } else if (block.type !== "paragraph" || !block.look) {
             shown.push(block);
         } else {
-            const { look, runs, color } = block;
+            const { look, runs, color, align } = block;
             const own = color ? { color } : {};
 
             switch (look) {
@@ -86,7 +112,7 @@ function shape(blocks: DisplayBlock[]): Shown[] {
                     shown.push({ type: look, runs, ...own });
                     break;
                 default:
-                    shown.push({ type: look, runs });
+                    shown.push({ type: "line", look, runs, ...(align ? { align } : {}) });
             }
         }
     }
@@ -97,11 +123,11 @@ function shape(blocks: DisplayBlock[]): Shown[] {
 const shown = new WeakMap<DisplayBlock[], Shown[]>();
 
 /** Shapes a page once because the page and its outline both read the same blocks. */
-export const present = ({ blocks }: Pick<Page, "blocks">): Shown[] => {
+export const present = ({ blocks, layout }: Pick<Page, "blocks" | "layout">): Shown[] => {
     let result = shown.get(blocks);
 
     if (!result) {
-        result = steadyHeadings(shape(blocks));
+        result = steadyHeadings(shape(blocks), !layout?.hides?.includes("title"));
         shown.set(blocks, result);
     }
 
@@ -115,7 +141,9 @@ export function inGrids(blocks: Shown[]): Shown[] {
     for (const block of blocks) {
         const last = grouped.at(-1);
 
-        if (block.type !== "figure") {
+        if (block.type === "columns") {
+            grouped.push({ ...block, columns: block.columns.map((column) => ({ blocks: inGrids(column.blocks) })) });
+        } else if (block.type !== "figure") {
             grouped.push(block);
         } else if (last?.type === "gallery" && !block.newGrid) {
             grouped[grouped.length - 1] = { ...last, figures: [...last.figures, block] };
@@ -126,3 +154,9 @@ export function inGrids(blocks: Shown[]): Shown[] {
 
     return grouped;
 }
+
+/** Returns the colour of a title, which the number of its step takes too. */
+export const toneOf = (title: Run[] | undefined): string | undefined => shade(title?.find(({ color }) => color)?.color);
+
+/** Tells a heading that is one link as a whole, which looks like a title and not like a link in a text. */
+export const isLinked = (runs: Run[]): boolean => runs.length > 0 && runs.every(({ href }) => href);

@@ -1,6 +1,7 @@
+import { flat } from "./figures.ts";
 import { plain } from "./runs.ts";
-import type { PracticeSet } from "./settings.ts";
 import type { FigureBlock, Page } from "./types.ts";
+import type { PracticeAnswer } from "./widgets.ts";
 
 export interface TrainerCase {
     figure: FigureBlock;
@@ -11,7 +12,7 @@ export interface TrainerCase {
 function casesIn(page: Page): { figure: FigureBlock; words: string[] }[] {
     let words: string[] = [];
 
-    return page.blocks.flatMap((block) => {
+    return flat(page.blocks).flatMap((block) => {
         if (block.type === "heading") {
             words = plain(block.runs).trim().split(/\s+/);
         }
@@ -23,9 +24,9 @@ function casesIn(page: Page): { figure: FigureBlock; words: string[] }[] {
 const nameOf = ({ title }: FigureBlock): string => plain(title).trim();
 
 /** Lists the cubes of a lesson that have one of the answers, by their heading or their own name. */
-export const trainerCasesOf = (page: Page, groups: PracticeSet["groups"]): TrainerCase[] =>
+export const trainerCasesOf = (page: Page, groups: readonly Pick<PracticeAnswer, "name">[]): TrainerCase[] =>
     casesIn(page).flatMap(({ figure, words }) => {
-        const group = [...words, nameOf(figure)].find((name) => groups.includes(name));
+        const group = [...words, nameOf(figure)].find((word) => groups.some(({ name }) => name === word));
 
         return group ? [{ figure, group }] : [];
     });
@@ -52,4 +53,42 @@ export function answersIn(page: Page): Answers {
         headings: areGroups ? choice(distinct(apart)) : [],
         names: choice(distinct(cases.map(({ figure }) => nameOf(figure)))),
     };
+}
+
+/** Other questions between a wrong answer and the same case again. */
+const REST = 3;
+/** Right answers a case needs after a wrong one. */
+const RIGHTS = 2;
+
+/** Chooses what to ask next, where a case that went wrong comes back until it was right twice. */
+export class Round<T> {
+    private readonly weak = new Map<T, { rest: number; rights: number }>();
+
+    constructor(
+        private readonly cases: readonly T[],
+        private readonly random: () => number = Math.random,
+    ) {}
+
+    note(asked: T, isRight: boolean): void {
+        const rights = isRight ? (this.weak.get(asked)?.rights ?? RIGHTS) + 1 : 0;
+
+        if (rights < RIGHTS) {
+            this.weak.set(asked, { rest: REST, rights });
+        } else {
+            this.weak.delete(asked);
+        }
+    }
+
+    next(current?: T): T | undefined {
+        const others = this.cases.filter((each) => each !== current);
+        const due = others.find((each) => this.weak.get(each)?.rest === 0);
+        const fresh = others.filter((each) => !this.weak.has(each));
+        const from = fresh.length ? fresh : others;
+
+        for (const each of this.weak.values()) {
+            each.rest = Math.max(each.rest - 1, 0);
+        }
+
+        return due ?? from[Math.floor(this.random() * from.length)] ?? current;
+    }
 }

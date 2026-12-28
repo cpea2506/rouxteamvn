@@ -1,5 +1,5 @@
 import type { CubeSize } from "../cube/model.ts";
-import { parseAlg } from "../cube/notation.ts";
+import { parseAlg, straight } from "../cube/notation.ts";
 
 interface ParsedAlgText {
     alg: string;
@@ -9,7 +9,7 @@ interface ParsedAlgText {
 // Case tag, which the source writes both as `/COLL` and `/ COLL`.
 const TAG = /\/\s*[A-Za-z]+/g;
 // Trailing note naming the case this one reduces to, which is not part of the moves.
-const REDUCTION = /\s*(?:->|→)\s*\S+\s*$/;
+const REDUCTION = /\s*(?:->|→)\s*\S+(?:\s\([FB]\))?\s*$/;
 // Spoken remark in parentheses, which unlike a move such as `(U')` has words in it.
 const REMARK = /\s*\((?=[^()]*\p{L}{3})[^()]*\)\s*$/u;
 // Trailing ellipsis that only says the sequence goes on.
@@ -26,8 +26,7 @@ export const playedAlg = (algs: readonly { alg: string }[], isStepped = false): 
 export function parseAlgText(raw: string, size: CubeSize = 3): ParsedAlgText | null {
     const tags = [...raw.matchAll(TAG)].map((match) => match[0].slice(1).trim());
 
-    const alg = raw
-        .replace(/[’‘]/g, "'")
+    const alg = straight(raw)
         .replace(REMARK, "")
         .replace(ELLIPSIS, "")
         .replace(REDUCTION, "")

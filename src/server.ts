@@ -4,9 +4,9 @@ import App from "./App.svelte";
 import { nextEnd } from "./lib/content/parts.ts";
 import { inGrids, present } from "./lib/content/present.ts";
 import { route } from "./lib/router.svelte.ts";
-import { loadBundle, pagePaths } from "./lib/site.ts";
+import { loadBundle, pagePaths, shownAt } from "./lib/site.ts";
 
-export { pagePaths };
+export { pagePaths, shownAt };
 
 export async function draw(path: string) {
     route.path = path;

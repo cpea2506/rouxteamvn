@@ -22,8 +22,10 @@ export interface Frame {
     fraction?: number;
 }
 
+export type StickerColors = Readonly<Record<Face, string>>;
+
 // Flat colours taken from the diagrams on the original site.
-const STICKER_COLORS: Record<Face, string> = {
+export const STICKER_COLORS: StickerColors = {
     U: "#f5d90a",
     D: "#ffffff",
     L: "#d92f1f",
@@ -85,12 +87,12 @@ function mixColors(color: string, towards: string, amount: number): string {
     return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
-export const stickerColor = (facelet: Facelet, isFaded = false): string => {
+export const stickerColor = (facelet: Facelet, isFaded = false, colors = STICKER_COLORS): string => {
     if (!facelet) {
         return MASKED_COLOR;
     }
 
-    const color = STICKER_COLORS[facelet];
+    const color = colors[facelet];
 
     return isFaded ? mixColors(color, PLASTIC_COLOR, FADE_AMOUNT) : color;
 };
@@ -120,6 +122,7 @@ const GLASS_COLOURED: FaceStyle = { alpha: 1, backAlpha: 0.6 };
 
 interface DrawOptions {
     seeThrough?: boolean;
+    colors?: StickerColors;
 }
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -169,7 +172,7 @@ export function drawCube(
     cssSize: number,
     view: View,
     frame: Frame,
-    { seeThrough = false }: DrawOptions = {},
+    { seeThrough = false, colors }: DrawOptions = {},
 ): void {
     const { position: camera, project } = cameraOf(cssSize);
     const angle = frame.move ? (frame.fraction ?? 0) * frame.move.turns * (Math.PI / 2) : 0;
@@ -254,7 +257,7 @@ export function drawCube(
         }
 
         const facelet = frame.state[i] ?? null;
-        const color = stickerColor(facelet, Boolean(frame.faded?.[i]));
+        const color = stickerColor(facelet, Boolean(frame.faded?.[i]), colors);
         const stickerStyle = !seeThrough ? SOLID : facelet ? GLASS_COLOURED : GLASS_MASKED;
 
         pushFace(centre, normal, stickerHalf, STICKER_LIFT, moving, color, stickerStyle);

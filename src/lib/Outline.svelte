@@ -9,11 +9,10 @@
 <script lang="ts">
     interface Props {
         items: OutlineItem[];
-        /** Id of the part being read or written. */
+        /** Id of the part being read. */
         active: string;
-        /** Address of a part, for a page whose parts have one. */
-        hrefOf?: (id: string) => string;
-        onopen?: (id: string) => void;
+        hrefOf: (id: string) => string;
+        onopen?: () => void;
     }
 
     let { items, active, hrefOf, onopen }: Props = $props();
@@ -22,17 +21,14 @@
 <ul>
     {#each items as { id, title, level } (id)}
         <li>
-            <svelte:element
-                this={hrefOf ? "a" : "button"}
-                href={hrefOf?.(id)}
-                type={hrefOf ? undefined : "button"}
-                role={hrefOf ? "link" : "button"}
+            <a
+                href={hrefOf(id)}
                 class={["part", { active: id === active, nested: level === 3 }]}
                 aria-current={id === active ? "location" : undefined}
-                onclick={onopen && (() => onopen(id))}
+                onclick={onopen}
             >
                 {title}
-            </svelte:element>
+            </a>
         </li>
     {/each}
 </ul>
@@ -58,7 +54,7 @@
         color: var(--muted);
         font: inherit;
         font-size: var(--size-small);
-        line-height: 1.4;
+        line-height: var(--leading-control);
         text-align: left;
         text-decoration: none;
         overflow-wrap: anywhere;

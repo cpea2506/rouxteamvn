@@ -14,11 +14,12 @@ export const faceletString = (facelets: readonly Facelet[]): string =>
 const viewOf = ({ yaw, pitch }: CubeSnapshot): View => ({ yaw, pitch });
 
 /** Returns how a cube looks, the same wherever it is shown. */
-export const lookOf = ({ cube, still }: Pick<FigureData, "cube" | "still">) => ({
+export const lookOf = ({ cube, still, loops }: Pick<FigureData, "cube" | "still" | "loops">) => ({
     initial: snapshotFacelets(cube),
     faded: cube.faded,
     arrows: cube.arrows,
     view: viewOf(cube),
     still: Boolean(still),
     mode: still,
+    loops,
 });

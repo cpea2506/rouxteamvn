@@ -47,6 +47,10 @@ const isHue = (color: string): color is Hue => Object.hasOwn(HUES, color);
 
 export const hueOf = (color: string): Hue | undefined => (isHue(color) ? color : FORMER[color.toLowerCase()]);
 
+/** Returns the hue that is drawn in exactly this colour today. */
+export const hueDrawnAs = (color: string): Hue | undefined =>
+    (Object.keys(HUES) as Hue[]).find((hue) => HUES[hue] === color.toLowerCase());
+
 function lightnessOf(color: string): number | undefined {
     const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
 
@@ -77,6 +81,13 @@ export function shade(color: string | null | undefined): string | undefined {
     }
 
     return `color-mix(in srgb, ${value} 55%, var(--ink))`;
+}
+
+/** Returns the colour as it was chosen, for what is drawn on a cube and not on the page. */
+export function exact(color: string | null | undefined): string | undefined {
+    const hue = color ? hueOf(color) : undefined;
+
+    return hue ? HUES[hue] : (color ?? undefined);
 }
 
 /** Returns the style of a box in a colour of its own, whose line and ground share the hue. */

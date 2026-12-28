@@ -2,15 +2,17 @@ import { mount } from "svelte";
 import "./styles/app.scss";
 import App from "./App.svelte";
 import { keepPages } from "./lib/keep-pages.ts";
-import { route } from "./lib/router.svelte.ts";
+import { replace, route } from "./lib/router.svelte.ts";
 import { startScrollMemory } from "./lib/scroll.ts";
-import { loadBundle } from "./lib/site.ts";
+import { loadBundle, shownAt } from "./lib/site.ts";
 
 const target = document.getElementById("app");
 
 if (!target) {
     throw new Error("Missing #app mount point");
 }
+
+replace(shownAt(route.path));
 
 // The page file already shows the text, so it stays until the same page can take its place.
 const initial = await loadBundle(route.path).catch(() => undefined);

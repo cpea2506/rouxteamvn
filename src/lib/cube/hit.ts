@@ -54,7 +54,7 @@ export function outlineStickers(
     cssSize: number,
     view: View,
     size: CubeSize,
-    slots: number[],
+    slots: readonly number[],
 ): void {
     for (const { points } of stickersFacing(view, cssSize, size).filter((s) => slots.includes(s.slot))) {
         ctx.beginPath();

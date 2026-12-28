@@ -4,10 +4,10 @@
     import LessonText from "./LessonText.svelte";
     import PartsMenu from "./PartsMenu.svelte";
     import { t } from "./i18n.svelte.ts";
-    import { reportAt } from "./report.ts";
-    import { href, linkTo, route } from "./router.svelte.ts";
-    import { accentOf, ancestors, lessonsUnder, neighbours, settings } from "./site.ts";
-    import type { Page } from "./content/types.ts";
+    import { REPORT_LINK } from "./report.ts";
+    import { href, linkTo } from "./router.svelte.ts";
+    import { accentOf, ancestors, lessonsUnder, neighbours, shownAt } from "./site.ts";
+    import type { Page, PagePart } from "./content/types.ts";
 
     interface Props {
         page: Page;
@@ -18,6 +18,7 @@
     let { page, isWhole = $bindable(false) }: Props = $props();
 
     const crumbs = $derived(ancestors(page.path));
+    const shows = (part: PagePart): boolean => !page.layout?.hides?.includes(part);
     const around = $derived(neighbours(page.path));
 </script>
 
@@ -29,36 +30,48 @@
     bind:isWhole
 >
     {#snippet top()}
-        <nav class="crumbs" aria-label={t("breadcrumb")}>
-            {#each crumbs as crumb}
-                <a href={href(crumb.path)}>{crumb.title}</a>
-                <span aria-hidden="true">/</span>
-            {/each}
-            <span aria-current="page">{page.title}</span>
-        </nav>
+        {#if shows("crumbs")}
+            <nav class="crumbs" aria-label={t("breadcrumb")}>
+                {#each crumbs as crumb}
+                    {const to = $derived(shownAt(crumb.path))}
+                    {#if to === page.path}
+                        <span>{crumb.title}</span>
+                    {:else}
+                        <a href={href(to)}>{crumb.title}</a>
+                    {/if}
+                    <span aria-hidden="true">/</span>
+                {/each}
+                <span aria-current="page">{page.title}</span>
+            </nav>
+        {/if}
     {/snippet}
 
-    {#snippet intro()}<PartsMenu {page} />{/snippet}
+    {#snippet intro()}
+        {#if shows("outline")}<PartsMenu {page} />{/if}
+    {/snippet}
 
     {#snippet bottom()}
-        <p class="report">
-            <a {...linkTo(reportAt(settings.site.repository, href(page.path, route.anchor)))}>{t("reportMistake")}</a>
-        </p>
-
-        <nav class="pager" aria-label={t("pager")}>
-            {#if around.previous}
-                <a class="previous" href={href(around.previous.path)}>
-                    <span class="hint"><Icon name="arrow-left" size={16} /> {t("previousPage")}</span>
-                    <strong>{around.previous.title}</strong>
-                </a>
-            {:else}<span></span>{/if}
-            {#if around.next}
-                <a class="next" href={href(around.next.path)}>
-                    <span class="hint">{t("nextPage")} <Icon name="arrow-right" size={16} /></span>
-                    <strong>{around.next.title}</strong>
-                </a>
-            {/if}
-        </nav>
+        {#if shows("report")}
+            <p class="report">
+                <a {...linkTo(REPORT_LINK)} data-about="page">{t("reportMistake")}</a>
+            </p>
+        {/if}
+        {#if shows("pager")}
+            <nav class="pager" aria-label={t("pager")}>
+                {#if around.previous}
+                    <a class="previous" href={href(around.previous.path)}>
+                        <span class="hint"><Icon name="arrow-left" size={16} /> {t("previousPage")}</span>
+                        <strong>{around.previous.title}</strong>
+                    </a>
+                {:else}<span></span>{/if}
+                {#if around.next}
+                    <a class="next" href={href(around.next.path)}>
+                        <span class="hint">{t("nextPage")} <Icon name="arrow-right" size={16} /></span>
+                        <strong>{around.next.title}</strong>
+                    </a>
+                {/if}
+            </nav>
+        {/if}
     {/snippet}
 </LessonText>
 
@@ -84,14 +97,14 @@
             // Taller for a finger, while the line keeps its height.
             @include touch {
                 min-width: 32px;
-                min-height: 44px;
+                min-height: $finger;
                 margin-block: -10px;
             }
         }
 
         [aria-current] {
             color: var(--accent);
-            font-weight: 700;
+            font-weight: 600;
         }
     }
     .report {
@@ -118,7 +131,7 @@
             padding: 16px 20px;
             border: 1px solid var(--line);
             border-radius: var(--radius);
-            line-height: 1.35;
+            line-height: var(--leading-control);
             text-decoration: none;
 
             @include pressable;

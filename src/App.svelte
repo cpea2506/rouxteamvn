@@ -1,34 +1,42 @@
 <script lang="ts">
     import { onMount, tick, untrack } from "svelte";
-    import Contact from "./lib/Contact.svelte";
-    import Home from "./lib/Home.svelte";
     import LoadFailed from "./lib/LoadFailed.svelte";
-    import Favourites from "./lib/Favourites.svelte";
     import Footer from "./lib/Footer.svelte";
+    import LessonList from "./lib/LessonList.svelte";
+    import LearnedCount from "./lib/LearnedCount.svelte";
+    import Pane from "./lib/Pane.svelte";
+    import { LessonPane } from "./lib/lesson-pane.svelte.ts";
+    import { leadsTo } from "./lib/links.ts";
+    import { tabTitle } from "./lib/identity.ts";
     import { i18n, said, t } from "./lib/i18n.svelte.ts";
     import PageView from "./lib/PageView.svelte";
+    import PreferencesWindow from "./lib/PreferencesWindow.svelte";
+    import ReportForm from "./lib/ReportForm.svelte";
     import SearchPalette from "./lib/SearchPalette.svelte";
-    import Sidebar from "./lib/Sidebar.svelte";
+    import Skeleton from "./lib/Skeleton.svelte";
     import Toc from "./lib/Toc.svelte";
     import Tooltip from "./lib/Tooltip.svelte";
     import TopBar from "./lib/TopBar.svelte";
-    import Trainer from "./lib/Trainer.svelte";
-    import { href, route, startRouter } from "./lib/router.svelte.ts";
+    import { PREFERENCES } from "./lib/preferences.ts";
+    import { Chosen } from "./lib/preferences.svelte.ts";
+    import { href, linkTo, replace, route, startRouter } from "./lib/router.svelte.ts";
     import { scrollBack, scrollToAnchor } from "./lib/scroll.ts";
-    import type { PageBundle } from "./lib/content/english.ts";
+    import type { PageBundle } from "./lib/content/translations.ts";
     import {
         accentOf,
-        cubeCount,
         hasPage,
         loadBundle,
+        loadCubes,
         loadTrainerCases,
+        nav,
+        outlineOf,
         pageOf,
-        pagePaths,
         settings,
+        shownAt,
         titleOf,
-        trainerCaseCount,
     } from "./lib/site.ts";
-    import meta from "./content/meta.json";
+    import { provideWidgetSite } from "./lib/widgets/site.ts";
+    import type { NavNode, PagePart } from "./lib/content/types.ts";
 
     interface Props {
         /** The page the reader lands on, loaded before the site starts so nothing is blank. */
@@ -37,13 +45,24 @@
 
     let { initial }: Props = $props();
 
+    provideWidgetSite({
+        titleOf,
+        casesOf: loadTrainerCases,
+        cubesOf: loadCubes,
+        hasMarkLinks: true,
+    });
+
+    const choices = new Chosen(PREFERENCES);
+
     let isSearchOpen = $state(false);
-    let isMenuOpen = $state(false);
 
     let bundle = $state.raw(untrack(() => initial));
     let failedPath = $state("");
     let main = $state<HTMLElement>();
-    let topBar = $state<TopBar>();
+    let preferences = $state<PreferencesWindow>();
+
+    // A link in a lesson can lead to a page without content.
+    $effect.pre(() => replace(shownAt(route.path)));
 
     // Reads only the path, because a page the route has left must not show under the new address.
     $effect(() => {
@@ -68,17 +87,15 @@
     const page = $derived(bundle?.page.path === route.path ? pageOf(bundle) : undefined);
     const isLoading = $derived(hasPage(route.path) && !page);
     const shownPath = $derived(isLoading ? undefined : route.path);
-    const isContact = $derived(route.path === "contact");
-    const isHome = $derived(!route.path);
-    const isPractice = $derived(route.path === "practice");
-    /** Pages of their own shape, which stand in the middle without the lists of a lesson. */
-    const isSingle = $derived(isHome || isContact || isPractice);
+    /** Page whose shape the window has, which stays until the next page is there. */
+    const shape = $derived(page ?? (isLoading && bundle ? pageOf(bundle) : undefined));
+    const layout = $derived(shape?.layout);
+    const shows = (part: PagePart): boolean => !layout?.hides?.includes(part);
+    /** Headings to jump to, of which a single one is no list. */
+    const headings = $derived(shape && shows("outline") ? outlineOf(shape) : []);
+    const isOutlined = $derived(headings.length > 1);
 
-    const stats = $derived([
-        { target: pagePaths.length, label: t("homeStatPages") },
-        { target: cubeCount, label: t("homeStatCubes") },
-        { target: trainerCaseCount, label: said(settings.practice.count) },
-    ]);
+    const pane = new LessonPane(() => shows("lists"));
 
     function isTyping(target: EventTarget | null): boolean {
         return target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
@@ -91,15 +108,9 @@
         } else if (event.key === "/" && !isTyping(event.target) && !isSearchOpen) {
             event.preventDefault();
             isSearchOpen = true;
-        } else if (event.key === "Escape" && isMenuOpen && !isSearchOpen) {
-            closeMenu();
+        } else if (event.key === "Escape" && pane.isOpen && !isSearchOpen) {
+            pane.close();
         }
-    }
-
-    /** Closes the menu and stays on the page, unlike following a link in it. */
-    function closeMenu(): void {
-        isMenuOpen = false;
-        topBar?.focusMenu();
     }
 
     /** Skips to the content without the link itself, whose address would be read as a page. */
@@ -108,26 +119,8 @@
         main?.focus();
     }
 
-    const headingOf = (path: string): string => {
-        if (path === "contact") {
-            return said(settings.contact.title);
-        }
-
-        if (path === "favourites") {
-            return t("navFavourites");
-        }
-
-        if (path === "practice") {
-            return said(settings.practice.title);
-        }
-
-        return path && !hasPage(path) ? t("notFoundTitle") : "";
-    };
-
     $effect(() => {
-        const title = page?.title ?? headingOf(route.path);
-
-        document.title = title ? `${title} · ${settings.site.name}` : settings.site.name;
+        document.title = tabTitle(route.path && (page?.banner ?? (hasPage(route.path) ? "" : t("notFoundTitle"))));
     });
 
     let isWhole = $state(false);
@@ -139,7 +132,7 @@
         const { anchor } = route;
         const isShown = shownPath !== undefined;
 
-        isMenuOpen = false;
+        pane.isOpen = false;
 
         if (!isShown) {
             return;
@@ -179,97 +172,110 @@
     });
 </script>
 
+{#snippet count(node: NavNode)}<LearnedCount {node} />{/snippet}
+
 <Tooltip />
 <a class="skip" href="#main" onclick={skip}>{t("skipToContent")}</a>
-<TopBar
-    bind:this={topBar}
-    onSearch={() => (isSearchOpen = true)}
-    onMenu={() => (isMenuOpen = !isMenuOpen)}
-    {isMenuOpen}
-    name={settings.site.name}
-/>
+<TopBar {pane} onSearch={() => (isSearchOpen = true)} onPreferences={() => preferences?.show()} />
 
-<div class={["shell", { single: isSingle }]}>
-    <Sidebar isOpen={isMenuOpen} isBeside={!isSingle} onNavigate={() => (isMenuOpen = false)} onClose={closeMenu} />
+<div class={["shell", { listed: shows("lists") }]}>
+    <Pane {pane} isOver={!shows("lists")}>
+        <LessonList
+            nodes={nav()}
+            path={route.path}
+            hrefOf={(path) => href(shownAt(path))}
+            {accentOf}
+            {count}
+            onopen={() => (pane.isOpen = false)}
+            more={settings.site.menu.map(({ label, href: link }) => ({
+                path: link,
+                title: said(label),
+                link: linkTo(link),
+                isHere: leadsTo(link, route.path),
+            }))}
+        />
+    </Pane>
 
-    <button class={["scrim", { open: isMenuOpen }]} type="button" aria-label={t("closeMenu")} onclick={closeMenu}
-    ></button>
+    <div class={["page", layout?.width, { outlined: isOutlined }]}>
+        <!-- The footer ends the text and not the outline beside it, which it would push under the top bar. -->
+        <div class="middle">
+            <main id="main" bind:this={main} tabindex="-1">
+                {#if page}
+                    {#key page.path}<PageView {page} bind:isWhole />{/key}
+                {:else if failedPath}
+                    <LoadFailed />
+                {:else if isLoading}
+                    <Skeleton kind="page" label={t("openingPage")} />
+                {:else}
+                    <h1 id="page-title" tabindex="-1">{t("notFoundTitle")}</h1>
+                    <p>{t("notFoundText")}</p>
+                    <p><a class="home" href={href("")}>{t("notFoundHome")}</a></p>
+                {/if}
+            </main>
 
-    <!-- The footer ends the text and not the lists beside it, which it would push under the top bar. -->
-    <div class="column">
-        <main id="main" bind:this={main} tabindex="-1">
-            {#if isPractice}
-                <Trainer content={settings.practice} {titleOf} load={loadTrainerCases} />
-            {:else if route.path === "favourites"}
-                <Favourites />
-            {:else if isContact}
-                <Contact content={settings.contact} site={settings.site} date={meta.updated} />
-            {:else if page}
-                {#key page.path}<PageView {page} bind:isWhole />{/key}
-            {:else if isHome}
-                <Home content={settings.home} {stats} {accentOf} />
-            {:else if failedPath}
-                <LoadFailed />
-            {:else if !isLoading}
-                <h1 id="page-title" tabindex="-1">{t("notFoundTitle")}</h1>
-                <p>{t("notFoundText")}</p>
-                <p><a class="home" href={href("")}>{t("notFoundHome")}</a></p>
-            {/if}
-        </main>
+            <Footer links={settings.site.links} />
+        </div>
 
-        <Footer site={settings.site} />
+        {#if page && isOutlined}
+            <div class="toc"><Toc {headings} {isWhole} /></div>
+        {/if}
     </div>
-
-    {#if page}
-        <div class="toc"><Toc {page} {isWhole} /></div>
-    {/if}
 </div>
 
 <SearchPalette isOpen={isSearchOpen} onClose={() => (isSearchOpen = false)} />
+<PreferencesWindow bind:this={preferences} {choices} />
+<ReportForm />
 
 <style lang="scss">
     @use "mixins" as *;
 
     .skip {
-        position: absolute;
-        top: 8px;
-        left: 12px;
-        z-index: 50;
-        padding: 10px 14px;
-        border-radius: var(--radius-small);
-        background: var(--ink);
-        color: var(--bg);
+        @include skip-link;
+    }
 
-        &:not(:focus) {
-            transform: translateY(calc(-100% - 12px));
+    .shell.listed {
+        --list: #{$list};
+
+        @include beside-list {
+            display: grid;
+            grid-template-columns: var(--list) minmax(0, 1fr);
+            transition: grid-template-columns var(--slow) var(--ease);
         }
     }
-    .shell {
+
+    :global([data-list="away"]) .shell.listed {
+        --list: 0px;
+    }
+
+    .page {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 208px;
+        grid-template-columns: minmax(0, 1fr);
         gap: 56px;
         width: 100%;
+        min-width: 0;
         max-width: 1600px;
         margin: 0 auto;
         padding: 0 32px;
 
-        &.single {
-            display: block;
-            padding: 0 24px;
+        &.outlined {
+            grid-template-columns: minmax(0, 1fr) 208px;
+        }
+
+        &.medium {
+            max-width: 1228px;
+        }
+
+        &.narrow {
+            max-width: 928px;
         }
     }
-    @include above($wide) {
-        .shell:not(.single) {
-            grid-template-columns: 230px minmax(0, 1fr) 208px;
-            gap: 48px;
-            max-width: 1720px;
-        }
-    }
-    .column {
+    .middle {
         min-width: 0;
     }
     main {
         padding: 48px 0 96px;
+        // Large text on a phone leaves no room for the longest words.
+        overflow-wrap: break-word;
 
         > h1 {
             margin-bottom: 20px;
@@ -282,24 +288,15 @@
         @include text-link;
     }
     @include below($parts) {
-        .shell {
+        .page.outlined {
             grid-template-columns: minmax(0, 1fr);
         }
         .toc {
             display: none;
         }
     }
-    .scrim {
-        display: none;
-    }
-    @include compact {
-        .scrim {
-            z-index: 19;
-
-            @include scrim;
-        }
-
-        .shell {
+    @include below($tree) {
+        .page {
             display: block;
             padding: 0 16px;
         }

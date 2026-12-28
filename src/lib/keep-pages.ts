@@ -1,5 +1,10 @@
 /** Starts keeping opened pages for when there is no internet, where the browser can. */
 export function keepPages(): void {
+    // The script that keeps them is only made by the build.
+    if (process.env.NODE_ENV !== "production") {
+        return;
+    }
+
     // Browsers leave it out of pages that are not served safely.
     const { serviceWorker } = navigator as Partial<Navigator>;
 

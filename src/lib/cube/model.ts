@@ -26,7 +26,9 @@ type Permutation = readonly (readonly [from: number, to: number])[];
 const key = (v: Vec3) => `${v[0]},${v[1]},${v[2]}`;
 
 /** Layers along each side of the cube. */
-export type CubeSize = 3 | 4;
+export const CUBE_SIZES = [3, 4] as const;
+
+export type CubeSize = (typeof CUBE_SIZES)[number];
 
 /** Coordinate of the outer layer, where the middle of the cube is 0 and layers are 1 apart. */
 export const outerLayer = (size: CubeSize): number => (size - 1) / 2;

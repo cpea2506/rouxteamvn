@@ -1,15 +1,19 @@
 <script lang="ts">
+    import { untrack } from "svelte";
     import CubeView from "./CubeView.svelte";
     import Icon from "./Icon.svelte";
     import Runs from "./Runs.svelte";
+    import { chooseAlg, chosenAlg } from "./chosen-algs.ts";
     import { playedAlg } from "./content/algtext.ts";
     import type { FigureAlg, FigureData } from "./content/types.ts";
     import { favourites, learned } from "./reader-marks.svelte.ts";
     import { lookOf } from "./cube/snapshot.ts";
     import { sizeOf } from "./cube/model.ts";
-    import { isMove, parseAlg } from "./cube/notation.ts";
-    import { plainText } from "./site.ts";
+    import { isMove, isRotation, parseAlg, straight } from "./cube/notation.ts";
+    import { plainText } from "./text.ts";
     import { t } from "./i18n.svelte.ts";
+    import { walk } from "./walk.ts";
+    import { slidable } from "./slide.ts";
 
     interface Props {
         figure: FigureData;
@@ -34,19 +38,25 @@
 
     let { figure, address }: Props = $props();
 
-    let selected = $state(0);
+    /** The algorithm on show, which is the one chosen the last time. */
+    let selected = $state(
+        untrack(() =>
+            Math.max(
+                figure.algs.findIndex(({ text }) => text === chosenAlg(figure.id)),
+                0,
+            ),
+        ),
+    );
     let isCopied = $state(false);
-    let activeIndex = $state(-1);
-    let cube = $state<{ seek: (movesDone: number) => void }>();
+    let cube = $state<CubeView>();
+    const activeIndex = $derived(cube?.moveAt() ?? -1);
 
     const caption = $derived(plainText(figure.title));
     const current = $derived(figure.algs[selected] ?? figure.algs[0]);
-    // Both languages share this object, so a cube keeps its place when the language changes.
-    const snapshot = $derived(figure.cube);
-    const look = $derived(lookOf({ cube: snapshot, still: figure.still }));
+    const look = $derived(lookOf(figure));
     const size = $derived(sizeOf(look.initial));
     const hasAlgs = $derived(figure.algs.length > 0);
-    const hasCaption = $derived(hasAlgs || figure.title.length > 0 || Boolean(figure.scramble));
+    const hasCaption = $derived(!figure.frame && (hasAlgs || figure.title.length > 0 || Boolean(figure.scramble)));
 
     const marks = $derived([
         {
@@ -62,9 +72,19 @@
             toggle: () => learned.toggle(figure.id),
         },
     ] as const);
-    const label = $derived(caption || figure.id);
+    // The moves tell cubes of the same name apart.
+    const label = $derived([caption, current?.text].filter(Boolean).join(", ") || t("cube"));
 
     const isStepped = $derived(Boolean(figure.steps) && figure.algs.length > 1);
+    /** Steps to name under a cube without a card, which lists their moves. */
+    const stages = $derived(
+        figure.frame && isStepped
+            ? figure.algs.map(({ name, alg }, i) => ({
+                  label: name ?? t("algChoice", { n: i + 1 }),
+                  moves: lengthOf(alg),
+              }))
+            : [],
+    );
     const played = $derived(isStepped ? playedAlg(figure.algs, true) : (current?.alg ?? ""));
 
     function lengthOf(alg: string): number {
@@ -78,7 +98,7 @@
     function lineOf({ text, alg }: Pick<FigureAlg, "text" | "alg">, before = 0): Line {
         let move = 0;
 
-        const tokens = text
+        const tokens = straight(text)
             .replace(/(\.{3}|…)/g, " $1")
             .split(/\s+/)
             .filter(Boolean)
@@ -100,7 +120,16 @@
               : [],
     );
 
+    /** The move that the Tab key stops at, which is the one being played or the first. */
+    const reachable = (tokens: Token[], offset: number): number =>
+        tokens.some(({ move }) => move >= 0 && move + offset === activeIndex) ? activeIndex - offset : 0;
+
     const isLinked = $derived(lines.length > 0 && lines.every(({ offset }) => offset >= 0));
+
+    function choose(at: number): void {
+        selected = at;
+        chooseAlg(figure.id, figure.algs[at]?.text ?? "");
+    }
 
     /** Arrow keys move between variants, like the options of a radio group. */
     function onChoiceKeydown(event: KeyboardEvent): void {
@@ -116,7 +145,7 @@
         }
 
         event.preventDefault();
-        selected = (selected + step + figure.algs.length) % figure.algs.length;
+        choose((selected + step + figure.algs.length) % figure.algs.length);
         const group = event.currentTarget as HTMLElement;
 
         (group.children[selected] as HTMLElement | undefined)?.focus();
@@ -131,7 +160,7 @@
 
         try {
             await navigator.clipboard.writeText(
-                isStepped ? figure.algs.map(({ text }) => text).join("\n") : current.text,
+                straight(isStepped ? figure.algs.map(({ text }) => text).join("\n") : current.text),
             );
         } catch {
             // The browser refused, and a button that stays the same says so.
@@ -145,26 +174,40 @@
     }
 </script>
 
-{#snippet moves({ tokens, offset }: Line)}
-    {#each tokens as token}
-        {#if offset >= 0 && token.move >= 0}
-            <button
-                type="button"
-                class={["move", { active: activeIndex === token.move + offset }]}
-                aria-current={activeIndex === token.move + offset}
-                onclick={() => cube?.seek(token.move + offset + 1)}
-            >
-                {token.text}
-            </button>
-        {:else}
-            <span class={["move", { extra: token.move < 0 && tokens.some(({ move }) => move >= 0) }]}>
-                {token.text}
-            </span>
-        {/if}{" "}
-    {/each}
+{#snippet moves({ tokens, offset }: Line, isRecommended = false)}
+    <div
+        class={["alg mono", { recommended: isRecommended }]}
+        role="toolbar"
+        aria-label={t("moves")}
+        tabindex="-1"
+        onkeydown={walk}
+        {@attach slidable({ isLive: true })}
+    >
+        {#each tokens as token}
+            {const isWhole = $derived(token.move >= 0 && isRotation(token.text))}
+            {#if offset >= 0 && token.move >= 0}
+                <button
+                    type="button"
+                    class={["move", { active: activeIndex === token.move + offset, whole: isWhole }]}
+                    aria-current={activeIndex === token.move + offset}
+                    tabindex={token.move === reachable(tokens, offset) ? 0 : -1}
+                    data-tip={isWhole ? t("wholeCube") : undefined}
+                    onclick={() => cube?.seek(token.move + offset + 1)}
+                >
+                    {token.text}
+                </button>
+            {:else}
+                <span
+                    class={["move", { extra: token.move < 0 && tokens.some(({ move }) => move >= 0), whole: isWhole }]}
+                >
+                    {token.text}
+                </span>
+            {/if}{" "}
+        {/each}
+    </div>
 {/snippet}
 
-<figure id={figure.id} class={["figure", figure.mark]}>
+<figure id={figure.id} class={["figure", figure.mark, { bare: figure.frame }]}>
     {#if hasCaption}
         <figcaption>
             {#if figure.title.length}
@@ -185,6 +228,7 @@
                         aria-label={t("algChoice", { n: "" })}
                         tabindex="-1"
                         onkeydown={onChoiceKeydown}
+                        {@attach slidable()}
                     >
                         {#each figure.algs as alg, i}
                             <button
@@ -193,10 +237,10 @@
                                 aria-checked={i === selected}
                                 tabindex={i === selected ? 0 : -1}
                                 class={{ active: i === selected, recommended: alg.recommended }}
-                                data-tip={alg.recommended ? t("recommended") : t("algChoice", { n: i + 1 })}
-                                onclick={() => (selected = i)}
+                                data-tip={alg.recommended ? t("recommendedAlg") : t("algChoice", { n: i + 1 })}
+                                onclick={() => choose(i)}
                             >
-                                {i + 1}
+                                {i + 1}{#if alg.recommended}<Icon name="recommend" size={13} />{/if}
                             </button>
                         {/each}
                     </div>
@@ -235,17 +279,22 @@
                 <!-- Variants share one grid cell so the card keeps the height of the longest. -->
                 {#if isStepped}
                     <ol class="steps">
-                        {#each lines as line}
-                            <li class="alg mono">{@render moves(line)}</li>
+                        {#each lines as line, i}
+                            <li>
+                                {#if figure.algs[i]?.name}<span class="name">{figure.algs[i].name}</span>{/if}
+                                {@render moves(line)}
+                            </li>
                         {/each}
                     </ol>
                 {:else}
                     <div class="slot">
                         {#each figure.algs as alg, i}
                             {#if i === selected && lines[0]}
-                                <p class="alg mono">{@render moves(lines[0])}</p>
+                                {@render moves(lines[0], alg.recommended)}
                             {:else}
-                                <p class="alg mono ghost" aria-hidden="true">{alg.text}</p>
+                                <p class={["alg mono ghost", { recommended: alg.recommended }]} aria-hidden="true">
+                                    {alg.text}
+                                </p>
                             {/if}
                         {/each}
                     </div>
@@ -261,15 +310,16 @@
     {/if}
 
     <div class="stage">
-        {#key figure.still}
+        {#key `${figure.still} ${figure.frame}`}
             <CubeView
                 bind:this={cube}
-                bind:activeIndex
                 alg={played}
                 {...look}
                 {label}
-                size="card"
-                showMoves={!isLinked}
+                size={figure.frame === "none" ? "hero" : "card"}
+                autoplay={figure.plays}
+                {stages}
+                showMoves={!isLinked && !figure.frame}
             />
         {/key}
     </div>
@@ -282,6 +332,7 @@
     .figure {
         display: grid;
         grid-template-rows: subgrid;
+        grid-template-columns: minmax(0, 1fr);
         grid-row: span 4;
         align-items: start;
         justify-items: center;
@@ -295,6 +346,7 @@
     figcaption {
         display: grid;
         grid-template-rows: subgrid;
+        grid-template-columns: minmax(0, 1fr);
         grid-row: 1 / 4;
         gap: 0;
         width: 100%;
@@ -306,12 +358,23 @@
         width: min(100%, 240px);
     }
 
+    // Only the cube, as large as its place allows.
+    .bare {
+        padding: 0;
+        border-top: 0;
+
+        .stage {
+            width: min(100%, 520px);
+        }
+    }
+
     .title {
         grid-row: 1;
         margin: 0 0 8px;
         color: var(--muted);
         font-size: var(--size-control);
         font-weight: 600;
+        overflow-wrap: anywhere;
 
         a {
             text-decoration: none;
@@ -334,51 +397,37 @@
     }
 
     .choices {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px;
+        @include segments;
+        max-width: 100%;
 
         button {
-            min-width: 30px;
-            height: 30px;
-            border: 1px solid var(--line-strong);
-            border-radius: var(--radius-small);
-            background: none;
-            color: var(--muted);
+            display: inline-flex;
+            // Grows with the number in it for readers with large text, and shrinks where many share a row.
+            flex: 0 1 auto;
+            width: 2rem;
+            min-width: 0;
+            gap: 3px;
+            align-items: center;
+            justify-content: center;
             font-family: var(--font-mono);
-            font-size: var(--size-small);
-            cursor: pointer;
+            font-weight: 500;
 
-            @include pressable;
+            // Lessons call it the one in bold, and it needs room for the thumb beside its number.
+            &.recommended {
+                width: 2.75rem;
+                color: var(--ink);
+                font-weight: 700;
+            }
 
             @include touch {
-                min-width: 44px;
-                height: 44px;
-            }
-
-            &.recommended {
-                border-width: 2px;
-                font-weight: 700;
-                color: var(--ink);
-            }
-
-            &.active {
-                background: var(--ink);
-                border-color: var(--ink);
-                color: var(--bg);
-            }
-
-            @include hover-capable {
-                &:not(.active):hover {
-                    color: var(--ink);
-                    background: var(--wash);
-                }
+                width: $finger;
             }
         }
     }
 
     .tools {
+        --button: 36px;
+
         display: flex;
         gap: 4px;
 
@@ -422,12 +471,20 @@
         }
     }
 
+    .name {
+        display: block;
+        color: var(--muted);
+        font: 600 var(--size-small) / var(--leading-control) var(--font-text);
+    }
+
     .alg {
         margin: 0;
         font-size: var(--size-title);
         font-weight: 600;
-        line-height: 1.7;
+        line-height: var(--leading-lesson);
         letter-spacing: 0.01em;
+        // Lines of about the same length, so no move is left alone on the last one.
+        text-wrap: balance;
         overflow-wrap: anywhere;
 
         &.ghost {
@@ -447,8 +504,8 @@
         letter-spacing: inherit;
         cursor: default;
         transition:
-            background-color 0.15s,
-            color 0.15s;
+            background-color var(--tint),
+            color var(--tint);
     }
 
     button.move {
@@ -464,9 +521,13 @@
         font-weight: 400;
     }
 
+    // Turning the whole cube changes nothing about the case.
+    .move.whole {
+        font-style: italic;
+    }
+
     .move.active {
-        background: var(--ink);
-        color: var(--bg);
+        @include chosen;
     }
 
     @include hover-capable {
@@ -489,10 +550,6 @@
     @include below(560px) {
         .stage {
             width: min(100%, 264px);
-        }
-
-        .alg {
-            font-size: var(--size-title);
         }
     }
 

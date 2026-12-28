@@ -22,3 +22,5 @@ export function targetOf(link: string): Target | undefined {
 
     return { path: decode(path).replace(/\/$/, ""), anchor: decode(anchor) };
 }
+
+export const leadsTo = (link: string, path: string): boolean => targetOf(link)?.path === path;

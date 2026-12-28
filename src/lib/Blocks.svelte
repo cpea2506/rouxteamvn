@@ -1,0 +1,101 @@
+<script lang="ts">
+    import Blocks from "./Blocks.svelte";
+    import Columns from "./Columns.svelte";
+    import Count from "./Count.svelte";
+    import Figure from "./Figure.svelte";
+    import Runs from "./Runs.svelte";
+    import { frameOf } from "./content/embeds.ts";
+    import { boxStyle } from "./content/palette.ts";
+    import { isLinked, toneOf, type Shown } from "./content/present.ts";
+    import { countIn } from "./content/values.ts";
+    import { plainText } from "./text.ts";
+    import Widget from "./widgets/Widget.svelte";
+
+    interface Props {
+        blocks: Shown[];
+        /** Name of the page, which a video or a website inside it takes. */
+        title: string;
+        /** Returns the address of one cube. */
+        addressOf: (id: string) => string;
+        /** Where a picture is, with its size when that is known before it loads. */
+        pictureOf?: (file: string) => { src: string; width?: number; height?: number } | undefined;
+        /** Whether large numbers count up from 0. */
+        counts?: boolean;
+    }
+
+    let { blocks, title, addressOf, pictureOf, counts = false }: Props = $props();
+</script>
+
+{#each blocks as block}
+    {#if block.type === "heading" && block.level === 1}
+        <h1 id="page-title" class={block.align} tabindex="-1"><Runs runs={block.runs} /></h1>
+    {:else if block.type === "heading"}
+        <svelte:element this={`h${block.level}`} id={block.id} class={[block.align, { linked: isLinked(block.runs) }]}>
+            <Runs runs={block.runs} />
+        </svelte:element>
+    {:else if block.type === "paragraph"}
+        <p class={block.align}><Runs runs={block.runs} /></p>
+    {:else if block.type === "line"}
+        {const count = $derived(counts && block.look === "big" ? countIn(block.runs) : undefined)}
+        <p class={[block.look, block.align]} style:--tone={block.look === "badge" ? toneOf(block.runs) : undefined}>
+            {#if count === undefined}
+                <Runs runs={block.runs} />
+            {:else}
+                <Count text={plainText(block.runs)} target={count} />
+            {/if}
+        </p>
+    {:else if block.type === "result"}
+        <p class="result" style={boxStyle(block.color)}><Runs runs={block.runs} /></p>
+    {:else if block.type === "moves" || block.type === "note"}
+        <div class={block.type} style={boxStyle(block.color)}>
+            {#each block.lines as line}<div><Runs runs={line} /></div>{/each}
+        </div>
+    {:else if block.type === "outline"}
+        <svelte:element this={block.ordered ? "ol" : "ul"} start={block.start}>
+            {#each block.items as item}
+                <li>
+                    <Runs runs={item.runs} />
+                    {#if "children" in item}
+                        <svelte:element this={item.children.ordered ? "ol" : "ul"}>
+                            {#each item.children.items as child}<li><Runs runs={child} /></li>{/each}
+                        </svelte:element>
+                    {/if}
+                </li>
+            {/each}
+        </svelte:element>
+    {:else if block.type === "list"}
+        <svelte:element this={block.ordered ? "ol" : "ul"} start={block.start}>
+            {#each block.items as item}<li><Runs runs={item} /></li>{/each}
+        </svelte:element>
+    {:else if block.type === "image"}
+        <img
+            class={["photo", block.size, block.align, block.mark]}
+            {...pictureOf?.(block.file)}
+            alt={block.alt ?? ""}
+            loading="lazy"
+        />
+    {:else if block.type === "embed"}
+        {const frame = $derived(frameOf(block.src))}
+        <iframe {title} {...frame} class={[frame.class, block.mark]} loading="lazy" allowfullscreen></iframe>
+    {:else if block.type === "gallery"}
+        <div class={["gallery", { alone: block.figures.length === 1 }]}>
+            {#each block.figures as figure (figure.id)}
+                <Figure {figure} address={addressOf(figure.id)} />
+            {/each}
+        </div>
+    {:else if block.type === "widget"}
+        <Widget widget={block} mark={block.mark} />
+    {:else if block.type === "columns"}
+        <Columns columns={block}>
+            {#snippet children(blocks)}
+                <Blocks {blocks} {title} {addressOf} {pictureOf} counts={block.motion?.counts} />
+            {/snippet}
+        </Columns>
+    {/if}
+{/each}
+
+<style lang="scss">
+    @use "page" as *;
+
+    @include page-text;
+</style>

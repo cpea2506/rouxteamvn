@@ -1,5 +1,5 @@
 <script module lang="ts">
-    import type { Arrow, ViewMode } from "./content/types.ts";
+    import type { Arrow, ArrowEnd, ArrowStyle, Spot, ViewMode } from "./content/types.ts";
     import { DEFAULT_VIEW, MAX_PITCH, type View } from "./cube/view.ts";
     import { CubePlayer } from "./cube/player.ts";
 
@@ -34,15 +34,19 @@
     import { cubicOut } from "svelte/easing";
     import { Tween } from "svelte/motion";
     import Icon from "./Icon.svelte";
+    import { isCalm } from "./calm.ts";
     import { t } from "./i18n.svelte.ts";
     import type { Facelets } from "./cube/model.ts";
     import { Grab } from "./cube/grab.ts";
-    import { outlineStickers, stickerAt } from "./cube/hit.ts";
+    import { drawBack, drawFront, release, type Scene } from "./cube/canvas.ts";
+    import { stickerAt } from "./cube/hit.ts";
     import CubeControls from "./CubeControls.svelte";
-    import { MAX_FRAME_MS, Spin } from "./cube/spin.ts";
+    import { Playback } from "./cube/playback.ts";
+    import { Spin } from "./cube/spin.ts";
     import { sizeOf } from "./cube/model.ts";
-    import { drawArrows } from "./cube/arrows.ts";
-    import { drawCube } from "./cube/renderer.ts";
+    import { spotAt } from "./cube/arrows.ts";
+    import { stickers } from "./cube/colors.svelte.ts";
+    import { pace } from "./pace.svelte.ts";
     import { playTurn, wakeSound } from "./sound.svelte.ts";
 
     interface Props {
@@ -56,20 +60,24 @@
         view?: View;
         label: string;
         autoplay?: boolean;
+        /** Starts over at the end, until the reader takes over. */
+        loops?: boolean;
         size?: "card" | "hero";
         /** Show the sequence of moves under the cube. */
         showMoves?: boolean;
         /** Named runs of moves, shown as a progress strip that also seeks. */
         stages?: readonly { label: string; moves: number }[];
-        /** Index of the move being played, or -1, so text outside the cube can follow along. */
-        activeIndex?: number;
         /** Lets the reader pick stickers. The moves and the angle then survive a change of colours. */
         editor?: {
             onpick: (slot: number, movesDone: number) => void;
             /** Returns every sticker that a click on this one is about. */
             reach: (slot: number, movesDone: number) => number[];
-            /** Outlined until the next click, such as the sticker an arrow starts from. */
-            held?: number;
+            /** Takes a click beside the cube, where that means something. */
+            onspot?: (spot: Spot) => void;
+            /** Marked until the next click, such as the sticker an arrow starts from. */
+            held?: ArrowEnd;
+            /** Draws an arrow of this kind from the held place to the pointer. */
+            pointing?: ArrowStyle;
         };
         /** The angle being edited, which dragging changes too. */
         camera?: View;
@@ -86,17 +94,15 @@
         view = DEFAULT_VIEW,
         label,
         autoplay = false,
+        loops = false,
         size = "card",
         showMoves = true,
         stages = [],
-        activeIndex = $bindable(-1),
         editor,
         camera = $bindable(),
         mode = $bindable(size === "card" ? "back" : "cube"),
         still = false,
     }: Props = $props();
-
-    const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let canvas = $state<HTMLCanvasElement>();
     let backCanvas = $state<HTMLCanvasElement>();
@@ -106,19 +112,17 @@
     // Bumped each frame so the token list and play button follow the player.
     let revision = $state(0);
     let isVisible = false;
-    let frameRequest = 0;
-    let lastTime = 0;
-    let hasAutoplayed = false;
     let hovered: { isBack: boolean; slots: number[] } | null = null;
+    /** Where the pointer is while an arrow is being drawn. */
+    let aim: ArrowEnd | undefined;
     let playedAlg = "";
-    // A cube that starts on its own stays silent until the reader takes over.
-    let isHeard = false;
+    /** The last step, for those who hear the page. */
+    let told = $state("");
 
     const hasViews = $derived(size === "card");
     const activeMode = $derived<ViewMode>(hasViews ? mode : "cube");
     /** The same in every view, so the cube never changes its size. */
     const share = $derived(hasViews ? FRONT_SHARE : 1);
-    const activeOption = $derived(VIEW_OPTIONS.find((option) => option.mode === activeMode));
     const hasMoves = $derived(player.length > 0);
     const cubeSize = $derived(sizeOf(player.states[0] ?? []));
 
@@ -136,22 +140,25 @@
     /** The move in progress or the last one applied, and nothing before the first move. */
     const activeMove = $derived(progress < 1e-6 ? -1 : Math.ceil(progress - 1e-6) - 1);
 
-    $effect(() => {
-        activeIndex = activeMove;
-    });
+    /** Returns the index of the move being played, or -1, so text outside the cube can follow along. */
+    export const moveAt = (): number => activeMove;
 
     const middle = () => (activeMode === "back" ? 0 : 1);
 
     /** From 0 in the corner opposite the back view to 1 in the middle, where the cube glides without it. */
-    const centring = new Tween(untrack(middle), {
-        duration: prefersReducedMotion ? 0 : GLIDE_MS,
-        easing: cubicOut,
-    });
+    const centring = new Tween(untrack(middle), { easing: cubicOut });
 
     const spin = new Spin(rotateBy);
     const grab = new Grab(spin, rotateBy);
+    const playback = new Playback({
+        player: () => player,
+        pace: () => pace.value,
+        draw: redraw,
+        sound: playTurn,
+    });
 
     export function seek(movesDone: number): void {
+        playback.stopLooping();
         player.seek(movesDone);
         redraw();
     }
@@ -181,65 +188,41 @@
 
     const isSameView = (a: View, b: View) => a.yaw === b.yaw && a.pitch === b.pitch;
 
-    function prepare(target: HTMLCanvasElement) {
-        const cssSize = target.clientWidth;
-        const ctx = target.getContext("2d");
-
-        if (!cssSize || !ctx) {
-            return null;
-        }
-
-        const ratio = window.devicePixelRatio || 1;
-        const pixels = Math.round(cssSize * ratio);
-
-        if (target.width !== pixels || target.height !== pixels) {
-            target.width = pixels;
-            target.height = pixels;
-        }
-
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        ctx.clearRect(0, 0, cssSize, cssSize);
-
-        return { ctx, cssSize };
-    }
-
-    /** Frees the pixels of a cube out of sight, since phones limit them and a lesson has hundreds. */
-    function release(): void {
-        for (const target of [canvas, backCanvas]) {
-            if (target) {
-                target.width = target.height = 0;
-            }
-        }
-    }
-
     function draw(): void {
-        const target = canvas && isVisible ? prepare(canvas) : null;
-
-        if (!target) {
+        if (!canvas || !isVisible) {
             return;
         }
 
-        const { ctx, cssSize } = target;
-        const front = cssSize * share;
-        const frame = player.frame();
-        const seeThrough = activeMode === "see-through";
+        const scene: Scene = {
+            frame: player.frame(),
+            view: current,
+            size: cubeSize,
+            colors: stickers.colors,
+            arrows,
+            // Arrows tell about the start, so they leave with the first move.
+            arrowAlpha: Math.max(0, 1 - player.progress),
+            outlined: outlinedOn(false),
+        };
 
-        ctx.translate(inset(), inset());
-        drawCube(ctx, front, current, frame, { seeThrough });
-        drawArrows(ctx, front, current, arrows, { size: cubeSize, alpha: arrowAlpha(), seeThrough });
-        outlineStickers(ctx, front, current, cubeSize, outlinedOn(false));
+        const { held, pointing } = editor ?? {};
+        const isAiming = pointing && held !== undefined && aim !== undefined && aim !== held;
 
-        if (activeMode === "back") {
-            drawBack(frame);
+        drawFront(canvas, scene, {
+            width: frontSize(),
+            inset: inset(),
+            isSeeThrough: activeMode === "see-through",
+            held,
+            next: isAiming ? [{ ...pointing, from: held, to: aim! }] : [],
+        });
+
+        if (backCanvas && activeMode === "back") {
+            drawBack(backCanvas, { ...scene, view: oppositeView(), outlined: outlinedOn(true) });
         }
     }
 
-    /** Arrows tell about the start, so they leave with the first move. */
-    const arrowAlpha = () => Math.max(0, 1 - player.progress);
-
     const outlinedOn = (isBack: boolean): number[] => [
         ...(hovered?.isBack === isBack ? hovered.slots : []),
-        ...(editor?.held === undefined ? [] : [editor.held]),
+        ...(typeof editor?.held === "number" ? [editor.held] : []),
     ];
 
     const frontSize = () => (canvas?.clientWidth ?? 0) * share;
@@ -251,52 +234,6 @@
         yaw: current.yaw + 180,
         pitch: -current.pitch,
     });
-
-    function drawBack(frame: ReturnType<CubePlayer["frame"]>): void {
-        const target = backCanvas ? prepare(backCanvas) : null;
-
-        if (!target) {
-            return;
-        }
-
-        const { ctx, cssSize } = target;
-
-        drawCube(ctx, cssSize, oppositeView(), frame);
-        drawArrows(ctx, cssSize, oppositeView(), arrows, { size: cubeSize, alpha: arrowAlpha() });
-        outlineStickers(ctx, cssSize, oppositeView(), cubeSize, outlinedOn(true));
-    }
-
-    /** Sounds halfway through a move, where the layer is fastest, in either direction. */
-    function hearTurn(before: number): void {
-        if (isHeard && Math.round(before) !== Math.round(player.progress)) {
-            playTurn();
-        }
-    }
-
-    function loop(time: number): void {
-        const delta = lastTime ? Math.min(time - lastTime, MAX_FRAME_MS) : 16;
-
-        lastTime = time;
-        const before = player.progress;
-        const moving = player.tick(delta);
-
-        hearTurn(before);
-        revision += 1;
-        draw();
-
-        if (moving) {
-            frameRequest = requestAnimationFrame(loop);
-        } else {
-            frameRequest = 0;
-            lastTime = 0;
-        }
-    }
-
-    function request(): void {
-        if (!frameRequest) {
-            frameRequest = requestAnimationFrame(loop);
-        }
-    }
 
     function redraw(): void {
         revision += 1;
@@ -320,7 +257,7 @@
 
     function reset(): void {
         restart();
-        hasAutoplayed = false;
+        playback.renew();
         maybeAutoplay();
     }
 
@@ -339,14 +276,9 @@
     }
 
     function maybeAutoplay(): void {
-        if (!autoplay || hasAutoplayed || !isVisible || prefersReducedMotion || !player.length) {
-            return;
+        if (autoplay && isVisible && !isCalm()) {
+            playback.start(loops);
         }
-
-        hasAutoplayed = true;
-        isHeard = false;
-        player.play();
-        request();
     }
 
     onMount(() => {
@@ -357,13 +289,17 @@
                 if (isVisible) {
                     draw();
                     maybeAutoplay();
+                    playback.replay();
                 } else {
-                    if (player.isPlaying) {
-                        player.pause();
+                    const wasPlaying = player.isPlaying;
+
+                    playback.rest();
+
+                    if (wasPlaying) {
                         redraw();
                     }
 
-                    release();
+                    release(canvas, backCanvas);
                 }
             },
             { rootMargin: "120px" },
@@ -398,14 +334,18 @@
             observer.disconnect();
             resizer.disconnect();
             spin.stop();
-            cancelAnimationFrame(frameRequest);
+            playback.stop();
             cancelAnimationFrame(resizeFrame);
         };
     });
 
+    const isEdited = $derived(editor !== undefined);
+    /** What the cube shows, as text, since an editor makes these anew while only the angle changes. */
+    const shown = $derived(JSON.stringify([alg, initial, faded, view]));
+
     $effect(() => {
-        void [alg, initial, faded, view];
-        untrack(editor ? recolour : reset);
+        void shown;
+        untrack(isEdited ? recolour : reset);
     });
 
     $effect(() => {
@@ -428,24 +368,26 @@
 
     $effect(() => {
         if (centring.target !== middle()) {
-            void centring.set(middle());
+            void centring.set(middle(), { duration: isCalm() ? 0 : GLIDE_MS });
         }
     });
 
     $effect(() => {
-        void [activeMode, arrows, editor?.held, centring.current];
+        void [activeMode, arrows, editor?.held, centring.current, stickers.colors];
         untrack(draw);
     });
 
     function takeOver(): void {
-        isHeard = true;
+        playback.takeOver();
         void wakeSound();
+        // Tells the page around it, such as the first steps in Studio.
+        root?.dispatchEvent(new CustomEvent("cube-play", { bubbles: true }));
     }
 
     function toggle(): void {
         takeOver();
         player.toggle();
-        request();
+        playback.run();
         redraw();
     }
 
@@ -453,10 +395,14 @@
         const before = player.progress;
 
         takeOver();
-        player.step(direction, prefersReducedMotion);
-        hearTurn(before);
-        request();
+        player.step(direction, isCalm());
+        playback.hear(before);
+        playback.run();
         redraw();
+
+        const done = Math.round(before) + direction;
+
+        told = done > 0 && done <= player.length ? `${player.moves[done - 1]?.label}, ${done}/${player.length}` : told;
     }
 
     function chooseView(next: ViewMode): void {
@@ -468,8 +414,26 @@
             return;
         }
 
+        // Whoever takes hold of the cube wants to look at it, so it stops where it is.
+        if (playback.isLooping) {
+            playback.stopLooping();
+            player.pause();
+            playback.run();
+        }
+
         grab.start(event, Boolean(editor));
         canvas.setPointerCapture(event.pointerId);
+    }
+
+    /** Returns where the pointer is on the picture of the cube. */
+    function pointUnder(event: PointerEvent, target: HTMLCanvasElement, isBack: boolean): [x: number, y: number] {
+        const box = target.getBoundingClientRect();
+        const start = isBack ? 0 : inset();
+
+        return [
+            event.clientX - box.left - target.clientLeft - start,
+            event.clientY - box.top - target.clientTop - start,
+        ];
     }
 
     function slotUnder(event: PointerEvent, isBack: boolean): number | undefined {
@@ -479,21 +443,26 @@
             return undefined;
         }
 
-        const box = target.getBoundingClientRect();
-        const start = isBack ? 0 : inset();
-
         return stickerAt(
             isBack ? oppositeView() : current,
             isBack ? target.clientWidth : frontSize(),
             cubeSize,
-            event.clientX - box.left - target.clientLeft - start,
-            event.clientY - box.top - target.clientTop - start,
+            ...pointUnder(event, target, isBack),
         );
     }
 
-    function pick(slot: number | undefined): void {
-        if (slot !== undefined && !player.isAnimating) {
+    const spotUnder = (event: PointerEvent): Spot | undefined =>
+        canvas && editor?.onspot ? spotAt(...pointUnder(event, canvas, false), frontSize()) : undefined;
+
+    function pick(slot: number | undefined, spot?: Spot): void {
+        if (player.isAnimating) {
+            return;
+        }
+
+        if (slot !== undefined) {
             editor?.onpick(slot, movesDone);
+        } else if (spot) {
+            editor?.onspot?.(spot);
         }
     }
 
@@ -505,16 +474,18 @@
         const slot = slotUnder(event, isBack);
 
         hovered = slot === undefined ? null : { isBack, slots: editor.reach(slot, movesDone) };
-        (event.currentTarget as HTMLElement).style.cursor = hovered ? "pointer" : "";
+        aim = slot ?? (isBack ? undefined : spotUnder(event));
+        (event.currentTarget as HTMLElement).style.cursor = hovered ? "pointer" : editor.onspot ? "crosshair" : "";
         draw();
     }
 
     function leave(): void {
-        if (!hovered) {
+        if (!hovered && aim === undefined) {
             return;
         }
 
         hovered = null;
+        aim = undefined;
         draw();
     }
 
@@ -541,8 +512,8 @@
     }
 
     function endDrag(event: PointerEvent): void {
-        if (grab.end(event, !prefersReducedMotion)) {
-            pick(slotUnder(event, false));
+        if (grab.end(event, !isCalm())) {
+            pick(slotUnder(event, false), spotUnder(event));
         }
     }
 
@@ -606,9 +577,6 @@
             ></canvas>
         {/if}
         {#if hasViews && !still}
-            {#if activeOption}
-                <span class="mode-label">{t(activeOption.label)}</span>
-            {/if}
             <div class="views" role="group" aria-label={t("views")}>
                 {#each VIEW_OPTIONS as option}
                     <button
@@ -640,12 +608,18 @@
             onseek={seek}
         />
     {/if}
+    <span class="told" role="status">{told}</span>
 </div>
 
 <style lang="scss">
     @use "mixins" as *;
 
+    .told {
+        @include unseen;
+    }
+
     .cube-view {
+        position: relative;
         display: grid;
         justify-items: center;
         gap: 10px;
@@ -668,8 +642,8 @@
         background: var(--surface);
         pointer-events: none;
         transition:
-            opacity 0.18s var(--ease),
-            visibility 0.18s;
+            opacity var(--quick) var(--ease),
+            visibility var(--quick);
 
         &.editable {
             cursor: default;
@@ -722,9 +696,7 @@
             @include pressable;
 
             &.on {
-                border-color: var(--ink);
-                background: var(--ink);
-                color: var(--bg);
+                @include chosen;
             }
 
             @include hover-capable {
@@ -734,24 +706,8 @@
                 }
             }
 
-            @include touch {
-                width: 44px;
-                height: 44px;
-            }
+            @include finger-square;
         }
-    }
-
-    .mode-label {
-        position: absolute;
-        top: 12px;
-        left: 14px;
-        max-width: calc(100% - 64px);
-        overflow: hidden;
-        color: var(--muted);
-        font-size: var(--size-tiny);
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        pointer-events: none;
     }
 
     canvas:active {

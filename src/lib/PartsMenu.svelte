@@ -65,7 +65,7 @@
         margin: -20px -16px 20px;
         padding: 4px 16px;
 
-        @include material(var(--bg), 82%, 20px);
+        @include glass(var(--bg), 82%);
 
         @include below($parts) {
             display: block;
@@ -76,7 +76,7 @@
         display: inline-flex;
         gap: 6px;
         align-items: center;
-        min-height: 44px;
+        min-height: $finger;
         padding: 0;
         border: 0;
         background: none;

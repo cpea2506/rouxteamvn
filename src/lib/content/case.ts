@@ -1,11 +1,20 @@
 import { parseAlgText, playedAlg } from "./algtext.ts";
 import { readArrows } from "./arrows.ts";
-import { applyMoves, slotsOf, solvedFacelets, type CubeSize } from "../cube/model.ts";
+import { applyMoves, solvedFacelets, type CubeSize } from "../cube/model.ts";
 import { invertAlg, parseAlg } from "../cube/notation.ts";
 import { faceletString } from "../cube/snapshot.ts";
 import { DEFAULT_VIEW } from "../cube/view.ts";
 import { slotOf } from "../cube/stickers.ts";
-import type { Arrow, CubeFields, FigureAlg, FigureData, Run, ViewMode } from "./types.ts";
+import {
+    CUBE_FRAMES,
+    type Arrow,
+    type CubeFields,
+    type CubeFrame,
+    type FigureAlg,
+    type FigureData,
+    type Run,
+    type ViewMode,
+} from "./types.ts";
 
 const VIEW_MODES = ["cube", "back", "see-through"] as const satisfies ViewMode[];
 
@@ -24,13 +33,19 @@ export interface CaseSpec {
     hidesScramble?: boolean;
     /** Plays the ways of `alg` one after another, as parts of one solution. */
     steps?: boolean;
+    /** Names of these parts, in their order. */
+    names?: string[];
+    /** Plays the cube once it is in sight. */
+    plays?: boolean;
+    /** Starts over after that, until the reader takes over. */
+    loops?: boolean;
+    /** Shows no card, where the title only names the cube for a screen reader. */
+    frame?: CubeFrame;
     /** Shows the start as a still picture, drawn this way. */
     still?: ViewMode;
-    /** Exact start, one letter per slot with "." for a grey sticker. */
-    facelets?: string;
     /** "solved" plays `alg` from the solved cube instead of towards it. */
     start?: string;
-    /** Stickers to grey, named by their place on a solved cube, or at the start with `facelets`. */
+    /** Stickers to grey, named by their place on a solved cube. */
     hide?: string[];
     view?: Partial<typeof DEFAULT_VIEW>;
     /** Sticker indices to fade. */
@@ -45,8 +60,11 @@ const FIELD_NAMES: readonly string[] = [
     "scramble",
     "hidesScramble",
     "steps",
+    "names",
+    "plays",
+    "loops",
+    "frame",
     "still",
-    "facelets",
     "start",
     "hide",
     "view",
@@ -97,20 +115,9 @@ export function setupOf({ start, scramble, size }: Pick<CaseSpec, "start" | "scr
     return start === "solved" || !alg ? "" : invertAlg(alg, size);
 }
 
-function startOf(id: string, spec: CaseSpec, alg: string): string {
+function startOf(spec: CaseSpec, alg: string): string {
     const { size = 3 } = spec;
     const hidden = new Set(spec.hide?.map((name) => slotOf(name, size)));
-
-    if (spec.facelets) {
-        const { length } = slotsOf(size);
-
-        if (spec.facelets.length !== length) {
-            throw new Error(`${id}: facelets must have ${length} letters`);
-        }
-
-        return [...spec.facelets].map((letter, i) => (hidden.has(i) ? "." : letter)).join("");
-    }
-
     const base = solvedFacelets(size).map((facelet, i) => (hidden.has(i) ? null : facelet));
 
     return faceletString(applyMoves(base, parseAlg(setupOf(spec, alg), size)));
@@ -130,8 +137,11 @@ export function cubeSpec(fields: CubeFields): CaseSpec {
         scramble: fields.scramble,
         hidesScramble: fields.hidesScramble === "true",
         steps: fields.steps === "true",
+        names: fields.names?.split("|").map((name) => name.trim()),
+        plays: fields.plays === "true",
+        loops: fields.loops === "true",
+        frame: CUBE_FRAMES.find((frame) => frame === fields.frame),
         still: VIEW_MODES.find((mode) => mode === fields.still),
-        facelets: fields.facelets,
         start: fields.start,
         hide: names(fields.hide),
         faded: numbers(fields.faded),
@@ -145,7 +155,11 @@ export function cubeSpec(fields: CubeFields): CaseSpec {
 
 /** Builds the cube a case describes, the same way on the site and in the editor. */
 export function buildFigure(id: string, spec: CaseSpec): FigureData {
-    const algs = readAlgs(spec.alg ?? "", spec.size);
+    const algs = readAlgs(spec.alg ?? "", spec.size).map((alg, i) => {
+        const name = spec.steps && spec.names?.[i];
+
+        return name ? { ...alg, name } : alg;
+    });
 
     // Reads every way once, so a wrong move stops the build and not the reader's page.
     for (const { alg } of algs) {
@@ -159,10 +173,13 @@ export function buildFigure(id: string, spec: CaseSpec): FigureData {
         ...(spec.scramble && !spec.hidesScramble ? { scramble: spec.scramble } : {}),
         ...(spec.steps ? { steps: true } : {}),
         ...(spec.still ? { still: spec.still } : {}),
+        ...(spec.plays ? { plays: true } : {}),
+        ...(spec.plays && spec.loops ? { loops: true } : {}),
+        ...(spec.frame ? { frame: spec.frame } : {}),
         cube: {
             ...DEFAULT_VIEW,
             ...spec.view,
-            facelets: startOf(id, spec, playedAlg(algs, spec.steps)),
+            facelets: startOf(spec, playedAlg(algs, spec.steps)),
             ...(spec.faded ? { faded: spec.faded } : {}),
             ...(spec.arrows ? { arrows: spec.arrows } : {}),
         },

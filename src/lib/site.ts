@@ -1,52 +1,55 @@
 import indexData from "../content/app/index.json";
-import { PAGES } from "../content/app/pages.ts";
-import { localizePage, type PageBundle } from "./content/english.ts";
+import { PAGES, SEARCH } from "../content/app/pages.ts";
+import { pageIn, type PageBundle } from "./content/translations.ts";
 import { trainerCasesOf, type TrainerCase } from "./content/trainer.ts";
-import type { PracticeSet } from "./content/settings.ts";
-import type { NavNode, Page, Run, SearchEntry, SiteIndex } from "./content/types.ts";
+import type { PracticeSet } from "./content/widgets.ts";
+import type { NavNode, Page, SearchEntry, SiteIndex } from "./content/types.ts";
 import { present } from "./content/present.ts";
 import { i18n } from "./i18n.svelte.ts";
 import type { OutlineItem } from "./Outline.svelte";
+import { figuresIn, flat } from "./content/figures.ts";
+import type { SavedCubes } from "./widgets/site.ts";
 import { sectionColor, sectionOf } from "./sections.ts";
-import { isListed } from "./text.ts";
+import { isListed, plainText } from "./text.ts";
+import { SOURCE, localized, type Locale, type Localized } from "./types.ts";
 
 const index = indexData as unknown as SiteIndex;
-const isEnglish = (): boolean => i18n.locale === "en";
 
-const titled = (nodes: NavNode[]): NavNode[] =>
+const titleIn = (locale: Locale, path: string): string | undefined =>
+    index.titles[locale][path] ?? index.titles[SOURCE][path];
+
+const titled = (locale: Locale, nodes: NavNode[]): NavNode[] =>
     nodes.map((node) => ({
         ...node,
-        title: index.englishTitles[node.path] ?? node.title,
-        children: titled(node.children),
+        title: titleIn(locale, node.path) ?? node.title,
+        children: titled(locale, node.children),
     }));
 
-const ENGLISH_NAV = titled(index.nav);
+const NAVS = localized((locale) => titled(locale, index.nav));
 
 export const { settings } = index;
-export const nav = (): NavNode[] => (isEnglish() ? ENGLISH_NAV : index.nav);
-export const pagePaths: readonly string[] = index.order;
+export const nav = (): NavNode[] => NAVS[i18n.locale];
+/** Paths of all pages, where the home page has none and the ones outside the menu come last. */
+export const pagePaths: readonly string[] = [...new Set([...index.order, ...Object.keys(index.titles[SOURCE])])];
 export const hasPage = (path: string): boolean => Object.hasOwn(PAGES, path);
+/** Returns the page that an address shows, which for one without content is the first lesson under it. */
+export const shownAt = (path: string): string => (hasPage(path) ? (index.leads[path] ?? path) : path);
 /** Returns the name of a lesson in the language of the reader. */
-export const titleOf = (path: string): string =>
-    (isEnglish() ? index.englishTitles[path] : undefined) ?? index.titles[path] ?? path;
+export const titleOf = (path: string): string => titleIn(i18n.locale, path) ?? path;
 
-export const cubeCount = index.stats.cubes;
-export const trainerCaseCount = index.stats.cases;
 export const learnableIdsOf = (path: string): readonly string[] => index.learnable[path] ?? [];
 
 // The search lists are the largest data, so each loads when it is first searched. The language is
 // read before the await, so an effect calling this reruns when the language changes.
 export async function loadSearchIndex(): Promise<SearchEntry[]> {
-    const list = isEnglish()
-        ? await import("../content/app/search-en.json")
-        : await import("../content/app/search-vi.json");
+    const list = await SEARCH[i18n.locale]!();
 
-    return list.default as unknown as SearchEntry[];
+    return list.default as SearchEntry[];
 }
 
 const bundles = new Map<string, Promise<PageBundle>>();
 
-/** Loads a page with its translation once and reuses it, or returns nothing for an unknown path. */
+/** Loads a page with its translations once and reuses it, or returns nothing for an unknown path. */
 export function loadBundle(path: string): Promise<PageBundle | undefined> {
     if (!hasPage(path)) {
         return Promise.resolve(undefined);
@@ -64,21 +67,16 @@ export function loadBundle(path: string): Promise<PageBundle | undefined> {
     return bundle;
 }
 
-const localizedPages = new WeakMap<PageBundle, Page>();
+const localizedPages = new WeakMap<PageBundle, Partial<Localized<Page>>>();
 
+/** Returns a page in the language of the reader, which stays the same object as long as both do. */
 export function pageOf(bundle: PageBundle): Page {
-    if (!isEnglish() || !bundle.english) {
-        return bundle.page;
-    }
+    const { locale } = i18n;
+    const pages = localizedPages.get(bundle) ?? {};
 
-    let page = localizedPages.get(bundle);
+    localizedPages.set(bundle, pages);
 
-    if (!page) {
-        page = localizePage(bundle.page, bundle.english);
-        localizedPages.set(bundle, page);
-    }
-
-    return page;
+    return (pages[locale] ??= pageIn(locale, bundle));
 }
 
 interface PageLink {
@@ -128,17 +126,10 @@ export function ancestors(path: string): NavNode[] {
     return result;
 }
 
-export const plainText = (runs: Run[]): string =>
-    runs
-        .map((run) => run.text)
-        .join("")
-        .replace(/\s+/g, " ")
-        .trim();
-
 /** Returns the headings of a page that readers can jump to. */
 export const outlineOf = (page: Page): OutlineItem[] =>
-    present(page).flatMap((block): OutlineItem[] => {
-        if (block.type !== "heading" || block.level > 3 || !isListed(plainText(block.runs))) {
+    flat(present(page)).flatMap((block): OutlineItem[] => {
+        if (block.type !== "heading" || block.level === 1 || block.level > 3 || !isListed(plainText(block.runs))) {
             return [];
         }
 
@@ -147,6 +138,25 @@ export const outlineOf = (page: Page): OutlineItem[] =>
 
 /** Returns the colour of the section a page belongs to. */
 export const accentOf = (path: string): string => sectionColor(index.colors[sectionOf(path)]);
+
+/** Loads the cubes with these ids by page. The language is read first, so an effect runs again with it. */
+export async function loadCubes(ids: ReadonlySet<string>): Promise<SavedCubes[]> {
+    const paths = pagePaths.filter((path) => learnableIdsOf(path).some((id) => ids.has(id)));
+    const titles = paths.map(titleOf);
+    const loaded = await Promise.all(paths.map(loadBundle));
+
+    return loaded.flatMap((bundle, i) =>
+        bundle
+            ? [
+                  {
+                      path: paths[i] ?? "",
+                      title: titles[i] ?? "",
+                      figures: figuresIn(pageOf(bundle).blocks).filter(({ id }) => ids.has(id)),
+                  },
+              ]
+            : [],
+    );
+}
 
 export async function loadTrainerCases({ source, groups }: PracticeSet): Promise<TrainerCase[]> {
     const bundle = await loadBundle(source);

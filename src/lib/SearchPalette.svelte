@@ -1,7 +1,10 @@
 <script lang="ts">
     import { tick } from "svelte";
+    import { MediaQuery } from "svelte/reactivity";
     import Icon from "./Icon.svelte";
     import LoadFailed from "./LoadFailed.svelte";
+    import { straight } from "./cube/notation.ts";
+    import { dismissible } from "./dismiss.ts";
     import { t } from "./i18n.svelte.ts";
     import { navigate } from "./router.svelte.ts";
     import { loadSearchIndex } from "./site.ts";
@@ -19,10 +22,18 @@
 
     let { isOpen, onClose }: Props = $props();
 
+    /** The same width as `$narrow` in the styles, where the long hint would be cut off. */
+    const narrow = new MediaQuery("(width <= 40em)");
+
     let dialog = $state<HTMLDialogElement>();
     let input = $state<HTMLInputElement>();
     let query = $state("");
-    let active = $state(0);
+    /** The result that Enter opens, which is the first one again for other words. */
+    let active = $derived.by(() => {
+        void query;
+
+        return 0;
+    });
     let entries = $state.raw<SearchEntry[]>([]);
     let hasFailed = $state(false);
 
@@ -30,11 +41,11 @@
         kind === "page" ? t("kindPage") : kind === "section" ? t("kindSection") : t("kindAlg");
 
     const MOVES = /^([URFDLBMESxyzurfdlb]w?[2']?\s*)+$/;
-    const asWritten = (text: string) => text.replace(/[’‘]/g, "'").replace(/\s+/g, "");
+    const asWritten = (text: string) => straight(text).replace(/\s+/g, "");
 
     /** Finds a sequence such as "R U R'" inside the algorithms, where capitals matter. */
     function withMoves(text: string): SearchEntry[] {
-        if (text.length < 3 || !MOVES.test(text.replace(/[’‘]/g, "'"))) {
+        if (text.length < 3 || !MOVES.test(straight(text))) {
             return [];
         }
 
@@ -54,7 +65,7 @@
     });
 
     function withWords(text: string): SearchEntry[] {
-        const terms = normalizeText(text.replace(/[’‘]/g, "'")).split(/\s+/).filter(Boolean);
+        const terms = normalizeText(straight(text)).split(/\s+/).filter(Boolean);
 
         if (!terms.length) {
             return entries.filter((entry) => entry.kind === "page").slice(0, SUGGESTION_COUNT);
@@ -114,11 +125,6 @@
         }
     });
 
-    $effect(() => {
-        void query;
-        active = 0;
-    });
-
     function choose(entry: SearchEntry | undefined): void {
         if (!entry) {
             return;
@@ -154,7 +160,7 @@
     }
 </script>
 
-<dialog bind:this={dialog} onclose={onClose} onclick={(e) => e.target === dialog && onClose()}>
+<dialog bind:this={dialog} closedby="any" onclose={onClose} {@attach dismissible}>
     <div class="box">
         <div class="field">
             <Icon name="search" />
@@ -167,7 +173,7 @@
                 aria-controls="results"
                 aria-activedescendant={results.length ? `result-${active}` : undefined}
                 aria-label={t("searchInputLabel")}
-                placeholder={t("searchPlaceholder")}
+                placeholder={t(narrow.current ? "searchPlaceholderShort" : "searchPlaceholder")}
                 autocomplete="off"
                 spellcheck="false"
                 onkeydown={onKeydown}
@@ -182,7 +188,7 @@
         {#if hasFailed}
             <div class="empty"><LoadFailed /></div>
         {:else if query && entries.length && !results.length}
-            <p class="empty">{t("searchEmpty", { query })}</p>
+            <p class="empty" role="status">{t("searchEmpty", { query })}</p>
         {:else}
             {#if !query}<p class="heading">{t("searchSuggested")}</p>{/if}
             <ul id="results" role="listbox" aria-label={t("searchButton")}>
@@ -220,10 +226,10 @@
     dialog {
         // Interpolation keeps Sass from rewriting calc and rgb into other syntax.
         width: min(640px, #{"calc(100vw - 24px)"});
-        margin: 12vh auto auto;
         padding: 0;
 
         @include floating-dialog;
+        margin: 12vh auto auto;
     }
 
     .field {
@@ -256,7 +262,8 @@
     ul {
         max-height: 50vh;
         margin: 0;
-        padding: 6px;
+        // More at the right, where a scrollbar may lie on top.
+        padding: 6px 16px 6px 6px;
         overflow-y: auto;
         overscroll-behavior: contain;
         list-style: none;
@@ -274,7 +281,7 @@
             color: inherit;
             text-align: left;
             cursor: pointer;
-            transition: background-color 0.12s;
+            transition: background-color var(--tint);
 
             &:active {
                 background: var(--line);

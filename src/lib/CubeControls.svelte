@@ -1,6 +1,10 @@
 <script lang="ts">
     import Icon from "./Icon.svelte";
     import { t } from "./i18n.svelte.ts";
+    import { isRotation } from "./cube/notation.ts";
+    import { changePace, pace } from "./pace.svelte.ts";
+    import { walk } from "./walk.ts";
+    import { slidable } from "./slide.ts";
 
     interface Props {
         /** Moves to list under the buttons, empty when the text beside the cube shows them. */
@@ -22,6 +26,8 @@
     let { moves, length, progress, activeMove, isPlaying, stages, ontoggle, onstep, onrestart, onseek }: Props =
         $props();
 
+    const speed = $derived(`${pace.value}×`);
+
     const stageStarts = $derived(stages.map((_, i) => stages.slice(0, i).reduce((sum, stage) => sum + stage.moves, 0)));
     const activeStage = $derived(
         stageStarts.findLastIndex((start) => start <= Math.min(Math.floor(progress + 1e-6), length - 1)),
@@ -30,29 +36,45 @@
 
 <div class="controls" role="group" aria-label={t("controls")}>
     {#if length}
-        <button type="button" onclick={() => onstep(-1)} aria-label={t("stepBack")} data-tip={t("stepBack")}>
-            <Icon name="previous" size={18} />
-        </button>
-        <button
-            type="button"
-            class="primary"
-            onclick={ontoggle}
-            aria-label={isPlaying ? t("pause") : t("play")}
-            data-tip={isPlaying ? t("pause") : t("play")}
-        >
-            <Icon name={isPlaying ? "pause" : "play"} size={22} />
-        </button>
-        <button type="button" onclick={() => onstep(1)} aria-label={t("stepForward")} data-tip={t("stepForward")}>
-            <Icon name="next" size={18} />
-        </button>
+        <div class="group">
+            <button type="button" onclick={() => onstep(-1)} aria-label={t("stepBack")} data-tip={t("stepBack")}>
+                <Icon name="previous" size={18} />
+            </button>
+            <button
+                type="button"
+                class="primary"
+                onclick={ontoggle}
+                aria-label={isPlaying ? t("pause") : t("play")}
+                data-tip={isPlaying ? t("pause") : t("play")}
+            >
+                <Icon name={isPlaying ? "pause" : "play"} size={22} />
+            </button>
+            <button type="button" onclick={() => onstep(1)} aria-label={t("stepForward")} data-tip={t("stepForward")}>
+                <Icon name="next" size={18} />
+            </button>
+        </div>
     {/if}
-    <button type="button" onclick={onrestart} aria-label={t("resetCube")} data-tip={t("resetCube")}>
-        <Icon name="reset" size={18} />
-    </button>
+    <div class="group">
+        <button type="button" onclick={onrestart} aria-label={t("resetCube")} data-tip={t("resetCube")}>
+            <Icon name="reset" size={18} />
+        </button>
+        {#if length}
+            <!-- Kept for every cube, so somebody who follows slowly sets it once. -->
+            <button
+                type="button"
+                class="pace"
+                onclick={changePace}
+                aria-label={t("speed", { speed })}
+                data-tip={t("speed", { speed })}
+            >
+                {speed}
+            </button>
+        {/if}
+    </div>
 </div>
 
 {#if stages.length}
-    <ol class="stages" aria-label={t("stages")}>
+    <ol class="stages" aria-label={t("stages")} {@attach slidable({ isLive: true })}>
         {#each stages as stage, i}
             <li>
                 <button
@@ -70,32 +92,48 @@
 {/if}
 
 {#if moves.length}
-    <ol class="sequence" aria-label={t("moves")}>
-        {#each moves as move, i}
-            <li>
-                <button
-                    type="button"
-                    class={{ active: i === activeMove }}
-                    aria-current={i === activeMove}
-                    onclick={() => onseek(i + 1)}
-                >
-                    {move.label}
-                </button>
-            </li>
-        {/each}
-    </ol>
+    <div role="toolbar" aria-label={t("moves")} tabindex="-1" onkeydown={walk} {@attach slidable({ isLive: true })}>
+        <ol class="sequence">
+            {#each moves as move, i}
+                <li>
+                    <button
+                        type="button"
+                        class={{ active: i === activeMove, whole: isRotation(move.label) }}
+                        aria-current={i === activeMove}
+                        tabindex={i === Math.max(activeMove, 0) ? 0 : -1}
+                        data-tip={isRotation(move.label) ? t("wholeCube") : undefined}
+                        onclick={() => onseek(i + 1)}
+                    >
+                        {move.label}
+                    </button>
+                </li>
+            {/each}
+        </ol>
+    </div>
 {/if}
 
 <style lang="scss">
     @use "mixins" as *;
 
-    .controls {
+    .controls,
+    .group {
         display: flex;
+        justify-content: center;
         align-items: center;
         gap: 4px;
+
+        // Five of them fit under a cube on the smallest screen.
+        @include touch {
+            gap: 2px;
+        }
+    }
+
+    // In a narrow column the second group goes below the first, and the ends stay as round.
+    .controls {
+        flex-wrap: wrap;
         padding: 4px;
         border: 1px solid var(--line);
-        border-radius: 999px;
+        border-radius: var(--radius-window);
         background: var(--surface);
 
         button {
@@ -129,9 +167,12 @@
                 }
             }
 
-            @include touch {
-                width: 46px;
-                height: 46px;
+            @include finger-square;
+
+            &.pace {
+                font-size: var(--size-small);
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
             }
         }
     }
@@ -153,40 +194,15 @@
         list-style: none;
 
         button {
-            display: inline-flex;
-            gap: 6px;
-            align-items: baseline;
-            padding: 4px 10px;
-            border: 1px solid var(--line);
-            border-radius: var(--radius-small);
-            background: none;
+            @include chip;
             color: var(--muted);
-            font: inherit;
-            font-size: var(--size-small);
-            cursor: pointer;
-
-            @include pressable;
-
-            @include touch {
-                align-items: center;
-                min-height: 44px;
-            }
 
             &.done {
                 color: var(--ink);
             }
 
             &.active {
-                border-color: var(--ink);
-                background: var(--ink);
-                color: var(--bg);
-            }
-
-            @include hover-capable {
-                &:not(.active):hover {
-                    background: var(--wash);
-                    color: var(--ink);
-                }
+                @include chosen;
             }
         }
     }
@@ -214,14 +230,15 @@
 
             @include pressable;
 
-            @include touch {
-                min-width: 44px;
-                min-height: 44px;
+            @include finger-square;
+
+            // Turning the whole cube changes nothing about the case.
+            &.whole {
+                font-style: italic;
             }
 
             &.active {
-                background: var(--ink);
-                color: var(--bg);
+                @include chosen;
             }
 
             @include hover-capable {
