@@ -1,6 +1,6 @@
 // Makes passwords, and turns one into a proof of it, so that the password itself never leaves the browser.
 
-export const MIN_PASSWORD = 10;
+export const MIN_PASSWORD = 8;
 
 /** Slows down whoever tries out passwords on a stolen database. Another number would lock everybody out. */
 const ROUNDS = 600_000;
@@ -8,7 +8,19 @@ const ROUNDS = 600_000;
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
 
 /** Words that people try first, once digits and signs are taken away. */
-const COMMON = ["password", "passwort", "matkhau", "qwerty", "qwertyuiop", "iloveyou", "abcdefghij", "administrator"];
+const COMMON = [
+    "password",
+    "passwort",
+    "matkhau",
+    "qwerty",
+    "qwertyuiop",
+    "iloveyou",
+    "abcd",
+    "abcdefgh",
+    "qwertyui",
+    "abcdefghij",
+    "administrator",
+];
 
 /** Tells whether a password is easy to guess, such as only digits, a common word or the own name with a number. */
 export function isWeak(email: string, password: string): boolean {

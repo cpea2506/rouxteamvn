@@ -334,6 +334,10 @@ test.each([
     ["Mật khẩu 2026", true],
     ["minh-2026-2026", true],
     ["aaaaaaaaaaaa", true],
+    ["abcd1234", true],
+    ["abcdefgh", true],
+    ["qwertyui", true],
+    ["rubik-7x", false],
     ["con mèo xoay rubik", false],
     [newPassword(), false],
 ])("%s is easy to guess: %p", (password, isEasy) => {
