@@ -12,6 +12,8 @@ export interface CubeStyle {
     body?: CubeStyle;
     /** Tears the stickers and sets their centres askew, as on a cube that was used for years. */
     isWorn?: boolean;
+    /** Set for a look that is about its stickers, so it never comes without them. */
+    needsStickers?: boolean;
 }
 
 export type PieceKind = "corner" | "edge" | "centre";
@@ -24,9 +26,9 @@ export const CUBE_STYLES = {
     classic: { cover: 0.43, rim: 0, inner: everywhere(0) },
     centre: { cover: 0.445, rim: 0.04, inner: AROUND_CENTRE },
     round: { cover: 0.455, rim: 0.14, inner: everywhere(0.42) },
-    frame: { cover: 0.41, rim: 0.05, inner: everywhere(0.26) },
+    frame: { cover: 0.41, rim: 0.05, inner: everywhere(0.26), needsStickers: true },
     cut: { cover: 0.45, rim: 0.05, inner: everywhere(0.27), isCut: true },
-    worn: { cover: 0.43, rim: 0, inner: everywhere(0), isWorn: true },
+    worn: { cover: 0.43, rim: 0, inner: everywhere(0), isWorn: true, needsStickers: true },
 } as const satisfies Record<string, CubeStyle>;
 
 export type CubeStyleName = keyof typeof CUBE_STYLES;
@@ -48,8 +50,8 @@ const STICKERLESS = Object.fromEntries(
     ]),
 ) as Record<CubeStyleName, CubeStyle>;
 
-/** Tells whether a style can go without stickers, unlike one that shows how torn they are. */
-export const hasFinish = (name: CubeStyleName): boolean => !(CUBE_STYLES[name] as CubeStyle).isWorn;
+/** Tells whether a style comes with and without stickers. */
+export const hasFinish = (name: CubeStyleName): boolean => !(CUBE_STYLES[name] as CubeStyle).needsStickers;
 
 export const styleOf = (name: CubeStyleName, finish: CubeFinish): CubeStyle =>
     (finish === "stickerless" && hasFinish(name) ? STICKERLESS : CUBE_STYLES)[name];

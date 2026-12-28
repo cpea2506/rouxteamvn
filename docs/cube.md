@@ -82,10 +82,10 @@ pinched. Without perspective, it seems to swell. A 4x4 is drawn as wide as a 3x3
 
 ### Styles
 
-[`styles.ts`](../src/lib/cube/styles.ts) lists how the pieces of real cubes look. A style says how much of its piece
-a sticker covers and how far its corners are taken off, at the rim of a face and where four pieces meet. Every
-shape also comes without stickers. Its seams are then a darker shade of the colour beside them, and black shows only
-where four pieces meet and inside the cube.
+[`styles.ts`](../src/lib/cube/styles.ts) lists how the pieces of real cubes look. A style says how much of its
+piece a sticker covers and how far its corners are taken off, at the rim of a face and where four pieces meet. A
+shape also comes without stickers, unless it is about them. Its seams are then a darker shade of the colour beside
+them, and black shows only where four pieces meet and inside the cube.
 
 The stickers of an old cube are torn, and its centres are askew ([`wear.ts`](../src/lib/cube/wear.ts)). The damage has
 to travel with its sticker and turn with it, which the colours cannot tell. `CubePlayer` therefore also follows where

@@ -65,10 +65,10 @@ describe("cube styles", () => {
         });
     });
 
-    test("every shape comes with and without stickers, but torn ones cannot be missing", () => {
+    test("every look comes with and without stickers, unless it is about the stickers", () => {
         const bare = CUBE_STYLE_NAMES.filter((name) => styleOf(name, "stickerless").body);
 
-        expect(bare).toEqual(CUBE_STYLE_NAMES.filter((name) => name !== "worn"));
+        expect(bare).toEqual(CUBE_STYLE_NAMES.filter((name) => name !== "frame" && name !== "worn"));
         expect(CUBE_STYLE_NAMES.some((name) => styleOf(name, "stickers").body)).toBe(false);
     });
 
