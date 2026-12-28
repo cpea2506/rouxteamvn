@@ -1,0 +1,216 @@
+// Does what people do most in a real browser, on the site from dist/ and in Studio with a database of its own.
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { chromium, firefox, type Browser, type Page } from "playwright-core";
+import { messages } from "../src/lib/messages.ts";
+import type { Site } from "../src/lib/content/types.ts";
+
+const ROOT = new URL("../", import.meta.url);
+const APP = new URL("src/content/app/", ROOT);
+
+/** Browsers that may be installed already, since none is downloaded for this. `BROWSER` names another one. */
+const INSTALLED = ["chrome", "msedge", "moz-firefox"];
+
+async function openBrowser(): Promise<Browser> {
+    const { BROWSER } = process.env;
+
+    for (const channel of BROWSER ? [BROWSER] : INSTALLED) {
+        try {
+            return await (channel.includes("firefox") ? firefox : chromium).launch({ channel });
+        } catch {
+            // The next one may be there.
+        }
+    }
+
+    throw new Error(`None of these browsers is installed: ${BROWSER ?? INSTALLED.join(", ")}`);
+}
+
+/** Finds a port that nothing uses, so a Studio that is open stays as it is. */
+const freePort = (): Promise<number> =>
+    new Promise((resolve) => {
+        const server = createServer().listen(0, "127.0.0.1", () => {
+            const { port } = server.address() as AddressInfo;
+
+            server.close(() => resolve(port));
+        });
+    });
+
+async function serve(
+    script: string,
+    env: Record<string, string> = {},
+): Promise<{ url: string; stop(): Promise<void> }> {
+    const port = await freePort();
+    const url = `http://localhost:${port}`;
+
+    const server = Bun.spawn(["bun", script], {
+        cwd: ROOT.pathname.replace(/^\/(?=\w:)/, ""),
+        env: { ...process.env, ...env, PORT: `${port}` },
+        stdout: "ignore",
+    });
+
+    for (let tries = 0; tries < 100 && !(await fetch(url).catch(() => undefined)); tries += 1) {
+        await Bun.sleep(100);
+    }
+
+    return {
+        url,
+        stop: async () => {
+            server.kill();
+            await server.exited;
+        },
+    };
+}
+
+/** Finds the first lesson with a cube that can be played, whatever lessons there are. */
+function playedLesson(): string {
+    const { order } = JSON.parse(readFileSync(new URL("index.json", APP), "utf8")) as Pick<Site, "order">;
+
+    const path = order.find((each) => {
+        const file = new URL(`pages/${each.replaceAll("/", "__")}.json`, APP);
+
+        return existsSync(file) && /"algs":\[\{/.test(readFileSync(file, "utf8"));
+    });
+
+    if (!path) {
+        throw new Error("No lesson has a cube to play");
+    }
+
+    return path;
+}
+
+function expect(isTrue: boolean, what: string): void {
+    if (!isTrue) {
+        throw new Error(what);
+    }
+}
+
+/** Every trial starts on a page of its own and fails with whatever the page reports. */
+type Trial = (page: Page, site: string, studio: string) => Promise<void>;
+
+const trials: Record<string, Trial> = {
+    "a cube plays to its last move and starts over": async (page, site) => {
+        await page.goto(`${site}/${playedLesson()}/`);
+
+        const figure = page.locator("figure", { has: page.locator(".controls .primary") }).first();
+        const canvas = figure.locator("canvas").first();
+        const picture = () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+
+        await figure.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(500);
+
+        const start = await picture();
+
+        await figure.getByRole("button", { name: messages.vi.play, exact: true }).click();
+        await figure.getByRole("button", { name: messages.vi.pause, exact: true }).waitFor();
+        // A long algorithm at the usual speed takes less than this.
+        await figure.getByRole("button", { name: messages.vi.play, exact: true }).waitFor({ timeout: 60_000 });
+        // The moves stand in the text of the algorithm, or under the cube where there is no text.
+        const moves = figure.locator("button.move, .sequence button");
+        const states = await moves.evaluateAll((all) => all.map((move) => move.classList.contains("active")));
+
+        expect(states.lastIndexOf(true) >= 0, "No move is marked after the algorithm");
+
+        const end = await picture();
+
+        expect(start !== end, "The cube looks the same after the algorithm");
+        await figure.getByRole("button", { name: messages.vi.stepForward, exact: true }).click();
+        await page.waitForTimeout(500);
+        expect((await picture()) === end, "The cube stopped before its last move");
+        await figure.getByRole("button", { name: messages.vi.resetCube, exact: true }).click();
+        await figure.locator("button.active:is(.move, .sequence button)").waitFor({ state: "detached" });
+        await page.waitForTimeout(500);
+        expect((await picture()) === start, "The cube did not go back to its start");
+    },
+    "the language changes and stays": async (page, site) => {
+        await page.goto(site);
+        await page.getByRole("button", { name: "EN", exact: true }).first().click();
+        await page.locator("html[lang=en]").waitFor();
+        await page.reload();
+        await page.locator("html[lang=en]").waitFor();
+    },
+    "a search leads to a lesson": async (page, site) => {
+        await page.goto(site);
+        await page.getByRole("button", { name: messages.vi.searchButton }).first().click();
+        await page.getByRole("combobox").fill("cmll");
+        await page.locator("#result-0").waitFor();
+        await page.keyboard.press("Enter");
+        await page.waitForURL(/cmll/);
+        await page.getByRole("heading", { level: 1 }).waitFor();
+    },
+    "a question can be answered": async (page, site) => {
+        await page.goto(`${site}/practice/`);
+
+        const options = page.locator(".options button");
+
+        await options.first().click();
+        await page.locator(".feedback .good, .feedback .bad").waitFor();
+        await page.locator(".feedback .button").click();
+        await page.locator(".options button:enabled").first().waitFor();
+    },
+    "a draft is saved": async (page, _, studio) => {
+        const words = `Thử lưu ${Date.now()}`;
+
+        // Without this the tour for somebody new lies over the lesson.
+        await page.goto(`${studio}/studio/`);
+        await page.evaluate(() => localStorage.setItem("studio-intro", "seen"));
+        await page.goto(`${studio}/studio/${playedLesson()}`);
+
+        const text = page.locator(".ProseMirror > p").first();
+
+        await text.click();
+        await page.keyboard.press("End");
+        await page.keyboard.type(` ${words}`);
+        await page.locator("header .actions button.button").first().click();
+        await page.locator("header .actions button.button:disabled").first().waitFor();
+        await page.reload();
+        await page.locator(".ProseMirror", { hasText: words }).waitFor();
+    },
+};
+
+const folder = mkdtempSync(`${tmpdir()}/roux-browser-`);
+const browser = await openBrowser();
+
+const [site, studio] = await Promise.all([
+    serve("scripts/preview.ts"),
+    serve("scripts/studio.ts", { STUDIO_FILE: `${folder}/studio.sqlite` }),
+]);
+
+const results = await Promise.all(
+    Object.entries(trials).map(async ([name, trial]) => {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "vi-VN" });
+        const page = await context.newPage();
+        const errors: string[] = [];
+
+        page.on("pageerror", ({ message }) => {
+            // Firefox says this of a file that a page still waited for when it was closed.
+            if (!message.includes("A ServiceWorker intercepted the request")) {
+                errors.push(message);
+            }
+        });
+        // The websites and videos inside a lesson are not ours to test.
+        await context.route(
+            ({ hostname }) => hostname !== "localhost",
+            (route) => route.abort(),
+        );
+
+        try {
+            await trial(page, site.url, studio.url);
+            expect(!errors.length, errors.join("\n"));
+            console.log(`ok    ${name}`);
+
+            return true;
+        } catch (error) {
+            console.error(`FAIL  ${name}\n${error instanceof Error ? error.message : String(error)}`);
+
+            return false;
+        } finally {
+            await context.close();
+        }
+    }),
+);
+
+await browser.close();
+await Promise.all([site.stop(), studio.stop()]);
+rmSync(folder, { recursive: true, force: true });
+process.exitCode = results.every(Boolean) ? 0 : 1;

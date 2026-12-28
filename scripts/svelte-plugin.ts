@@ -33,7 +33,7 @@ export function sveltePlugin({ development = false } = {}): BunPlugin {
                         : { code: source };
 
                     const generate = sideOf(rest);
-                    const isHot = Boolean((rest as { hmr?: boolean }).hmr ?? process.env.NODE_ENV !== "production");
+                    const isHot = development && ((rest as { hmr?: boolean }).hmr ?? true);
 
                     const { js, css } = compile(code, {
                         css: "external",

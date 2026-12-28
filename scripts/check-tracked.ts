@@ -1,5 +1,5 @@
 // Stops secrets and lessons from entering the repository, which anyone can read.
-import { MAX_SIZE, isPicture, unsafeName, unsafeText } from "./unsafe.ts";
+import { MAX_SIZE, isPicture, privateIn, unsafeName, unsafeText } from "./unsafe.ts";
 
 /** Asks Git about the files as they would be committed, which can differ from those on disk. */
 function git(...args: string[]): string {
@@ -16,6 +16,8 @@ function git(...args: string[]): string {
 }
 
 const problems: string[] = [];
+/** The values that only this computer knows, which Bun reads from `.env`. */
+const own = privateIn(process.env);
 // Git takes text in some encodings, such as UTF-16, for binary and would search past it.
 const readable = new Set(git("grep", "--cached", "-I", "-l", "-z", "-e", "").split("\0"));
 
@@ -37,7 +39,7 @@ for (const row of git("ls-files", "-z", "--format=%(objectsize) %(path)").split(
 // The lock file holds only names and checksums of public packages.
 for (const row of git("grep", "--cached", "-I", "-n", "-z", "-e", "", "--", ".", ":!bun.lock").split("\n")) {
     const [name, line, ...text] = row.split("\0");
-    const reason = unsafeText(text.join("\0"));
+    const reason = unsafeText(text.join("\0"), own);
 
     if (reason) {
         problems.push(`${name}:${line}: ${reason}`);

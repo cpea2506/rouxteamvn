@@ -13,19 +13,34 @@
         <meta property="og:description" content="" />
         <meta property="og:locale" content="vi_VN" />
         <meta name="twitter:card" content="summary_large_image" />
+        <!-- The colour of the bar around the page, which follows the theme that the reader chose. -->
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" data-of="light" />
+        <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" data-of="dark" />
         <script>
             try {
                 var t = localStorage.getItem("theme");
                 if (t === "dark" || t === "light") {
                     document.documentElement.dataset.theme = t;
+                    document.querySelectorAll("meta[data-of]").forEach(function (m) {
+                        m.media = m.dataset.of === t ? "all" : "not all";
+                    });
                 }
 
-                // The file holds the Vietnamese page, which an English reader should not see flash by.
+                // The file holds the original, which a reader of a translation should not see flash by.
                 var l = localStorage.getItem("locale") || navigator.language;
                 var isBot = /bot|crawl|spider/i.test(navigator.userAgent);
-                if (/^en/i.test(l) && !isBot) {
+                if (/^(en)\b/i.test(l) && !isBot) {
                     document.documentElement.dataset.waiting = "";
                 }
+
+                // What the reader chose has to be there before the text is drawn, or it would jump.
+                var p = JSON.parse(localStorage.getItem("preferences") || "{}");
+                Object.assign(document.documentElement.dataset, {
+                    text: p.textSize || "",
+                    contrast: p.contrast || "",
+                    motion: p.motion || "",
+                    list: localStorage.getItem("list-away") ? "away" : "",
+                });
             } catch (e) {}
         </script>
     </head>

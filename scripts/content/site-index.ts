@@ -1,18 +1,21 @@
 import type { DisplayBlock, List, NavNode, Page, Run, SearchEntry } from "../../src/lib/content/types.ts";
+import { flat } from "../../src/lib/content/figures.ts";
 import { plain } from "../../src/lib/content/runs.ts";
 import { normalizeText } from "../../src/lib/text.ts";
 import { parentOf } from "../../src/studio/lessons.ts";
 
 const ALG_SEPARATOR = "  |  ";
 
-const flat = (runs: Run[]): string => plain(runs).replace(/\s+/g, " ").trim();
+const lineOf = (runs: Run[]): string => plain(runs).replace(/\s+/g, " ").trim();
 
 const itemsOf = ({ items, children }: List): Run[][] =>
     items.flatMap((item, i) => [item, ...(children?.[i]?.items ?? [])]);
 
-export function searchEntries(path: string, title: string, blocks: DisplayBlock[]): SearchEntry[] {
+export function searchEntries(path: string, title: string, all: DisplayBlock[]): SearchEntry[] {
+    const blocks = flat(all);
+
     const pageText = blocks
-        .flatMap((b) => (b.type === "paragraph" ? [flat(b.runs)] : b.type === "list" ? itemsOf(b).map(flat) : []))
+        .flatMap((b) => (b.type === "paragraph" ? [lineOf(b.runs)] : b.type === "list" ? itemsOf(b).map(lineOf) : []))
         .join(" ");
 
     const entries: SearchEntry[] = [
@@ -41,7 +44,7 @@ export function searchEntries(path: string, title: string, blocks: DisplayBlock[
 
     for (const block of blocks) {
         if (block.type === "heading") {
-            heading = flat(block.runs);
+            heading = lineOf(block.runs);
 
             entries.push({
                 id: `section:${path}#${block.id}`,
@@ -57,7 +60,7 @@ export function searchEntries(path: string, title: string, blocks: DisplayBlock[
                 entries.push(algEntry(figure.id, heading, "", figure));
             }
         } else if (block.type === "figure" && block.algs.length) {
-            entries.push(algEntry(block.id, heading, flat(block.title), block));
+            entries.push(algEntry(block.id, heading, lineOf(block.title), block));
         }
     }
 
@@ -72,7 +75,11 @@ export class SiteBuilder {
 
     add(page: Page): void {
         this.pages[page.path] = page;
-        this.search.push(...searchEntries(page.path, page.title, page.blocks));
+
+        // The home page leads to everything else and explains nothing itself.
+        if (page.path) {
+            this.search.push(...searchEntries(page.path, page.title, page.blocks));
+        }
     }
 }
 
@@ -112,4 +119,22 @@ export function buildNav(pages: Record<string, Page>, menu: string[]): { nav: Na
     roots.forEach(visit);
 
     return { nav: roots, order };
+}
+
+const isBlank = ({ blocks }: Page): boolean =>
+    blocks.every((block) => block.type === "paragraph" && !plain(block.runs).trim());
+
+/** Finds the pages without content, which only hold other lessons, and where each of them leads. */
+export function leadsOf(nav: NavNode[], pages: Record<string, Page>): Record<string, string> {
+    const filled = ({ path, children }: NavNode): string | undefined =>
+        pages[path] && !isBlank(pages[path]) ? path : children.map(filled).find((found) => found !== undefined);
+
+    const found = (nodes: NavNode[]): [string, string][] =>
+        nodes.flatMap((node) => {
+            const to = filled(node);
+
+            return [...(to && to !== node.path ? [[node.path, to] as [string, string]] : []), ...found(node.children)];
+        });
+
+    return Object.fromEntries(found(nav));
 }

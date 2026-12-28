@@ -1,50 +1,35 @@
 // Fetches what is published from the database on the web, before the site is built from them.
+import { MAKERS } from "../src/studio/server/drafts.ts";
 import { picturesIn } from "../src/studio/server/rules.ts";
 import { isSettingName } from "../src/lib/content/settings.ts";
 import type { Stored } from "../src/studio/shared/pages.ts";
 import { settingsOf, writePublished } from "./content/published.ts";
-import { setting } from "./studio-settings.ts";
+import { ask } from "./content/web-database.ts";
 
 /** Bytes of a picture in one value, which the database sends as twice as many letters. */
 const PART = 700_000;
 /** Parts asked for at once, which keeps an answer to a few megabytes. */
 const GROUP = 4;
-/** Started without `bunx`, which on Cloudflare's build machines splits the query at its spaces. */
-const CF = ["node", "node_modules/cf/bin/cf"];
 
-interface Answer {
-    results: { rows: (string | number)[][] };
-}
-
-async function ask(sql: string): Promise<(string | number)[][]> {
-    const query = Bun.spawn([...CF, "d1", "raw", setting("STUDIO_DATABASE"), ...process.argv.slice(2), "--sql", sql], {
-        stdin: "ignore",
-        stdout: "pipe",
-        stderr: "inherit",
-    });
-
-    const output = await new Response(query.stdout).text();
-
-    if ((await query.exited) !== 0) {
-        throw new Error("The database did not answer");
-    }
-
-    return (JSON.parse(output) as Answer[]).flatMap(({ results }) => results.rows);
-}
+/** Names stay empty until the database has a place for them. */
+const [[table] = []] = await ask("SELECT sql FROM sqlite_master WHERE name = 'people'");
+const makers = /\bname\b/.test(String(table)) ? MAKERS : "'' AS creator, '' AS maintainer";
 
 const rows = await ask(
-    `SELECT l.path, r.id, r.created, r.content FROM lessons l
-   JOIN revisions r ON r.id = l.published ORDER BY l.position`,
+    `SELECT l.path, r.id, r.created, r.content, ${makers}
+   FROM lessons l JOIN revisions r ON r.id = l.published ORDER BY l.position`,
 );
 
 if (!rows.length) {
     throw new Error("No lesson is published, so the site would be empty");
 }
 
-const lessons = rows.map(([path, revision, created, content]) => ({
+const lessons = rows.map(([path, revision, created, content, creator, maintainer]) => ({
     path: String(path),
     revision: Number(revision),
     created: String(created),
+    creator: String(creator),
+    maintainer: String(maintainer),
     content: JSON.parse(String(content)) as Stored,
 }));
 

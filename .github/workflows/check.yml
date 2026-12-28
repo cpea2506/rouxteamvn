@@ -24,4 +24,5 @@ jobs:
             - run: bun install --frozen-lockfile
             - run: bun run sample
             - run: bun run ci
+            - run: bun run check:browser
             - run: bun audit

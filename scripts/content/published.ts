@@ -1,12 +1,16 @@
 // Holds the published lessons on this computer, which the site is built from.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { bundleOf, type Stored } from "../../src/studio/shared/pages.ts";
+import { SETTINGS, tidiedAll } from "../../src/studio/settings.ts";
+import { upgraded, withMenu } from "../../src/studio/shared/upgrade.ts";
 import { SETTING_NAMES, type SettingName, type Settings } from "../../src/lib/content/settings.ts";
-import type { PageBundle } from "../../src/lib/content/english.ts";
+import type { PageBundle } from "../../src/lib/content/translations.ts";
+import { totalsOf, type Totals } from "../../src/lib/content/values.ts";
+import { HOME } from "../../src/studio/lessons.ts";
 
 const FOLDER = new URL("../../content/published/", import.meta.url);
 const LESSONS = new URL("lessons.json", FOLDER);
-const SETTINGS = new URL("settings.json", FOLDER);
+const LINKS = new URL("settings.json", FOLDER);
 
 export const PUBLISHED_MEDIA = "content/published/media";
 
@@ -20,10 +24,13 @@ export interface PublishedLesson {
     revision: number;
     /** When the revision was saved, as `2026-12-24 08:15:00`. */
     created: string;
+    /** Names of who made the page and who saved this copy, as far as they gave one. */
+    creator?: string;
+    maintainer?: string;
     content: Stored;
 }
 
-/** A page beside the lessons, such as the home page. */
+/** What belongs to the whole site, such as its name. */
 export interface PublishedSetting {
     path: SettingName;
     revision: number;
@@ -37,21 +44,31 @@ export interface Published {
 }
 
 export function readPublished(): Published {
-    if (!existsSync(LESSONS) || !existsSync(SETTINGS)) {
+    if (!existsSync(LESSONS) || !existsSync(LINKS)) {
         throw new Error(
             "There are no lessons yet. Run `bun run pull`, or `bun run sample` without a Cloudflare account",
         );
     }
 
     return {
-        lessons: JSON.parse(readFileSync(LESSONS, "utf8")) as PublishedLesson[],
-        settings: JSON.parse(readFileSync(SETTINGS, "utf8")) as PublishedSetting[],
+        lessons: (JSON.parse(readFileSync(LESSONS, "utf8")) as PublishedLesson[]).map((lesson) => ({
+            ...lesson,
+            content: upgraded(lesson.content),
+        })),
+        settings: JSON.parse(readFileSync(LINKS, "utf8")) as PublishedSetting[],
     };
 }
 
-/** Returns the pages beside the lessons by name, since the site cannot do without any of them. */
+/** Returns the settings by name, since the site cannot do without any of them. */
 export function settingsOf(settings: PublishedSetting[]): Settings {
-    const found = new Map(settings.map(({ path, content }) => [path, content]));
+    // Only what the site shows, since every reader downloads it.
+    const found = new Map(
+        settings.map(({ path, content }) => [
+            path,
+            tidiedAll(SETTINGS[path], withMenu(content as Record<string, unknown>)),
+        ]),
+    );
+
     const missing = SETTING_NAMES.filter((name) => !found.has(name));
 
     if (missing.length) {
@@ -65,14 +82,29 @@ export function settingsOf(settings: PublishedSetting[]): Settings {
 export const revisionsOf = ({ lessons, settings }: Published): Record<string, number> =>
     Object.fromEntries([...lessons, ...settings].map(({ path, revision }) => [path, revision]));
 
+/** Names the pages whose copy in a build is not the one that is published now. */
+export const staleIn = (built: Record<string, number>, published: Record<string, number>): string[] =>
+    [...new Set([...Object.keys(built), ...Object.keys(published)])].filter((path) => built[path] !== published[path]);
+
 export const publishedPictures = (): Picture[] =>
     readdirSync(new URL("media/", FOLDER)).map((file) => ({
         file,
         bytes: readFileSync(new URL(`media/${file}`, FOLDER)),
     }));
 
+/** Returns the path a page is opened at, which the home page does without. */
+export const addressOf = (path: string): string => (path === HOME ? "" : path);
+
 export const publishedBundles = (lessons: PublishedLesson[]): PageBundle[] =>
-    lessons.map(({ path, content }) => bundleOf(path, content));
+    lessons.map(({ path, created, creator = "", maintainer = "", content }) =>
+        bundleOf(addressOf(path), {
+            ...content,
+            history: { creator, maintainer, updated: created.slice(0, 10) },
+        }),
+    );
+
+/** Counts what the site has, for Studio to show where a page holds such a number. */
+export const totalsIn = ({ lessons }: Published): Totals => totalsOf(publishedBundles(lessons).map(({ page }) => page));
 
 export function writePublished({ lessons, settings, pictures }: Published & { pictures: Picture[] }): void {
     rmSync(FOLDER, { recursive: true, force: true });
@@ -83,5 +115,5 @@ export function writePublished({ lessons, settings, pictures }: Published & { pi
     }
 
     writeFileSync(LESSONS, JSON.stringify(lessons));
-    writeFileSync(SETTINGS, JSON.stringify(settings));
+    writeFileSync(LINKS, JSON.stringify(settings));
 }

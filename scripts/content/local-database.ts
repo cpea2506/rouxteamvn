@@ -1,11 +1,11 @@
 // Keeps the lesson database of this computer, which behaves like the one on Cloudflare.
 import { Database as Sqlite, type SQLQueryBindings } from "bun:sqlite";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import type { Database, Statement } from "../../src/studio/server/drafts.ts";
+import { MAKERS, type Database, type Statement } from "../../src/studio/server/drafts.ts";
 import type { SettingName } from "../../src/lib/content/settings.ts";
-import type { Stored } from "../../src/studio/shared/pages.ts";
 import { picturesIn } from "../../src/studio/server/rules.ts";
-import type { Picture, Published, PublishedSetting } from "./published.ts";
+import { storedFrom } from "../../src/studio/shared/upgrade.ts";
+import type { Picture, Published, PublishedLesson, PublishedSetting } from "./published.ts";
 
 const ROOT = new URL("../../", import.meta.url);
 const TYPES: Record<string, string> = { jpg: "image/jpeg" };
@@ -55,9 +55,12 @@ export interface Seed extends Published {
 
 const MIGRATIONS = new URL("migrations/", ROOT);
 
+/** Lists the migrations by name, in the order in which they run. */
+export const migrationFiles = (): string[] => readdirSync(MIGRATIONS).sort();
+
 /** Runs the migrations a database has not had yet, which one from before they were counted had one of. */
 function migrate(sqlite: Sqlite, isNew: boolean): void {
-    const files = readdirSync(MIGRATIONS).sort();
+    const files = migrationFiles();
     const { user_version: count } = sqlite.query("PRAGMA user_version").get() as { user_version: number };
 
     for (const file of files.slice(isNew ? 0 : Math.max(count, 1))) {
@@ -100,19 +103,23 @@ function fill({ sqlite }: LocalDatabase, publisher: string, { lessons, settings,
                 .run(file, TYPES[extension] ?? `image/${extension}`, AUTHOR, bytes);
         }
 
-        sqlite.query("INSERT INTO people VALUES (?, 'publisher')").run(publisher);
+        sqlite.run("UPDATE revisions SET is_kept = 1");
+        sqlite.query("INSERT INTO people (email, role) VALUES (?, 'publisher')").run(publisher);
     })();
 }
 
 /** Brings a database from an earlier version up to date, with the pages it could not hold before. */
 function upgrade({ sqlite }: LocalDatabase, seed: () => Seed): void {
-    sqlite.transaction(() => {
-        migrate(sqlite, false);
+    // Takes its turn from the start, since another Studio that opens now would otherwise fail at once.
+    sqlite
+        .transaction(() => {
+            migrate(sqlite, false);
 
-        if (!sqlite.query("SELECT 1 FROM settings").get()) {
-            addSettings(sqlite, seed().settings);
-        }
-    })();
+            if (!sqlite.query("SELECT 1 FROM settings").get()) {
+                addSettings(sqlite, seed().settings);
+            }
+        })
+        .immediate();
 }
 
 /** Opens the database, filling it the first time. */
@@ -142,13 +149,13 @@ export function openLocal(file: string, publisher: string, seed: () => Seed): Lo
 
 export function publishedIn({ sqlite }: LocalDatabase): Seed {
     const rows = sqlite
-        .query<{ path: string; revision: number; created: string; content: string }, []>(
-            `SELECT l.path, r.id AS revision, r.created, r.content FROM lessons l
-       JOIN revisions r ON r.id = l.published ORDER BY l.position`,
+        .query<Omit<PublishedLesson, "content"> & { content: string }, []>(
+            `SELECT l.path, r.id AS revision, r.created, r.content, ${MAKERS}
+       FROM lessons l JOIN revisions r ON r.id = l.published ORDER BY l.position`,
         )
         .all();
 
-    const lessons = rows.map((row) => ({ ...row, content: JSON.parse(row.content) as Stored }));
+    const lessons = rows.map((row) => ({ ...row, content: storedFrom(row.content) }));
 
     const settings = sqlite
         .query<{ path: SettingName; revision: number; content: string }, []>(

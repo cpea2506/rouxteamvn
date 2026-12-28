@@ -3,23 +3,24 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BuildMetafile } from "bun";
+import { flat } from "../src/lib/content/figures.ts";
 import type { Shown } from "../src/lib/content/present.ts";
 import { plain } from "../src/lib/content/runs.ts";
-import type { SiteContent } from "../src/lib/content/settings.ts";
-import type { DisplayBlock, FigureData, Page } from "../src/lib/content/types.ts";
-import { messages } from "../src/lib/messages.ts";
-import { stemOf } from "./content/english.ts";
-import { readPublished, revisionsOf, settingsOf } from "./content/published.ts";
+import { MAX_DESCRIPTION, type DisplayBlock, type FigureData, type Page } from "../src/lib/content/types.ts";
+import { SITE, tabTitle } from "../src/lib/identity.ts";
+import type { Localized } from "../src/lib/types.ts";
+import { WIDGETS, leavesOf } from "../src/studio/settings.ts";
+import { stemOf } from "./content/app-data.ts";
+import { addressOf, readPublished, revisionsOf, totalsIn } from "./content/published.ts";
 import { policyOf } from "./policy.ts";
+import { SITE_URL, STUDIO_URL } from "./studio-settings.ts";
 import { sveltePlugin } from "./svelte-plugin.ts";
-
-/** Where the site is published, which link previews and the sitemap need. */
-export const SITE_URL = new URL(process.env.SITE_URL || "https://rouxmethodvn.vi-n.workers.dev/").href;
 
 const DIST = "./dist";
 const SHARE_PICTURE = "share.png";
-/** Longest description that search engines show whole. */
-const MAX_DESCRIPTION = 160;
+/** Drawn from the icon of the tab, for phones that do not take one of lines. */
+const ICONS = ["icon-180.png", "icon-512.png"] as const;
+const MANIFEST = "site.webmanifest";
 
 type Server = typeof import("../src/server.ts");
 
@@ -76,6 +77,12 @@ function linesOf(block: Shown): string[] {
         case "moves":
         case "note":
             return block.lines.map(plain);
+        case "columns":
+            return block.columns.flatMap(({ blocks }) => blocks.flatMap(linesOf));
+        case "widget":
+            return leavesOf(WIDGETS[block.kind], block.data).flatMap(({ field, value }) =>
+                field.type === "words" ? [(value as Localized<string>).vi] : [],
+            );
         default:
             return "runs" in block ? [plain(block.runs)] : [];
     }
@@ -100,24 +107,46 @@ export function restOf(blocks: Shown[]): string {
     return parts.length ? `<div class="rest">${parts.join("")}</div>` : "";
 }
 
-/** Adds the end of the page and drops the comments, which only a page that is taken over needs. */
-function withRest(body: string, rest: string): string {
+/** Adds the end of the page and drops what only a page that is taken over needs, such as comments. */
+export function withRest(body: string, rest: string): string {
     let isPlaced = false;
 
-    return new HTMLRewriter()
-        .on("ul.lessons, nav.pager", {
-            element(element) {
-                if (!isPlaced) {
-                    element.before(rest, { html: true });
-                    isPlaced = true;
-                }
-            },
-        })
-        .transform(body.replace(/<!--[\s\S]*?-->/g, ""));
+    return (
+        new HTMLRewriter()
+            .on("nav.pager", {
+                element(element) {
+                    if (!isPlaced) {
+                        element.before(rest, { html: true });
+                        isPlaced = true;
+                    }
+                },
+            })
+            .on("article", {
+                element(element) {
+                    element.onEndTag((end) => {
+                        if (!isPlaced) {
+                            end.before(rest, { html: true });
+                        }
+                    });
+                },
+            })
+            // Svelte remembers here that a picture has loaded, which the policy of the site blocks with an error.
+            .on("[onload], [onerror]", {
+                element(element) {
+                    element.removeAttribute("onload");
+                    element.removeAttribute("onerror");
+                },
+            })
+            .transform(body.replace(/<!--[\s\S]*?-->/g, ""))
+    );
 }
 
 export function descriptionOf(page: Page): string | undefined {
-    const text = page.blocks.map(textOf).join(" ").replace(/\s+/g, " ").trim();
+    if (page.description) {
+        return page.description;
+    }
+
+    const text = flat(page.blocks).map(textOf).join(" ").replace(/\s+/g, " ").trim();
 
     if (text.length <= MAX_DESCRIPTION) {
         return text || undefined;
@@ -151,10 +180,10 @@ interface PageFile {
     scripts?: string[];
 }
 
-const addressOf = (path: string) => SITE_URL + (path ? `${encodeURI(path)}/` : "");
+const urlOf = (path: string) => SITE_URL + (path ? `${encodeURI(path)}/` : "");
 
-export function fill(template: string, site: SiteContent, { path, title, description, body, scripts }: PageFile) {
-    const fullTitle = title ? `${title} · ${site.name}` : site.name;
+export function fill(template: string, { path, title, description, body, scripts }: PageFile) {
+    const fullTitle = tabTitle(title);
 
     const set = (value: string) => ({
         element: (element: HTMLRewriterTypes.Element) => void element.setAttribute("content", value),
@@ -164,20 +193,23 @@ export function fill(template: string, site: SiteContent, { path, title, descrip
         ...(path === undefined
             ? []
             : [
-                  `<link rel="canonical" href="${addressOf(path)}" />`,
-                  `<meta property="og:url" content="${addressOf(path)}" />`,
+                  `<link rel="canonical" href="${urlOf(path)}" />`,
+                  `<meta property="og:url" content="${urlOf(path)}" />`,
               ]),
         `<meta property="og:image" content="${SITE_URL}${SHARE_PICTURE}" />`,
+        `<meta name="reports" content="${new URL("/api/report", STUDIO_URL)}" />`,
         '<meta property="og:image:width" content="1200" />',
         '<meta property="og:image:height" content="630" />',
+        `<link rel="manifest" href="/${MANIFEST}" />`,
+        `<link rel="apple-touch-icon" href="/${ICONS[0]}" />`,
         ...(scripts ?? []).map((file) => `<link rel="modulepreload" crossorigin href="${file}" />`),
     ];
 
     return new HTMLRewriter()
         .on("title", { element: (element) => void element.setInnerContent(fullTitle) })
-        .on('meta[property="og:site_name"]', set(site.name))
+        .on('meta[property="og:site_name"]', set(SITE.name))
         .on('meta[property="og:title"]', set(fullTitle))
-        .on('meta[name="description"], meta[property="og:description"]', set(description ?? site.description))
+        .on('meta[name="description"], meta[property="og:description"]', set(description ?? SITE.description))
         .on("head", { element: (element) => void element.append(head.join("\n"), { html: true }) })
         .on("#app", {
             element: (element) => void element.setInnerContent(body ?? "", { html: true }),
@@ -185,55 +217,73 @@ export function fill(template: string, site: SiteContent, { path, title, descrip
         .transform(template);
 }
 
+/** Tells a phone how the site looks on its home screen, where the icon has room for any shape around it. */
+const manifest = () => ({
+    name: SITE.name,
+    short_name: SITE.name,
+    description: SITE.description,
+    lang: "vi",
+    start_url: "/",
+    display: "standalone",
+    background_color: "#ffffff",
+    icons: ["any", "maskable"].map((purpose) => ({
+        src: `/${ICONS[1]}`,
+        sizes: "512x512",
+        type: "image/png",
+        purpose,
+    })),
+});
+
 export async function writePages(metafile: BuildMetafile): Promise<number> {
     const template = await Bun.file(`${DIST}/index.html`).text();
     const published = readPublished();
-    const { contact, practice, site } = settingsOf(published.settings);
-    const { draw, pagePaths } = await loadServer();
-    const pages: (PageFile & { path: string })[] = [];
-    const missing = published.lessons.filter(({ path }) => !pagePaths.includes(path));
+    const { draw, pagePaths, shownAt } = await loadServer();
+    const pages: (PageFile & { folder: string })[] = [];
+    const missing = published.lessons.filter(({ path }) => !pagePaths.includes(addressOf(path)));
 
     if (missing.length) {
         throw new Error(`No page for ${missing.map(({ path }) => path).join(", ")}`);
     }
 
-    for (const path of ["", ...pagePaths]) {
+    for (const folder of pagePaths) {
+        const path = shownAt(folder);
         const { page, body, rest } = await draw(path);
 
         pages.push({
+            folder,
             path,
-            title: page?.title,
-            description: page && descriptionOf(page),
+            // The home page goes by the name of the site and is described by it.
+            title: path ? page?.banner : undefined,
+            description: path && page ? descriptionOf(page) : undefined,
             body: withRest(body, restOf(rest)),
             scripts: scriptsOf(metafile, path),
         });
     }
 
-    // These two open with a movement or a random case, so their text comes with the scripts.
-    pages.push({ path: "practice", title: practice.title.vi });
-    pages.push({ path: "contact", title: contact.title.vi });
+    const addresses = pages
+        .filter(({ folder, path }) => folder === path)
+        .map(({ folder }) => `  <url><loc>${urlOf(folder)}</loc></url>`);
 
-    const addresses = pages.map(({ path }) => `  <url><loc>${addressOf(path)}</loc></url>`);
-
-    // Every reader has favourites of their own, and the other page only stands in without internet.
-    pages.push({ path: "favourites", title: messages.vi.navFavourites }, { path: "offline" });
+    // Only stands in for a page that cannot be opened without internet.
+    pages.push({ folder: "offline", path: "offline" });
 
     for (const page of pages) {
-        mkdirSync(`${DIST}/${page.path}`, { recursive: true });
-        await Bun.write(`${DIST}/${page.path}/index.html`, fill(template, site, page));
+        mkdirSync(`${DIST}/${page.folder}`, { recursive: true });
+        await Bun.write(`${DIST}/${page.folder}/index.html`, fill(template, page));
     }
 
     // Cloudflare shows this file for an address that does not exist, however deep it is.
-    await Bun.write(`${DIST}/404.html`, fill(template, site, {}));
+    await Bun.write(`${DIST}/404.html`, fill(template, {}));
 
-    // Studio asks for this file from its own address, to tell when a page is online.
+    // Studio asks for these files from its own address, to tell when a page is online and what the site has.
     await Bun.write(`${DIST}/release.json`, JSON.stringify(revisionsOf(published)));
+    await Bun.write(`${DIST}/totals.json`, JSON.stringify(totalsIn(published)));
 
     // A chunk or a picture changes its name with its content, so a browser may keep it for good.
     await Bun.write(
         `${DIST}/_headers`,
         `/*
-  Content-Security-Policy: ${policyOf(template, { isFramed: true })}
+  Content-Security-Policy: ${policyOf(template, { connect: [new URL(STUDIO_URL).origin], isFramed: true })}
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=()
@@ -244,6 +294,9 @@ export async function writePages(metafile: BuildMetafile): Promise<number> {
 /release.json
   Access-Control-Allow-Origin: *
   Cache-Control: no-store
+/totals.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
 `,
     );
 
@@ -255,7 +308,11 @@ ${addresses.join("\n")}
 </urlset>
 `,
     );
-    await Bun.write(`${DIST}/${SHARE_PICTURE}`, Bun.file(`./src/${SHARE_PICTURE}`));
+    await Bun.write(`${DIST}/${MANIFEST}`, JSON.stringify(manifest()));
+
+    for (const picture of [SHARE_PICTURE, ...ICONS]) {
+        await Bun.write(`${DIST}/${picture}`, Bun.file(`./src/${picture}`));
+    }
 
     return pages.length;
 }

@@ -31,7 +31,11 @@ const BLOCKED_TEXT: [reason: string, text: RegExp][] = [
         new RegExp(`^[\\s-]*(export\\s+)?[\\w-]*${SECRET}[\\w-]*\\s*[:=]\\s*(?=\\S*\\d)[\\w+/.=:-]{16,}\\s*$`, "i"),
     ],
     ["a setting of Studio", /\bSTUDIO_(ACCOUNT|DATABASE|TEAM|AUDIENCE)["']?\s*[:=]\s*["']?[\w.-]{8,}/],
+    ["an address of the real site, which belongs in .env", /[\w-]+\.workers\.dev\b/i],
     ["a deploy hook, which anyone could call", /deploy_hooks\/[\w-]{8,}/],
+    // Only the domains that are kept free for examples can belong to nobody.
+    ["an email address", /[\w.%+-]+@(?!(?:[\w-]+\.)*(?:example\.com|example|test)\b)(?:[\w-]+\.)+[a-z]{2,}\b/i],
+    ["an id, such as that of a database", /\b[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\b/i],
 ];
 
 /** Biggest file that belongs in the repository. */
@@ -42,6 +46,22 @@ export const unsafeName = (name: string): string | undefined =>
 
 export const isPicture = (name: string): boolean => PICTURE.test(name);
 
+/** Settings that `.env` keeps out of the repository, as docs/hosting.md lists them. */
+const PRIVATE = ["SITE_URL", "STUDIO_URL", "STUDIO_ACCOUNT", "STUDIO_DATABASE"];
+
+/** Returns what must stay private on this computer, by the name of the setting. Of an address only the host counts. */
+export const privateIn = (env: Record<string, string | undefined>): [name: string, value: string][] =>
+    PRIVATE.flatMap((name): [string, string][] => {
+        const value = env[name]?.trim().toLowerCase() ?? "";
+        const secret = URL.canParse(value) ? new URL(value).hostname : value;
+
+        return secret.length < 6 || secret === "localhost" ? [] : [[name, secret]];
+    });
+
 /** Returns what a line gives away, without repeating it. */
-export const unsafeText = (line: string): string | undefined =>
-    BLOCKED_TEXT.find(([, pattern]) => pattern.test(line))?.[0];
+export function unsafeText(line: string, own: [name: string, value: string][] = []): string | undefined {
+    const text = line.toLowerCase();
+    const [name] = own.find(([, value]) => text.includes(value)) ?? [];
+
+    return name ? `the value of ${name}` : BLOCKED_TEXT.find(([, pattern]) => pattern.test(line))?.[0];
+}

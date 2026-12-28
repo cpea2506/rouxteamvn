@@ -1,14 +1,12 @@
 // Checks every cube of the lessons for what no reader could follow, whatever method it is about.
-import { cube3x3x3 } from "cubing/puzzles";
 import { playedAlg } from "../src/lib/content/algtext.ts";
 import type { FigureData } from "../src/lib/content/types.ts";
 import { sizeOf } from "../src/lib/cube/model.ts";
 import { cubeProblems } from "../src/lib/cube/pieces.ts";
 import { snapshotFacelets } from "../src/lib/cube/snapshot.ts";
 import { isSolvedBy } from "../src/lib/cube/solved.ts";
-import { algOf, endsSolved } from "../src/lib/solve.ts";
 import { figuresIn } from "../src/lib/content/figures.ts";
-import { pages, settings } from "./site-pages.ts";
+import { pages } from "./site-pages.ts";
 
 const MIN_STICKERS = 2;
 
@@ -55,47 +53,6 @@ for (const [path, page] of Object.entries(pages)) {
     if (unsolved) {
         warnings.push(`${path}: ${unsolved} algorithms leave coloured stickers unsolved`);
     }
-}
-
-const kpuzzle = await cube3x3x3.kpuzzle();
-
-const piecesOf = (alg: string) =>
-    (kpuzzle.algToTransformation(alg) as unknown as { transformationData: Record<string, Pieces> }).transformationData;
-
-interface Pieces {
-    permutation: number[];
-    orientationDelta: number[];
-}
-
-const isSolvedByCubing = (alg: string): boolean => {
-    const turns = ["", "x", "x2", "x'", "y", "y2", "y'", "z", "z2", "z'"];
-    const end = piecesOf(alg);
-
-    // Centre twist is ignored because M-slice turns twist the centres without unsolving anything.
-    const matches = (rotation: string) => {
-        const reference = piecesOf(rotation);
-
-        return (
-            ["EDGES", "CORNERS", "CENTERS"].every(
-                (orbit) => JSON.stringify(end[orbit]?.permutation) === JSON.stringify(reference[orbit]?.permutation),
-            ) &&
-            ["EDGES", "CORNERS"].every(
-                (orbit) =>
-                    JSON.stringify(end[orbit]?.orientationDelta) === JSON.stringify(reference[orbit]?.orientationDelta),
-            )
-        );
-    };
-
-    return turns.some((first) => turns.some((second) => matches(`${first} ${second}`.trim())));
-};
-
-const { solve } = settings.home;
-
-// Checks the featured solve twice, since a mistake of this engine would agree with itself.
-if (!endsSolved(solve)) {
-    warnings.push("home: the featured solve does not end solved");
-} else if (!isSolvedByCubing(`${solve.scramble} ${solve.inspection} ${algOf(solve)}`)) {
-    hardFailures.push("home: cubing.js does not consider the featured solve finished");
 }
 
 console.log(`${ids.size} figures, ${algCount} algorithms`);

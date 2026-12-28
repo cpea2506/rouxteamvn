@@ -1,31 +1,22 @@
 // Builds Studio for the web and puts it on Cloudflare. `--dry-run` only checks the build.
-import { mkdirSync, rmSync } from "node:fs";
 import cf from "cf/package.json" with { type: "json" };
 import siteConfig from "../cloudflare.config.ts";
-import { SITE_URL } from "./build-pages.ts";
-import { writeFonts } from "./font-files.ts";
-import { policyOf } from "./policy.ts";
+import { FOLDER, OUTPUT, WORKER, buildStudio } from "./build-studio.ts";
+import { migrationFiles } from "./content/local-database.ts";
+import { ask } from "./content/web-database.ts";
 import { setting } from "./studio-settings.ts";
-import { sveltePlugin } from "./svelte-plugin.ts";
-
-/** A folder of its own, because the site is deployed from the root of the project. */
-const FOLDER = "./dist-studio";
-const OUTPUT = `${FOLDER}/.cloudflare/output/v1`;
-const WORKER = `${OUTPUT}/workers/default`;
 
 const text = (value: string) => ({ type: "text", value });
 
 const configOf = (policy: string) => ({
     name: "rouxmethodvn-studio",
     compatibilityDate: siteConfig.worker.compatibilityDate,
-    // Versions have addresses of their own, which the sign-in would not guard.
+    // Versions have addresses of their own, where an old one would stay open.
     previewUrls: false,
     env: {
         DB: { type: "d1", id: setting("STUDIO_DATABASE") },
         ASSETS: { type: "assets" },
-        SITE: text(SITE_URL),
-        TEAM: text(setting("STUDIO_TEAM")),
-        AUDIENCE: text(setting("STUDIO_AUDIENCE")),
+        SITE: text(setting("SITE_URL")),
         POLICY: text(policy),
         DEPLOY_HOOK: { type: "secret" },
         BACKUPS: { type: "r2", name: "rouxmethodvn-backups" },
@@ -46,37 +37,19 @@ const configOf = (policy: string) => ({
     },
 });
 
-rmSync(FOLDER, { recursive: true, force: true });
-mkdirSync(WORKER, { recursive: true });
+// Only trying out the build needs no database.
+if (!process.argv.includes("--dry-run")) {
+    const applied = (await ask("SELECT name FROM d1_migrations")).map(([name]) => String(name));
+    const missing = migrationFiles().filter((name) => !applied.includes(name));
 
-const results = await Promise.all([
-    Bun.build({
-        entrypoints: ["./src/studio/index.html"],
-        outdir: `${WORKER}/assets/studio`,
-        minify: true,
-        splitting: true,
-        plugins: [sveltePlugin()],
-    }),
-    Bun.build({
-        entrypoints: ["./src/studio/server/worker.ts"],
-        outdir: `${WORKER}/bundle`,
-        target: "browser",
-    }),
-]);
-
-for (const message of results.flatMap(({ logs }) => logs)) {
-    console.log(message);
+    if (missing.length) {
+        console.error(`The database lacks ${missing.join(", ")}. Run \`bunx cf d1 migrations apply <id>\` first`);
+        process.exit(1);
+    }
 }
 
-await writeFonts(`${WORKER}/assets/studio`);
+const policy = await buildStudio();
 
-// Every lesson has an address in Studio, and all of them open the one page at the root.
-const page = Bun.file(`${WORKER}/assets/studio/index.html`);
-// Studio asks the site itself when a page is online.
-const policy = policyOf(await page.text(), { connect: [new URL(SITE_URL).origin], isFramed: false });
-
-await Bun.write(`${WORKER}/assets/index.html`, page);
-await page.delete();
 await Bun.write(`${WORKER}/worker.config.json`, JSON.stringify(configOf(policy), null, 2));
 await Bun.write(
     `${OUTPUT}/config.json`,

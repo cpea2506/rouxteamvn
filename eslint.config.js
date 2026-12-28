@@ -56,6 +56,14 @@ export default defineConfig(
         languageOptions: { parserOptions: { parser: ts.parser, svelteConfig } },
     },
     {
+        // This runs in browsers and on Cloudflare, which have neither Bun nor the modules of Node.
+        files: ["src/**"],
+        rules: {
+            "no-restricted-globals": ["error", "Bun"],
+            "no-restricted-imports": ["error", { patterns: ["bun", "bun:*", "node:*"] }],
+        },
+    },
+    {
         // ProseMirror types node attributes as `any`, and only svelte-check knows the types of components.
         files: ["src/studio/**", "**/*.svelte"],
         ignores: ["src/studio/server/**", "src/studio/shared/**"],

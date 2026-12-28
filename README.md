@@ -1,9 +1,9 @@
-# Roux Method VN
+# Roux Team
 
 A Vietnamese and English guide to the Roux method for solving a 3x3 cube fast, with a cube to play in
-place of every picture. Read it at **[rouxmethodvn.vi-n.workers.dev](https://rouxmethodvn.vi-n.workers.dev/)**.
+place of every picture.
 
-![A lesson with two cubes, one of them in the middle of a move](docs/lesson.png)
+<img src="docs/lesson.png" width="420" alt="A lesson with two cubes, one of them in the middle of a move">
 
 ## What is interesting here
 
@@ -11,9 +11,13 @@ place of every picture. Read it at **[rouxmethodvn.vi-n.workers.dev](https://rou
   [`docs/cube.md`](docs/cube.md) explains the moves, the drawing and the touch.
 - **An editor that shows the real page.** Lessons are written in Studio, on the same components readers
   see. Two people can change one lesson at once. [`docs/studio.md`](docs/studio.md) explains how.
+
+    ![Studio with a cube selected and its settings on the right](docs/studio.png)
+
 - **Code draws, the database decides.** No lesson, text or colour of the guide is in the code.
 - **Little to download.** Every page is finished HTML, which reads without a script. A reader gets only the
-  page being read, and pages already opened work offline.
+  page being read, and pages already opened work offline. [`docs/site.md`](docs/site.md) follows a lesson from the
+  database to its page.
 
 ## Run it
 
@@ -26,13 +30,15 @@ bun run content  # turns the lessons into the data of the site
 bun run dev      # http://localhost:3000
 ```
 
-| Command           | What it does                                                    |
-| ----------------- | --------------------------------------------------------------- |
-| `bun run studio`  | Opens the lesson editor at http://localhost:3100/studio         |
-| `bun run build`   | Writes the finished site to `dist/`                             |
-| `bun run preview` | Shows `dist/` at http://localhost:4173                          |
-| `bun run pull`    | Fetches the real lessons, with access to the Cloudflare account |
-| `bun run ci`      | Runs every check and the build                                  |
+| Command                 | What it does                                                    |
+| ----------------------- | --------------------------------------------------------------- |
+| `bun run studio`        | Opens the lesson editor at http://localhost:3100/studio         |
+| `bun run build`         | Writes the finished site to `dist/`                             |
+| `bun run preview`       | Shows `dist/` at http://localhost:4173                          |
+| `bun run pull`          | Fetches the real lessons, with access to the Cloudflare account |
+| `bun run accounts`      | Copies the accounts made in the local Studio to the web         |
+| `bun run ci`            | Runs every check and the build                                  |
+| `bun run check:browser` | Tries the built site and Studio in a real browser               |
 
 ## Where things are
 
@@ -45,7 +51,7 @@ bun run dev      # http://localhost:3000
 | `src/studio/`             | The lesson editor, with its server in `server/`            |
 | `scripts/`                | Building, checking and publishing                          |
 | `migrations/`             | The tables of the database                                 |
-| `tests/`                  | Tests, all without a browser                               |
+| `tests/`                  | Tests without a browser                                    |
 | `content/`, `src/content` | Lessons on this computer, which Git ignores                |
 
 The lessons are in a Cloudflare D1 database. [`docs/hosting.md`](docs/hosting.md) tells how the site, the
@@ -60,5 +66,7 @@ For code, read [`CONTRIBUTING.md`](CONTRIBUTING.md). For a security problem, rea
 ## License
 
 The code is MIT licensed, see [`LICENSE`](LICENSE). The guide's text, algorithms and pictures belong to
-Roux Method VN and the authors of [the original site](https://sites.google.com/view/rouxmethodvn/), which
+Roux Team VN and the authors of [the original site](https://sites.google.com/view/rouxmethodvn/), which
 is kept as an archive. See [`NOTICE`](NOTICE).
+
+The address of the site is left out of this repository on purpose.

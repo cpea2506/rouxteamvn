@@ -1,19 +1,30 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import type { EnglishData, PageBundle } from "../../src/lib/content/english.ts";
 import { figuresIn } from "../../src/lib/content/figures.ts";
-import type { PracticeSet, Settings } from "../../src/lib/content/settings.ts";
-import { trainerCasesOf } from "../../src/lib/content/trainer.ts";
+import type { Settings } from "../../src/lib/content/settings.ts";
+import type { PageBundle, TranslatedSite } from "../../src/lib/content/translations.ts";
 import type { SearchEntry, Site, SiteIndex } from "../../src/lib/content/types.ts";
-import { stemOf } from "./english.ts";
+import { LOCALES, SOURCE, TRANSLATIONS, localized, type Localized } from "../../src/lib/types.ts";
+import { HOME } from "../../src/studio/lessons.ts";
+import { leadsOf } from "./site-index.ts";
+import { translatedSite } from "./translations.ts";
 
-const APP = new URL("../../src/content/app/", import.meta.url);
+type Translated = Partial<Localized<TranslatedSite>>;
 
-// Pages without a translation keep their Vietnamese entries, and so do the algorithm entries.
-function englishSearch(site: Site, english: EnglishData): SearchEntry[] {
+/** Returns the file name of a page, where the home page has no path of its own. */
+export const stemOf = (path: string): string => path.replaceAll("/", "__") || HOME;
+
+const titlesOf = (pages: Record<string, { title: string }>): Record<string, string> =>
+    Object.fromEntries(Object.entries(pages).map(([path, { title }]) => [path, title]));
+
+// Pages without a translation keep their original entries, and so do the algorithm entries.
+function searchIn(site: Site, translated: TranslatedSite | undefined): SearchEntry[] {
+    if (!translated) {
+        return site.search;
+    }
+
     return [
-        ...english.search,
+        ...translated.search,
         ...site.search.flatMap((entry): SearchEntry[] => {
-            if (!(entry.path in english.pages)) {
+            if (!(entry.path in translated.pages)) {
                 return [entry];
             }
 
@@ -21,31 +32,22 @@ function englishSearch(site: Site, english: EnglishData): SearchEntry[] {
                 return [];
             }
 
-            return [{ ...entry, title: english.algTitles[entry.id] ?? entry.title }];
+            return [{ ...entry, title: translated.algTitles[entry.id] ?? entry.title }];
         }),
     ];
 }
 
-function buildIndex(site: Site, english: EnglishData, settings: Settings): SiteIndex {
+function buildIndex(site: Site, translated: Translated, settings: Settings): SiteIndex {
     const pages = Object.values(site.pages);
-
-    const casesOf = ({ source, groups }: PracticeSet) => {
-        const page = site.pages[source];
-
-        return page ? trainerCasesOf(page, groups).length : 0;
-    };
+    const leads = leadsOf(site.nav, site.pages);
 
     return {
         nav: site.nav,
-        order: site.order,
-        titles: Object.fromEntries(pages.map((page) => [page.path, page.title])),
-        englishTitles: Object.fromEntries(Object.entries(english.pages).map(([path, page]) => [path, page.title])),
+        order: site.order.filter((path) => !(path in leads)),
+        leads,
+        titles: localized((locale) => titlesOf((locale === SOURCE ? site.pages : translated[locale]?.pages) ?? {})),
         colors: Object.fromEntries(pages.flatMap(({ path, color }) => (color ? [[path, color]] : []))),
         settings,
-        stats: {
-            cubes: pages.reduce((total, page) => total + figuresIn(page.blocks).length, 0),
-            cases: settings.practice.sets.reduce((total, set) => total + casesOf(set), 0),
-        },
         learnable: Object.fromEntries(
             pages.map((page) => [
                 page.path,
@@ -57,34 +59,39 @@ function buildIndex(site: Site, english: EnglishData, settings: Settings): SiteI
     };
 }
 
-/** Writes the site as a small index, one file per page and the search lists, so a reader only
- * downloads the page being read. */
-export function writeAppData(site: Site, english: EnglishData, settings: Settings): void {
-    const paths = Object.keys(site.pages);
+const loaders = (name: string, files: [string, string][]): string[] => [
+    `export const ${name}: Record<string, () => Promise<{ default: unknown }>> = {`,
+    ...files.map(([key, file]) => `  "${key}": () => import("./${file}"),`),
+    "};",
+];
 
-    const texts: Record<string, string> = {
-        "index.json": JSON.stringify(buildIndex(site, english, settings)),
-        "search-vi.json": JSON.stringify(site.search),
-        "search-en.json": JSON.stringify(englishSearch(site, english)),
+/** Returns the site as a small index, one file per page and the search lists, so a reader only
+ * downloads the page being read. */
+export function appDataOf(site: Site, bundles: PageBundle[], settings: Settings): Record<string, string> {
+    const translated: Translated = Object.fromEntries(
+        TRANSLATIONS.map((locale) => [locale, translatedSite(locale, bundles)]),
+    );
+
+    // Last, so no list names a page that is not written yet.
+    return {
+        ...Object.fromEntries(
+            bundles.map((bundle) => [`pages/${stemOf(bundle.page.path)}.json`, JSON.stringify(bundle)]),
+        ),
+        "index.json": JSON.stringify(buildIndex(site, translated, settings)),
+        ...Object.fromEntries(
+            LOCALES.map((locale) => [`search-${locale}.json`, JSON.stringify(searchIn(site, translated[locale]))]),
+        ),
         "pages.ts": [
             "// Generated by scripts/build-content.ts. Do not edit.",
-            "export const PAGES: Record<string, () => Promise<{ default: unknown }>> = {",
-            ...paths.map((path) => `  "${path}": () => import("./pages/${stemOf(path)}.json"),`),
-            "};",
+            ...loaders(
+                "PAGES",
+                Object.keys(site.pages).map((path) => [path, `pages/${stemOf(path)}.json`]),
+            ),
+            ...loaders(
+                "SEARCH",
+                LOCALES.map((locale) => [locale, `search-${locale}.json`]),
+            ),
             "",
         ].join("\n"),
     };
-
-    for (const path of paths) {
-        const bundle: PageBundle = { page: site.pages[path]!, english: english.pages[path] };
-
-        texts[`pages/${stemOf(path)}.json`] = JSON.stringify(bundle);
-    }
-
-    rmSync(APP, { recursive: true, force: true });
-    mkdirSync(new URL("pages/", APP), { recursive: true });
-
-    for (const [name, text] of Object.entries(texts)) {
-        writeFileSync(new URL(name, APP), text);
-    }
 }

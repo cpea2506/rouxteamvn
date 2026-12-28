@@ -1,0 +1,27 @@
+name: A fault in the code
+description: Something on the site or in Studio does not work
+body:
+    - type: textarea
+      id: problem
+      attributes:
+          label: What happened?
+          description: Also say what you expected instead.
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: How can it be repeated?
+          description: The page, and what you pressed there.
+      validations:
+          required: true
+    - type: input
+      id: browser
+      attributes:
+          label: Browser and device
+          placeholder: Firefox on Windows, Safari on an iPhone
+      validations:
+          required: true
+    - type: markdown
+      attributes:
+          value: A mistake in a lesson does not belong here. Use the link at the end of that lesson instead.

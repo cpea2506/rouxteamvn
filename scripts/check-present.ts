@@ -1,7 +1,7 @@
 // Proves that drawing structure back into the pages never adds, drops or reorders any words.
+import { flat } from "../src/lib/content/figures.ts";
 import { present, type Shown } from "../src/lib/content/present.ts";
 import { plain as words } from "../src/lib/content/runs.ts";
-import type { DisplayBlock } from "../src/lib/content/types.ts";
 import { pages } from "./site-pages.ts";
 
 /** List markers are the only thing the shapes remove, so they are ignored on both sides. */
@@ -11,7 +11,7 @@ function textOf(block: Shown): string {
     switch (block.type) {
         case "paragraph":
             return words(block.runs);
-        case "label":
+        case "line":
         case "heading":
             return words(block.runs);
         case "list":
@@ -39,13 +39,13 @@ let failures = 0;
 const counts: Record<string, number> = {};
 
 for (const page of Object.values(pages)) {
-    const shown = present(page);
+    const shown = flat(present(page));
 
     for (const block of shown) {
         counts[block.type] = (counts[block.type] ?? 0) + 1;
     }
 
-    const before = normalize(page.blocks.map((block: DisplayBlock) => textOf(block)).join(""));
+    const before = normalize(flat(page.blocks).map(textOf).join(""));
     const after = normalize(shown.map(textOf).join(""));
 
     if (before !== after) {
@@ -59,5 +59,5 @@ if (failures) {
 }
 
 console.log(
-    `presentation ok (${["outline", "label", "result", "moves", "note"].map((k) => `${k} ${counts[k] ?? 0}`).join(", ")})`,
+    `presentation ok (${["outline", "line", "result", "moves", "note"].map((k) => `${k} ${counts[k] ?? 0}`).join(", ")})`,
 );

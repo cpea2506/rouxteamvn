@@ -12,6 +12,10 @@ const result = await Bun.build({
     minify: true,
     splitting: true,
     metafile: true,
+    // Leaves out the checks of Svelte that only help its developers.
+    conditions: ["production"],
+    // Read by the page to know that the script for no internet is there.
+    define: { "process.env.NODE_ENV": JSON.stringify("production") },
     plugins: [sveltePlugin()],
 });
 
