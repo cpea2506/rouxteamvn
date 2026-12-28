@@ -1,32 +1,38 @@
 <script lang="ts">
+    import { tick } from "svelte";
     import Outline, { type OutlineItem } from "./Outline.svelte";
+    import { isCalm } from "./calm.ts";
     import { t } from "./i18n.svelte.ts";
     import { href, route } from "./router.svelte.ts";
-    import { watchParts } from "./reading.ts";
 
     interface Props {
-        headings: OutlineItem[];
-        /** Whether the page has all its headings yet. */
-        isWhole: boolean;
+        items: OutlineItem[];
+        /** Id of the part being read, which stays in sight. */
+        active: string;
     }
 
-    let { headings, isWhole }: Props = $props();
+    let { items, active }: Props = $props();
 
-    let activeId = $state("");
+    let frame = $state<HTMLElement>();
 
+    // Scrolls only the outline, where the browser would move the page behind it as well.
     $effect(() => {
-        void isWhole;
+        void active;
 
-        return watchParts(
-            headings.map(({ id }) => id),
-            (id) => (activeId = id),
-        );
+        void tick().then(() => {
+            const row = frame?.querySelector<HTMLElement>("[aria-current]");
+
+            frame?.scrollTo({
+                top: row ? row.offsetTop - frame.clientHeight / 2 : 0,
+                behavior: isCalm() ? "instant" : "smooth",
+            });
+        });
     });
 </script>
 
-<nav aria-label={t("onThisPage")}>
+<nav aria-label={t("onThisPage")} bind:this={frame}>
     <p class="title">{t("onThisPage")}</p>
-    <Outline items={headings} active={activeId} hrefOf={(id) => href(route.path, id)} />
+    <Outline {items} {active} hrefOf={(id) => href(route.path, id)} />
 </nav>
 
 <style lang="scss">

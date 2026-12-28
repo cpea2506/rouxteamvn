@@ -62,22 +62,32 @@ async function serve(
     };
 }
 
-/** Finds the first lesson with a cube that can be played, whatever lessons there are. */
-function playedLesson(): string {
+/** Finds the first lesson whose content fits, whatever lessons there are. */
+function lessonWith(what: string, fits: (page: string) => boolean): string {
     const { order } = JSON.parse(readFileSync(new URL("index.json", APP), "utf8")) as Pick<Site, "order">;
 
     const path = order.find((each) => {
         const file = new URL(`pages/${each.replaceAll("/", "__")}.json`, APP);
 
-        return existsSync(file) && /"algs":\[\{/.test(readFileSync(file, "utf8"));
+        return existsSync(file) && fits(readFileSync(file, "utf8"));
     });
 
     if (!path) {
-        throw new Error("No lesson has a cube to play");
+        throw new Error(`No lesson has ${what}`);
     }
 
     return path;
 }
+
+const playedLesson = (): string => lessonWith("a cube to play", (page) => /"algs":\[\{/.test(page));
+
+const partedLesson = (): string =>
+    lessonWith("several parts", (page) => {
+        // A translation has the same headings once more.
+        const [original = ""] = page.split('"translations"');
+
+        return original.split('"type":"heading","level":2').length > 2 && !original.includes('"hides"');
+    });
 
 function expect(isTrue: boolean, what: string): void {
     if (!isTrue) {
@@ -180,6 +190,30 @@ const trials: Record<string, Trial> = {
         await page.locator(".feedback .good, .feedback .bad").waitFor();
         await page.locator(".feedback .button").click();
         await page.locator(".options button:enabled").first().waitFor();
+    },
+    "the outline shows the part being read": async (page, site) => {
+        await page.setViewportSize({ width: 1600, height: 900 });
+        await page.goto(`${site}/${partedLesson()}/`);
+
+        const part = page.locator(".toc a.part").nth(1);
+
+        await part.click();
+        await page.locator(".toc a.part[aria-current=location]").waitFor();
+        expect((await part.getAttribute("aria-current")) === "location", "Another part is marked");
+    },
+    "a phone steps from part to part": async (page, site) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${site}/${partedLesson()}/`);
+
+        for (const [side, count] of [
+            ["next", "1/"],
+            ["next", "2/"],
+            ["previous", "1/"],
+        ]) {
+            // Pressed by a script, since looking for a button can scroll the page as well.
+            await page.locator(`nav.parts .${side}`).evaluate((step) => (step as HTMLElement).click());
+            await page.locator("nav.parts .count", { hasText: count }).waitFor();
+        }
     },
     "a draft is saved": async (page, _, studio) => {
         const words = `Thử lưu ${Date.now()}`;

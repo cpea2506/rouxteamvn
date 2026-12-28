@@ -17,6 +17,7 @@
     import Toc from "./lib/Toc.svelte";
     import Tooltip from "./lib/Tooltip.svelte";
     import TopBar from "./lib/TopBar.svelte";
+    import { watchParts } from "./lib/reading.ts";
     import { PREFERENCES } from "./lib/preferences.ts";
     import { Chosen } from "./lib/preferences.svelte.ts";
     import { href, linkTo, replace, route, startRouter } from "./lib/router.svelte.ts";
@@ -92,8 +93,13 @@
     const layout = $derived(shape?.layout);
     const shows = (part: PagePart): boolean => !layout?.hides?.includes(part);
     /** Headings to jump to, of which a single one is no list. */
-    const headings = $derived(shape && shows("outline") ? outlineOf(shape) : []);
-    const isOutlined = $derived(headings.length > 1);
+    const headings = $derived.by(() => {
+        const all = shape && shows("outline") ? outlineOf(shape) : [];
+
+        return all.length > 1 ? all : [];
+    });
+    /** Id of the part being read, which nobody has reached at the top of a page. */
+    let part = $state("");
 
     const pane = new LessonPane(() => shows("lists"));
 
@@ -125,6 +131,20 @@
 
     let isWhole = $state(false);
     let isFirst = true;
+
+    // Looks for the headings again once a long page has all of them.
+    $effect(() => {
+        void isWhole;
+
+        if (!page) {
+            return;
+        }
+
+        return watchParts(
+            headings.map(({ id }) => id),
+            (id) => (part = id),
+        );
+    });
 
     // Reads the anchor and the path of the shown page, never the page itself, or switching language
     // would scroll the reader back to the top.
@@ -196,12 +216,12 @@
         />
     </Pane>
 
-    <div class={["page", layout?.width, { outlined: isOutlined }]}>
+    <div class={["page", layout?.width, { outlined: headings.length }]}>
         <!-- The footer ends the text and not the outline beside it, which it would push under the top bar. -->
         <div class="middle">
             <main id="main" bind:this={main} tabindex="-1">
                 {#if page}
-                    {#key page.path}<PageView {page} bind:isWhole />{/key}
+                    {#key page.path}<PageView {page} {headings} {part} bind:isWhole />{/key}
                 {:else if failedPath}
                     <LoadFailed />
                 {:else if isLoading}
@@ -216,8 +236,8 @@
             <Footer links={settings.site.links} />
         </div>
 
-        {#if page && isOutlined}
-            <div class="toc"><Toc {headings} {isWhole} /></div>
+        {#if page && headings.length}
+            <div class="toc"><Toc items={headings} active={part} /></div>
         {/if}
     </div>
 </div>

@@ -7,15 +7,20 @@
     import { REPORT_LINK } from "./report.ts";
     import { href, linkTo } from "./router.svelte.ts";
     import { accentOf, ancestors, lessonsUnder, neighbours, shownAt } from "./site.ts";
+    import type { OutlineItem } from "./Outline.svelte";
     import type { Page, PagePart } from "./content/types.ts";
 
     interface Props {
         page: Page;
+        /** Headings to jump to, of which there are none or several. */
+        headings: OutlineItem[];
+        /** Id of the part being read. */
+        part: string;
         /** Whether all of the page is there, which a long one takes a moment for. */
         isWhole?: boolean;
     }
 
-    let { page, isWhole = $bindable(false) }: Props = $props();
+    let { page, headings, part, isWhole = $bindable(false) }: Props = $props();
 
     const crumbs = $derived(ancestors(page.path));
     const shows = (part: PagePart): boolean => !page.layout?.hides?.includes(part);
@@ -47,7 +52,7 @@
     {/snippet}
 
     {#snippet intro()}
-        {#if shows("outline")}<PartsMenu {page} />{/if}
+        {#if headings.length}<PartsMenu items={headings} active={part} />{/if}
     {/snippet}
 
     {#snippet bottom()}

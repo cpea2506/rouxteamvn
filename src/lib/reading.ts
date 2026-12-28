@@ -5,19 +5,40 @@ const READING_LINE = 0.35;
 export function watchParts(ids: string[], onread: (id: string) => void): () => void {
     const elements = ids.flatMap((id) => document.getElementById(id) ?? []);
 
-    // Everything above the line counts as seen, so a heading reports each time it crosses the line.
-    const observer = new IntersectionObserver(
-        () => {
-            const line = innerHeight * READING_LINE + 1;
+    const report = () => {
+        // The page has gone, and the next one is not there yet.
+        if (!elements[0]?.isConnected) {
+            return;
+        }
 
-            onread(elements.findLast((each) => each.getBoundingClientRect().top <= line)?.id ?? "");
-        },
-        { rootMargin: `999999px 0px -${(1 - READING_LINE) * 100}% 0px` },
-    );
+        const line = innerHeight * READING_LINE + 1;
+        const isAtEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+
+        // A jump moves the focus to its heading, which counts even with the next one close below.
+        const jumped = elements.find((each) => each === document.activeElement);
+        const top = jumped?.getBoundingClientRect().top ?? -1;
+        const isThere = top >= 0 && (top <= line || (isAtEnd && top < innerHeight));
+
+        onread((isThere ? jumped : elements.findLast((each) => each.getBoundingClientRect().top <= line))?.id ?? "");
+    };
+
+    // Everything above the line counts as seen, so a heading reports each time it crosses the line.
+    const crossing = new IntersectionObserver(report, {
+        rootMargin: `999999px 0px -${(1 - READING_LINE) * 100}% 0px`,
+    });
+
+    const leaving = new IntersectionObserver(report);
 
     for (const element of elements) {
-        observer.observe(element);
+        crossing.observe(element);
+        leaving.observe(element);
     }
 
-    return () => observer.disconnect();
+    document.addEventListener("focusin", report);
+
+    return () => {
+        crossing.disconnect();
+        leaving.disconnect();
+        document.removeEventListener("focusin", report);
+    };
 }

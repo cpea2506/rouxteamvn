@@ -15,7 +15,7 @@
     const progress = $derived({ done: learned.count(ids), total: ids.length });
 </script>
 
-{#if progress.total}
+{#if progress.done}
     <span data-tip={t("learnedProgress", progress)}>{progress.done}/{progress.total}</span>
 {/if}
 
