@@ -352,16 +352,26 @@ export const CASES: Record<Topic, Case[]> = {
         on(
             [
                 "Kéo một rubik vào giữa các rubik khác",
-                "Rubik nhập vào nhóm đó. Muốn tách ra, chọn {@splitRow} trong menu của rubik.",
+                "Rubik nhập vào nhóm đó. Muốn tách ra, kéo nó ra ngoài hoặc chọn {@splitRow} trong menu của rubik.",
             ],
             [
                 "You drop a cube between others",
-                "It joins their group. To part them, choose {@splitRow} in the menu of the cube.",
+                "It joins their group. To part them, drag it out or choose {@splitRow} in the menu of the cube.",
             ],
         ),
         on(
-            ["Dùng điện thoại", "Không kéo được. Hãy bấm vào nút chấm rồi chọn {@moveUp} hoặc {@moveDown}."],
-            ["You are on a phone", "Blocks cannot be dragged. Tap the dots and choose {@moveUp} or {@moveDown}."],
+            ["Đang kéo thì đổi ý", "Nhấn Esc, hoặc thả ra bên lề trang. Khối trở về chỗ cũ."],
+            ["You change your mind while dragging", "Press Esc, or let go beside the text. The block goes back."],
+        ),
+        on(
+            [
+                "Dùng điện thoại",
+                "Chạm vào khối rồi kéo sáu chấm. Rubik, hình và nút thì giữ ngón tay một chút rồi kéo thẳng.",
+            ],
+            [
+                "You are on a phone",
+                "Tap a block and drag its dots. A cube, a picture or buttons can also be held for a moment and dragged.",
+            ],
         ),
     ],
     languages: [

@@ -8,6 +8,7 @@ import { ALIGNS, type SiteValue } from "../lib/content/types.ts";
 import type { Locale } from "../lib/types.ts";
 import { valueIn } from "../lib/content/values.ts";
 import type { WidgetSite } from "../lib/widgets/site.ts";
+import { isControl } from "./carry.ts";
 import CubeCard from "./CubeCard.svelte";
 import { cubeOf, widgetOf } from "./document.ts";
 import { store } from "./lessons.ts";
@@ -34,10 +35,6 @@ function select(view: EditorView, pos: number): void {
     view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
     view.focus();
 }
-
-/** What a card answers by itself, while the rest of it selects the card. */
-const isControl = (target: EventTarget | null): boolean =>
-    target instanceof Element && Boolean(target.closest("button, canvas"));
 
 /** The card plays and turns as on the reading page, and none of that changes the lesson. */
 const cube: NodeViewConstructor = (node, view, getPos): NodeView => {

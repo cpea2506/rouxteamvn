@@ -32,6 +32,7 @@
     import SettingsWindow from "./SettingsWindow.svelte";
     import SignIn from "./SignIn.svelte";
     import Toolbar from "./Toolbar.svelte";
+    import { isDropped } from "./carry.ts";
     import { blockIn, showCompany } from "./company.ts";
     import { LessonEditor } from "./editor.svelte.ts";
     import { FIRST, GUIDE, OWN_PAGES } from "./guide.ts";
@@ -426,8 +427,10 @@
         document.title = title ? `${title} · ${STUDIO_NAME}` : STUDIO_NAME;
     });
 
-    /** Where the chosen cube or picture stands, and nothing while the cursor is in text. */
-    const atom = $derived(editor.current?.node.type.isAtom ? editor.current.pos : undefined);
+    /** Where a cube or picture stands that was chosen to be changed, and nothing while the cursor is in text. */
+    const atom = $derived(
+        editor.current?.node.type.isAtom && !isDropped(editor.state) ? editor.current.pos : undefined,
+    );
 
     // A cube or a picture is changed in the panel, which a small screen keeps closed.
     $effect(() => {

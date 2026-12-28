@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { NodeSelection, type Command } from "prosemirror-state";
+    import type { Command } from "prosemirror-state";
     import type { Snippet } from "svelte";
     import Icon, { type IconName } from "../lib/Icon.svelte";
     import InsertMenu from "./InsertMenu.svelte";
     import Menu from "../lib/Menu.svelte";
     import { duplicate, joinGrid, move, remove, splitGrid } from "./blocks.ts";
-    import { carry, dimmed, gliding, posOf } from "./carry.ts";
+    import { gliding, isCarrying, pickUp, posOf } from "./carry.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
     import { say, type StudioKey } from "./messages.ts";
     import { nodes } from "./schema.ts";
@@ -78,8 +78,7 @@
     });
 
     $effect(() => {
-        // The handle stays with its block while one of its menus is open, and under a quick pointer that starts to
-        // drag it, or the browser finds nothing there to drag.
+        // The handle stays with its block while one of its menus is open, and while a pointer drags the block.
         const isInUse = ({ buttons }: PointerEvent) => buttons || root?.querySelector(":popover-open");
 
         const onmove = (event: PointerEvent) => {
@@ -124,33 +123,6 @@
             page.removeEventListener("pointerleave", onleave);
         };
     });
-
-    /** Hands the block to the text editor, which then draws where it will land. */
-    function drag(event: DragEvent): void {
-        const { view } = editor;
-
-        if (!view || !target || !event.dataTransfer) {
-            return;
-        }
-
-        const selection = NodeSelection.create(view.state.doc, target.pos);
-
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", target.node.textContent || " ");
-        carry(view, event, target.pos);
-        view.dispatch(view.state.tr.setSelection(selection));
-        view.dragging = { slice: selection.content(), move: true };
-    }
-
-    /** Forgets a block that was let go outside the text, or the next drop would insert it. */
-    function endDrag(): void {
-        const { view } = editor;
-
-        if (view) {
-            view.dragging = null;
-            view.dispatch(dimmed(view.state.tr));
-        }
-    }
 </script>
 
 {#snippet item(icon: IconName, key: StudioKey, command: Command, close: () => void)}
@@ -171,7 +143,7 @@
 
 {#if target}
     <div
-        class={["handle", { cube: isCube, inner: isInColumn }]}
+        class={["handle", { cube: isCube, inner: isInColumn, gone: isCarrying(editor.state) }]}
         bind:this={root}
         style:top={`${box.top}px`}
         style:left={`${box.left}px`}
@@ -191,7 +163,15 @@
                 />
             {/snippet}
         </Menu>
-        <Menu label={say("blockMenu")} icon="grip" ondragstart={drag} ondragend={endDrag}>
+        <Menu
+            label={say("blockMenu")}
+            icon="grip"
+            ongrab={(event) => {
+                if (editor.view && at !== undefined) {
+                    pickUp(editor.view, event, at);
+                }
+            }}
+        >
             {#snippet children(close)}
                 {@render item("up", isCube ? "moveEarlier" : "moveUp", gliding(move(-1, at)), close)}
                 {@render item("down", isCube ? "moveLater" : "moveDown", gliding(move(1, at)), close)}
@@ -229,8 +209,14 @@
             }
         }
 
-        :global(> .icon-button[draggable="true"]) {
+        // Hidden and not left out, because a finger that is still down belongs to it.
+        &.gone {
+            visibility: hidden;
+        }
+
+        :global(> .icon-button.grip) {
             cursor: grab;
+            touch-action: none;
 
             &:active {
                 cursor: grabbing;

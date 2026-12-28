@@ -42,8 +42,10 @@ The panel beside a lesson shows one thing at a time. Its path, such as `Lesson â
 selected to all it stands in, and each has its settings on tabs. A new setting goes to the thing it changes, never to
 what lies inside it.
 
-Lessons, blocks and the rows of a list are dragged ([`drag.ts`](../src/studio/drag.ts)), and each also has arrows or a
-menu for the keyboard and for touch. Escape puts back what is being dragged. A switch, a slider, a menu and the moves
+Lessons and the rows of a list are dragged by [`drag.ts`](../src/studio/drag.ts), and the blocks of a lesson by
+[`carry.ts`](../src/studio/carry.ts). Both follow the pointer or a finger through [`hold.ts`](../src/studio/hold.ts),
+and each also has arrows or a menu for the keyboard. While a block is held, the text has a real gap for it, and the
+lesson itself changes only once, at the drop. Escape puts back what is being dragged. A switch, a slider, a menu and the moves
 of an algorithm also follow a pointer that is pressed and slid ([`slide.ts`](../src/lib/slide.ts)). Their thumb is
 plain at rest, and turns to glass while it is held or on its way to what was clicked.
 

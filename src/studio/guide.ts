@@ -1043,8 +1043,8 @@ export const ENTRIES: Entry[] = [
             ),
             w("Bấm dấu cộng để thêm một khối bên dưới.", "Click the plus to add a block below."),
             w(
-                "Kéo sáu chấm để di chuyển, hoặc bấm vào đó để mở menu.",
-                "Drag the dots to move the block, or click them for its menu.",
+                "Kéo sáu chấm tới chỗ mới, các khối khác tự nhường chỗ. Bấm vào sáu chấm để mở menu.",
+                "Drag the dots to a new place, and the other blocks make room. Click them for the menu.",
             ),
         ],
         samples: [],

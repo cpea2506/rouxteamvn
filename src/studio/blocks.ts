@@ -1,6 +1,6 @@
 // Moves, copies, adds and removes the blocks of a page, also inside columns.
 import type { Attrs, Node, ResolvedPos } from "prosemirror-model";
-import { type Command, NodeSelection, TextSelection, type Transaction } from "prosemirror-state";
+import { type Command, type EditorState, NodeSelection, TextSelection, type Transaction } from "prosemirror-state";
 import { children, cubeOf } from "./document.ts";
 import type { WidgetKind } from "../lib/content/widgets.ts";
 import { SOURCE } from "../lib/types.ts";
@@ -50,15 +50,16 @@ export function firstUnfinished(doc: Node): { pos: number; entry: number } | und
     return found;
 }
 
-const selected = (tr: Transaction, pos: number): Transaction => {
+/** Puts the cursor into a block, or selects one that has no text of its own. */
+function chosen(tr: Transaction, pos: number): Transaction {
     const node = tr.doc.nodeAt(pos);
 
-    return (
-        node && NodeSelection.isSelectable(node) && node.isAtom
-            ? tr.setSelection(NodeSelection.create(tr.doc, pos))
-            : tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)))
-    ).scrollIntoView();
-};
+    return node && NodeSelection.isSelectable(node) && node.isAtom
+        ? tr.setSelection(NodeSelection.create(tr.doc, pos))
+        : tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)));
+}
+
+const selected = (tr: Transaction, pos: number): Transaction => chosen(tr, pos).scrollIntoView();
 
 /** Returns how deep the list or the page lies in which the place at the cursor can move. */
 function depthToMove($pos: ResolvedPos): number {
@@ -156,35 +157,42 @@ const leaveGrid =
         return true;
     };
 
+/**
+ * Puts a block into another place of the page or of a column, and a cube also into a row of cubes. Returns the
+ * change with the place that the block or the cube then has.
+ */
+export function relocated({ doc, tr }: EditorState, from: number, to: number): { tr: Transaction; pos: number } {
+    const node = doc.nodeAt(from)!;
+    const { parent } = doc.resolve(from);
+    const isIntoRow = doc.resolve(to).parent.type === nodes.grid;
+    const isNewRow = node.type === nodes.cube && !isIntoRow;
+    const cubes = node.type === nodes.grid ? node.content : node;
+    // A column cannot be without a line to write in.
+    const rest = parent.type === nodes.column && parent.childCount === 1 ? nodes.paragraph.create() : [];
+
+    tr.replaceWith(from, from + node.nodeSize, rest);
+
+    const place = tr.mapping.map(to);
+    const { parent: frame } = tr.doc.resolve(place);
+    const block = isNewRow ? nodes.grid.create(null, node) : isIntoRow ? cubes : node;
+    // The line that keeps an empty column open gives way to the first block.
+    const isOpen = frame.type === nodes.column && frame.childCount === 1 && isEmptyLine(frame.child(0));
+    const start = isOpen ? tr.doc.resolve(place).start() : place;
+    const pos = isNewRow || (node.type === nodes.grid && !isIntoRow) ? start + 1 : start;
+
+    tr.replaceWith(start, isOpen ? start + frame.content.size : start, block);
+
+    return { tr: chosen(tr, pos), pos };
+}
+
 /** Moves a block at the edge of a column into the next one, or out of the outermost. */
 const leaveColumn =
     (direction: -1 | 1, $pos: ResolvedPos, depth: number): Command =>
     (state, dispatch) => {
-        const column = $pos.node(depth);
-        const index = $pos.index(depth);
-        const node = column.child(index);
-        const from = $pos.posAtIndex(index, depth);
         // One step further lies inside the column beside this one, or outside all of them.
         const to = (direction < 0 ? $pos.before(depth) : $pos.after(depth)) + direction;
 
-        if (dispatch) {
-            // A column cannot be without a line to write in.
-            const rest = column.childCount === 1 ? nodes.paragraph.create() : [];
-            const tr = state.tr.replaceWith(from, from + node.nodeSize, rest);
-            const place = tr.mapping.map(to);
-            const { parent } = tr.doc.resolve(place);
-
-            // The line that keeps an empty column open gives way to the first block.
-            if (parent.type === nodes.column && parent.childCount === 1 && isEmptyLine(parent.child(0))) {
-                const start = tr.doc.resolve(place).start();
-
-                dispatch(selected(tr.replaceWith(start, start + parent.content.size, node), start));
-
-                return true;
-            }
-
-            dispatch(selected(tr.insert(place, node), place));
-        }
+        dispatch?.(relocated(state, $pos.posAtIndex($pos.index(depth), depth), to).tr.scrollIntoView());
 
         return true;
     };

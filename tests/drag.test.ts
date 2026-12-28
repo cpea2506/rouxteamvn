@@ -1,14 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-    moved,
-    placeFor,
-    reachOf,
-    resisted,
-    scrollSpeed,
-    shiftFor,
-    springFrom,
-    type Span,
-} from "../src/studio/drag.ts";
+import { moved, placeFor, reachOf, resisted, shiftFor, springFrom } from "../src/studio/drag.ts";
+import { scrollSpeed, type Span } from "../src/studio/hold.ts";
 
 /** Three rows with a gap of 10, where the second one is as tall as a lesson that holds others. */
 const ROWS: Span[] = [

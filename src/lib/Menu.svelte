@@ -19,9 +19,8 @@
         /** Set for a menu that adds to the button before it. */
         isNarrow?: boolean;
         disabled?: boolean;
-        /** Dragging the button, for the handle that moves a block. */
-        ondragstart?: (event: DragEvent) => void;
-        ondragend?: () => void;
+        /** Hears of a press that can become a drag, for the grip that moves a block. */
+        ongrab?: (event: PointerEvent) => void;
         children: Snippet<[close: () => void]>;
     }
 
@@ -36,8 +35,7 @@
         isActive = false,
         isNarrow = false,
         disabled = false,
-        ondragstart,
-        ondragend,
+        ongrab,
         children,
     }: Props = $props();
 
@@ -70,7 +68,7 @@
 
     /** Opens at once for a mouse, which can slide to an item and let go there. */
     function onPress(event: PointerEvent): void {
-        if (event.button || event.pointerType !== "mouse" || ondragstart || isOpen) {
+        if (event.button || event.pointerType !== "mouse" || isOpen) {
             return;
         }
 
@@ -136,20 +134,17 @@
     type="button"
     class={[
         caption === undefined ? "icon-button" : "caption",
-        { active: isActive, open: isOpen, narrow: isNarrow, worded: word || face },
+        { active: isActive, open: isOpen, narrow: isNarrow, worded: word || face, grip: ongrab },
     ]}
     {disabled}
-    draggable={Boolean(ondragstart)}
     aria-label={[label, chosen ?? caption].filter(Boolean).join(": ")}
     data-tip={label}
     popovertarget={id}
     bind:this={trigger}
     style:anchor-name={`--${id}`}
-    onmousedown={(event) => !ondragstart && event.preventDefault()}
-    onpointerdown={onPress}
+    onmousedown={(event) => event.preventDefault()}
+    onpointerdown={ongrab ?? onPress}
     onclick={onClick}
-    {ondragstart}
-    {ondragend}
 >
     {#if caption !== undefined}
         {#if chosen}<i class={{ empty: !fill }} style:background={fill}></i>{/if}

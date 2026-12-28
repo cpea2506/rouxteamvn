@@ -235,34 +235,79 @@
         }
     }
 
-    // Fades out and back, and gives way to whatever else a block has to say about its own changes.
-    :where(.ProseMirror > *, .column > *, .cell) {
-        transition: opacity var(--quick) var(--ease);
+    .carrying {
+        cursor: grabbing;
     }
 
+    // Leaves its room to the gap, and keeps its size, so that nothing in it is drawn anew.
     .away {
-        opacity: 0.35;
+        position: absolute;
+        visibility: hidden;
+        pointer-events: none;
     }
 
-    // The block under the pointer, drawn out of sight. The room around it is for its shadow.
+    // Waits for what was held to arrive.
+    .landing {
+        visibility: hidden;
+    }
+
+    // The room for a held block, made of an empty one like it, so it has the same margins.
+    .gap {
+        min-height: 0;
+        visibility: hidden;
+    }
+
+    // Cells that take their rows from the grid would ignore a height of their own.
+    .gallery > .gap {
+        display: block;
+    }
+
+    // A held block, which is lifted like a row of a list and otherwise looks as it does on the page.
     .carried {
         position: fixed;
-        top: 0;
-        left: -200vw;
-        padding: 24px;
+        inset: 0 auto auto 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        overflow: visible;
+        pointer-events: none;
+        scale: 1.02;
+        transition: scale var(--quick) var(--ease);
 
-        > div {
-            max-height: 280px;
-            padding: 16px;
-            border: 1px solid var(--line-strong);
+        @starting-style {
+            scale: 1;
+        }
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset: -8px -12px;
             border-radius: var(--radius);
             background: var(--bg);
-            box-shadow: 0 8px 20px #{"rgb(0 0 0 / 0.22)"};
-            overflow: hidden;
+            box-shadow:
+                0 0 0 1px var(--edge),
+                0 12px 28px -6px #{"rgb(0 0 0 / 0.32)"};
+            transition: opacity var(--quick) var(--ease);
 
-            > * {
-                margin: 0;
+            @starting-style {
+                opacity: 0;
             }
+        }
+
+        &.landing {
+            visibility: visible;
+
+            &::before {
+                opacity: 0;
+            }
+        }
+
+        > * {
+            position: relative;
+            max-width: none;
+            margin: 0;
         }
     }
 

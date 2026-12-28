@@ -1,23 +1,51 @@
-// Shows a block that is dragged as a card under the pointer, and lets the blocks glide when they change places.
+// Lets a block of the lesson be picked up, while the others make room for it wherever it could go.
 import type { Node } from "prosemirror-model";
-import { NodeSelection, Plugin, PluginKey, type Command, type Transaction } from "prosemirror-state";
+import { type Command, type EditorState, Plugin, PluginKey, TextSelection } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import { isCalm } from "../lib/calm.ts";
 import { curveOf, glideTime } from "../lib/motion.ts";
+import { relocated } from "./blocks.ts";
+import { Ghost } from "./ghost.ts";
+import { Hold, Scroller, type Held, type Point } from "./hold.ts";
+import { placeAt, roomOf, type Box, type Room } from "./places.ts";
 import { nodes } from "./schema.ts";
 
-interface Point {
-    x: number;
-    y: number;
-}
-
-/** Largest picture of a block, so the place it is dragged to stays in sight. */
-const WIDTH = 320;
-const HEIGHT = 240;
+/** Height of the zone at both ends of the window in which the page scrolls on, which the bars above lie in. */
+const ZONE = 120;
+/** Pixels beside the text at which a block goes back to its place, since nobody drops it there on purpose. */
+const ASIDE = 90;
 /** Name of the animations here, which tells them from those of the blocks themselves. */
 const GLIDE = "glide";
+/** What can be picked up by itself, since a press on it does not go into any text. */
+const WHOLE = ".cell, .picture, .frame, .part";
 
-const key = new PluginKey<DecorationSet>("carry");
+/** Tells what a card answers by itself, while the rest of it selects or lifts the card. */
+export const isControl = (target: EventTarget | null): boolean =>
+    target instanceof Element && Boolean(target.closest("button, canvas"));
+
+interface Carried {
+    /** Place of the block that is away, or of its row when a cube stood there alone. */
+    from: number;
+    /** Place that the gap is in. */
+    to: number;
+    gap: HTMLElement;
+    width: number;
+}
+
+interface Carrying {
+    carried?: Carried;
+    /** Place of a block whose picture is still on its way there. */
+    landing?: number;
+    /** Set while the chosen block is one that has only just been moved. */
+    isDropped?: boolean;
+}
+
+const key = new PluginKey<Carrying>("carry");
+
+export const isCarrying = (state: EditorState): boolean => Boolean(key.getState(state)?.carried);
+
+/** Tells that a block is chosen because it was moved, and not to change what is in it. */
+export const isDropped = (state: EditorState): boolean => Boolean(key.getState(state)?.isDropped);
 
 /** Returns where a block of the page is that draws this element. */
 export function posOf(view: EditorView, dom: Element): number | undefined {
@@ -34,242 +62,386 @@ export function posOf(view: EditorView, dom: Element): number | undefined {
     return found;
 }
 
-/** Dims a block while it is away, or none again. */
-export const dimmed = (tr: Transaction, at?: number): Transaction => tr.setMeta(key, { at });
+/** Lists what can stand beside or below something else, each after what it stands in. */
+function blocksOf(view: EditorView): { node: Node; dom: HTMLElement }[] {
+    const found: { node: Node; dom: HTMLElement }[] = [];
 
-/** Copies a block as it looks. A copied canvas is empty, and a copied frame would load its website again. */
-function copyOf(block: HTMLElement): HTMLElement {
-    const copy = block.cloneNode(true) as HTMLElement;
-    const drawn = block.querySelectorAll("canvas");
+    view.state.doc.descendants((node, pos) => {
+        const dom = view.nodeDOM(pos);
 
-    copy.querySelectorAll("canvas").forEach((canvas, i) => {
-        const picture = drawn[i];
-
-        if (picture?.width && picture.height) {
-            canvas.getContext("2d")?.drawImage(picture, 0, 0);
+        if (dom instanceof HTMLElement) {
+            found.push({ node, dom });
         }
+
+        return node.type === nodes.grid || node.type === nodes.columns || node.type === nodes.column;
     });
-    copy.querySelectorAll("iframe").forEach((frame) => frame.removeAttribute("src"));
-    copy.classList.remove("ProseMirror-selectednode");
 
-    return copy;
+    return found;
 }
 
-/** Moves the blocks of one text to their new places, instead of letting them jump. */
-class Glide {
-    /** Where each block was, by what it says and by its element, since a change keeps only one of them. */
-    private before: Map<Node | Element, Point> | undefined;
-    /** Where the block on the card is, seen from the pointer. */
-    private held: Point = { x: 0, y: 0 };
+/**
+ * Changes the text, whose blocks then glide to their new places from wherever they are. Returns where they
+ * belong, seen from the corner of the text.
+ */
+function glide(view: EditorView, change: () => void): Map<Element, Box> {
+    const corner = () => view.dom.getBoundingClientRect();
+    const { left, top } = corner();
+    // By what a block says and by its element, since a change keeps only one of them.
+    const before = new Map<Node | Element, Point>();
 
-    constructor(private readonly view: EditorView) {}
+    for (const { node, dom } of blocksOf(view)) {
+        const { x, y } = dom.getBoundingClientRect();
+        const place = { x: x - left, y: y - top };
 
-    /** Puts the card under the pointer in place of the picture that the browser would take. */
-    lift({ dataTransfer, clientX, clientY }: DragEvent, pos: number): void {
-        const { view } = this;
-        const block = view.nodeDOM(pos);
-        const host = view.dom.parentElement;
-
-        if (!(block instanceof HTMLElement) || !host || !dataTransfer) {
-            return;
-        }
-
-        const { left, top, width, height } = block.getBoundingClientRect();
-        const type = view.state.doc.nodeAt(pos)?.type;
-        const isText = type?.isTextblock || type === nodes.bullet_list || type === nodes.ordered_list;
-        // Text and a cube fit into less room, while anything else only looks right in the width it was made for.
-        const wide = isText || type === nodes.cube ? Math.min(width, WIDTH) : width;
-        const card = document.createElement("div");
-        const copy = copyOf(block);
-
-        card.className = "carried";
-        card.append(document.createElement("div"));
-        card.firstElementChild?.append(copy);
-        copy.style.width = `${wide}px`;
-        host.append(card);
-
-        // Only the end of a long text is cut off, since small letters could not be read.
-        if (!isText) {
-            copy.style.zoom = String(Math.min(WIDTH / wide, HEIGHT / copy.offsetHeight, 1));
-        }
-
-        const outer = card.getBoundingClientRect();
-        const inner = copy.getBoundingClientRect();
-        const share = (at: number, size: number, whole: number) => Math.min(Math.max(at / size, 0), 1) * whole;
-        const x = share(clientX - left, width, outer.width);
-        const y = share(clientY - top, height, outer.height);
-
-        this.held = { x: inner.x - outer.x - x, y: inner.y - outer.y - y };
-        dataTransfer.setDragImage(card, x, y);
-        // The browser takes its picture once this event is over.
-        setTimeout(() => card.remove());
+        before.set(node, place).set(dom, place);
     }
 
-    /** Notes where everything is, right before a change. A block that is dropped comes from the pointer. */
-    remember(dropped?: { node: Node; at: Point }): void {
-        const { left, top } = this.view.dom.getBoundingClientRect();
+    change();
 
-        this.before = new Map();
+    const blocks = blocksOf(view);
 
-        for (const { node, dom } of this.blocks) {
-            const { x, y } = dom.getBoundingClientRect();
-            const place = { x: x - left, y: y - top };
-
-            this.before.set(node, place).set(dom, place);
-        }
-
-        if (dropped) {
-            const { node, at } = dropped;
-
-            this.before.set(node, { x: at.x + this.held.x - left, y: at.y + this.held.y - top });
-        }
-
-        // A change that comes to nothing must not leave this behind for the next one.
-        queueMicrotask(() => (this.before = undefined));
+    for (const { dom } of blocks) {
+        dom.getAnimations()
+            .filter(({ id }) => id === GLIDE)
+            .forEach((each) => each.cancel());
     }
 
-    play(): void {
-        const { before, view, blocks } = this;
+    const now = corner();
 
-        this.before = undefined;
+    const found = blocks.map(({ node, dom }) => {
+        const { x, y, width, height } = dom.getBoundingClientRect();
+        const box = { left: x - now.x, top: y - now.y, right: x - now.x + width, bottom: y - now.y + height };
+        const old = before.get(node) ?? before.get(dom);
+        const by = old && { x: old.x - box.left, y: old.y - box.top };
+        const isSeen = [y, y + (by?.y ?? 0)].some((at) => at < innerHeight && at + height > 0);
 
-        if (!before || isCalm()) {
-            return;
+        return { dom, box, by, isSeen: isSeen && !dom.matches(".away, .landing") };
+    });
+
+    const ways = new Map(found.map(({ dom, by }) => [dom as Element, by]));
+    const timing = { id: GLIDE, duration: glideTime(), easing: curveOf("--ease") };
+
+    for (const { dom, by, isSeen } of isCalm() ? [] : found) {
+        let around = dom.parentElement;
+
+        while (around && !ways.has(around)) {
+            around = around.parentElement;
         }
 
-        for (const { dom } of blocks) {
-            dom.getAnimations()
-                .filter(({ id }) => id === GLIDE)
-                .forEach((each) => each.cancel());
-        }
+        // What stands in a moving column already goes along with it.
+        const { x, y } = (around && ways.get(around)) ?? { x: 0, y: 0 };
+        const way = by && { x: by.x - x, y: by.y - y };
 
-        const { left, top } = view.dom.getBoundingClientRect();
-        const timing = { id: GLIDE, duration: glideTime(), easing: curveOf("--ease") };
-
-        const found = blocks.map(({ node, dom }) => {
-            const { x, y, height } = dom.getBoundingClientRect();
-            const old = before.get(node) ?? before.get(dom);
-            const by = old && { x: old.x + left - x, y: old.y + top - y };
-            const isSeen = [y, y + (by?.y ?? 0)].some((at) => at < innerHeight && at + height > 0);
-
-            return { dom, by, isSeen };
-        });
-
-        const ways = new Map(found.map(({ dom, by }) => [dom as Element, by]));
-
-        for (const { dom, by, isSeen } of found) {
-            let around = dom.parentElement;
-
-            while (around && !ways.has(around)) {
-                around = around.parentElement;
-            }
-
-            // What stands in a moving column already goes along with it.
-            const { x, y } = (around && ways.get(around)) ?? { x: 0, y: 0 };
-            const way = by && { x: by.x - x, y: by.y - y };
-
-            if (way && isSeen && Math.hypot(way.x, way.y) > 1) {
-                dom.animate([{ translate: `${way.x}px ${way.y}px` }, { translate: "0 0" }], timing);
-            }
+        if (way && isSeen && Math.hypot(way.x, way.y) > 1) {
+            dom.animate([{ translate: `${way.x}px ${way.y}px` }, { translate: "0 0" }], timing);
         }
     }
 
-    /** Lists what can stand beside or below something else, each after what it stands in. */
-    private get blocks(): { node: Node; dom: HTMLElement }[] {
-        const { view } = this;
-        const found: { node: Node; dom: HTMLElement }[] = [];
-
-        view.state.doc.descendants((node, pos) => {
-            const dom = view.nodeDOM(pos);
-
-            if (dom instanceof HTMLElement) {
-                found.push({ node, dom });
-            }
-
-            return node.type === nodes.grid || node.type === nodes.columns || node.type === nodes.column;
-        });
-
-        return found;
-    }
+    return new Map(found.map(({ dom, box }) => [dom, box]));
 }
-
-const glides = new WeakMap<EditorView, Glide>();
 
 /** Lets the blocks glide when a command moves one of them. */
 export const gliding =
     (command: Command): Command =>
     (state, dispatch, view) => {
+        let isDone = false;
+        const run = () => void (isDone = command(state, dispatch, view));
+
         if (dispatch && view) {
-            glides.get(view)?.remember();
+            glide(view, run);
+        } else {
+            run();
         }
 
-        return command(state, dispatch, view);
+        return isDone;
     };
 
-/** Shows a block as the card that is dragged, and dims it where it still is. */
-export function carry(view: EditorView, event: DragEvent, pos: number): void {
-    glides.get(view)?.lift(event, pos);
-    view.dispatch(dimmed(view.state.tr, pos));
-}
+/** Carries one block of a text at a time, from the press to the place where it lands. */
+class Carrier {
+    private readonly hold: Hold;
+    /** What is still on its way to its place. */
+    private flying: Ghost | undefined;
+    private isGone = false;
 
-export const carrier = new Plugin<DecorationSet>({
-    key,
-    state: {
-        init: () => DecorationSet.empty,
-        apply(tr, away) {
-            const change = tr.getMeta(key) as { at?: number } | undefined;
+    constructor(private readonly view: EditorView) {
+        this.hold = new Hold(view.dom);
+    }
 
-            if (!change) {
-                return tr.getMeta("uiEvent") === "drop" ? DecorationSet.empty : away.map(tr.mapping, tr.doc);
+    destroy(): void {
+        this.isGone = true;
+        this.hold.destroy();
+        this.flying?.remove();
+    }
+
+    press(event: PointerEvent, pos: number, isGrip = false): void {
+        const isTouch = event.pointerType !== "mouse";
+
+        this.hold.start(event, (from) => this.lift(pos, from, isTouch), isGrip);
+    }
+
+    private lift(pos: number, start: Point, isTouch: boolean): Held | undefined {
+        const { view } = this;
+
+        this.settle();
+
+        const { doc } = view.state;
+        const node = doc.nodeAt(pos);
+        const block = view.nodeDOM(pos);
+        const host = view.dom.parentElement;
+
+        if (!node || !host || !(block instanceof HTMLElement)) {
+            return undefined;
+        }
+
+        const isCube = node.type === nodes.cube;
+        const $pos = doc.resolve(pos);
+        // The row of a cube that stands alone goes along with it.
+        const from = isCube && $pos.parent.childCount === 1 ? $pos.before() : pos;
+        const thing = { node: doc.nodeAt(from)!, pos: from };
+        const home = from + thing.node.nodeSize;
+        const isInColumn = doc.resolve(from).parent.type === nodes.column;
+        const ghost = new Ghost(host, block, node, start);
+        const scroller = new Scroller(view.dom, start.y, ZONE);
+        const { width } = block.getBoundingClientRect();
+
+        // Taken before the block is hidden, which it must not have from it.
+        const empty = block.cloneNode() as HTMLElement;
+        const row = document.createElement("div");
+
+        empty.removeAttribute("id");
+        empty.classList.remove("ProseMirror-selectednode");
+        empty.classList.add("gap");
+        row.className = "gallery alone gap";
+
+        let to = home;
+        let room: Room;
+        let height = 0;
+        let isFitted = false;
+
+        /** Moves the gap, which the text then lays itself out around as if the block were there. */
+        const open = (next: number) => {
+            const isRow = doc.resolve(next).parent.type === nodes.grid;
+            const gap = (isCube && !isRow ? row : empty).cloneNode() as HTMLElement;
+
+            to = next;
+
+            const boxes = glide(view, () => {
+                view.dispatch(view.state.tr.setMeta(key, { carried: { from, to, gap, width } }));
+                // Some blocks are only as wide as what is in them, which the gap has nothing of.
+                isFitted ||= !height && Math.abs(gap.offsetWidth - width) > 1;
+
+                const most = isFitted ? Math.min(width, gap.parentElement?.clientWidth ?? width) : gap.offsetWidth;
+
+                height = ghost.fit(isCube && !isRow ? width : most);
+                gap.style.height = `${height}px`;
+            });
+
+            room = roomOf(doc, 0, thing, (at) => {
+                const dom = view.nodeDOM(at);
+                const box = dom instanceof Element ? boxes.get(dom) : undefined;
+
+                return box && box.right > box.left ? box : undefined;
+            });
+        };
+
+        const placeOf = ({ x }: Point): number => {
+            const corner = view.dom.getBoundingClientRect();
+            const box = ghost.box;
+            const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+
+            if (x < corner.left - ASIDE || x > corner.right + ASIDE) {
+                return home;
             }
 
-            const { at } = change;
-            const node = at === undefined ? null : tr.doc.nodeAt(at);
+            // A cube pushes others away from its middle, and anything else with its upper and lower edge.
+            const reach = isCube
+                ? { ...middle, top: middle.y, bottom: middle.y }
+                : {
+                      x: isInColumn ? box.left + 8 : x,
+                      y: box.top + Math.min(height / 2, 20),
+                      top: box.top,
+                      bottom: box.top + height,
+                  };
 
-            return node && at !== undefined
-                ? DecorationSet.create(tr.doc, [Decoration.node(at, at + node.nodeSize, { class: "away" })])
-                : DecorationSet.empty;
+            const place = placeAt(
+                room,
+                {
+                    x: reach.x - corner.left,
+                    y: reach.y - corner.top,
+                    top: reach.top - corner.top,
+                    bottom: reach.bottom - corner.top,
+                },
+                to,
+            );
+
+            return place >= from && place <= home ? home : place;
+        };
+
+        const land = (place: number, speed: Point) => {
+            const { state } = view;
+            const isKnown = isCarrying(state);
+            const isMoved = isKnown && place !== home;
+            const { tr, pos: at } = isMoved ? relocated(state, from, place) : { tr: state.tr, pos };
+
+            this.flying = ghost;
+
+            if (this.isGone || !isKnown) {
+                // Somebody else has changed the text, so the block is wherever that has put it.
+                return this.settle();
+            }
+
+            const boxes = glide(view, () => view.dispatch(tr.setMeta(key, { landing: at, isDropped: isMoved })));
+            const { landing } = key.getState(view.state) ?? {};
+            const target = landing === undefined ? null : view.nodeDOM(landing);
+            const box = target instanceof HTMLElement ? boxes.get(target) : undefined;
+
+            if (isMoved && !isTouch) {
+                view.focus();
+            }
+
+            if (!(target instanceof HTMLElement) || !box || isCalm()) {
+                return this.settle();
+            }
+
+            const isLike = ghost.isLike(box);
+            const corner = view.dom.getBoundingClientRect();
+
+            if (!isLike) {
+                this.uncover();
+                target.animate([{ opacity: 0 }, { opacity: 1 }], glideTime() / 2);
+            }
+
+            void ghost
+                .land({ left: box.left + corner.left, top: box.top + corner.top }, speed, !isLike)
+                .then(() => this.flying === ghost && this.settle());
+        };
+
+        open(home);
+
+        return {
+            follow: (at, elapsed) => {
+                if (!isCarrying(view.state)) {
+                    return this.hold.letGo();
+                }
+
+                scroller.step(at.y, elapsed);
+                ghost.follow(at);
+
+                const next = placeOf(at);
+
+                if (next !== to) {
+                    open(next);
+                }
+            },
+            drop: (speed) => land(to, speed),
+            putBack: () => land(home, { x: 0, y: 0 }),
+        };
+    }
+
+    /** Shows the block itself again in place of its picture. */
+    private settle(): void {
+        const { flying } = this;
+
+        this.flying = undefined;
+        flying?.remove();
+
+        if (flying && !this.isGone) {
+            this.uncover();
+        }
+    }
+
+    private uncover(): void {
+        const { state } = this.view;
+        const { landing, isDropped } = key.getState(state) ?? {};
+
+        if (landing !== undefined) {
+            this.view.dispatch(state.tr.setMeta(key, { isDropped }));
+        }
+    }
+}
+
+const carriers = new WeakMap<EditorView, Carrier>();
+
+/** Waits for a press on the grip of a block to become a drag of the block. */
+export const pickUp = (view: EditorView, event: PointerEvent, pos: number): void =>
+    carriers.get(view)?.press(event, pos, true);
+
+export const carrier = new Plugin<Carrying>({
+    key,
+    state: {
+        init: () => ({}),
+        apply(tr, value) {
+            const change = tr.getMeta(key) as Carrying | undefined;
+
+            if (change || !(tr.docChanged || tr.selectionSet)) {
+                return change ?? value;
+            }
+
+            if (value.carried) {
+                return tr.docChanged ? {} : value;
+            }
+
+            return value.landing === undefined ? {} : { landing: tr.mapping.map(value.landing) };
         },
     },
     props: {
-        decorations: (state) => key.getState(state),
-        handleDrop(view, { clientX: x, clientY: y }, { content, openStart }, isMoved) {
-            const node = content.firstChild;
+        attributes: (state): Record<string, string> => (isCarrying(state) ? { class: "carrying" } : {}),
+        decorations(state) {
+            const { carried, landing } = key.getState(state) ?? {};
 
-            if (isMoved && node && !openStart) {
-                glides.get(view)?.remember({ node, at: { x, y } });
+            const dressed = (pos: number, attrs: Record<string, string>) =>
+                Decoration.node(pos, pos + (state.doc.nodeAt(pos)?.nodeSize ?? 0), attrs);
+
+            if (carried) {
+                const { from, to, gap, width } = carried;
+
+                return DecorationSet.create(state.doc, [
+                    dressed(from, { class: "away", style: `width: ${width}px` }),
+                    Decoration.widget(to, gap, { side: -1, ignoreSelection: true }),
+                ]);
             }
 
-            return false;
+            return landing === undefined
+                ? DecorationSet.empty
+                : DecorationSet.create(state.doc, [dressed(landing, { class: "landing" })]);
+        },
+        handleDOMEvents: {
+            pointerdown(view, event) {
+                const { target } = event;
+                const block = target instanceof Element && !isControl(target) && target.closest(WHOLE);
+                const pos = block ? posOf(view, block) : undefined;
+
+                if (pos !== undefined) {
+                    carriers.get(view)?.press(event, pos);
+                }
+
+                return false;
+            },
+            // A press on it chooses it once more, which changes nothing that would be heard otherwise.
+            click(view) {
+                if (isDropped(view.state)) {
+                    view.dispatch(view.state.tr.setMeta(key, {}));
+                }
+
+                return false;
+            },
+            // The browser would drag a picture of its own, while only selected text is left to it.
+            dragstart(view, event) {
+                const isWhole = event.target instanceof Element && event.target.closest(WHOLE);
+
+                if (isWhole || !(view.state.selection instanceof TextSelection)) {
+                    event.preventDefault();
+                }
+
+                return false;
+            },
         },
     },
     view(view) {
-        const glide = new Glide(view);
+        const each = new Carrier(view);
 
-        // The text editor hears this first, so what is dragged is known by now.
-        const start = (event: DragEvent) => {
-            const { selection } = view.state;
-            const { node } = (view.dragging ?? {}) as { node?: NodeSelection };
-            const dragged = node ?? (selection instanceof NodeSelection ? selection : undefined);
+        carriers.set(view, each);
 
-            if (view.dragging && dragged) {
-                carry(view, event, dragged.from);
-            }
-        };
-
-        const end = () => view.dispatch(dimmed(view.state.tr));
-
-        glides.set(view, glide);
-        view.dom.addEventListener("dragstart", start);
-        view.dom.addEventListener("dragend", end);
-
-        return {
-            update: (_view, { doc }) => doc !== view.state.doc && glide.play(),
-            destroy() {
-                glides.delete(view);
-                view.dom.removeEventListener("dragstart", start);
-                view.dom.removeEventListener("dragend", end);
-            },
-        };
+        return { destroy: () => each.destroy() };
     },
 });

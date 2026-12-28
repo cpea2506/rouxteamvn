@@ -132,7 +132,8 @@
         margin: 28px 0 16px;
 
         // A card alone takes the width of the text, so a long algorithm stays on one line.
-        &.alone {
+        // In Studio it makes room for another one that is held over it.
+        &.alone:not(:has(> .gap)) {
             grid-template-columns: minmax(0, 1fr);
             max-width: var(--measure);
         }
