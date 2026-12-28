@@ -186,8 +186,9 @@ proof with 600,000 rounds of PBKDF2 ([`shared/password.ts`](../src/studio/shared
 sees the password itself. The database keeps a salted SHA-256 of the proof. The slow part runs in the browser because
 the free plan of Workers allows 10 ms for a request.
 
-A session is a random key in a cookie that no script can read, and the database keeps only its fingerprint. It ends
-after 30 days without use, by signing out, or when the password changes
+A session is a random key in a cookie that no script can read, and the database keeps only its fingerprint. With
+"Remember me" it ends after 90 days without use, and otherwise when the browser closes or after a day. Signing out and
+another password end it as well
 ([`server/sign-in.ts`](../src/studio/server/sign-in.ts)). A wrong password and an unknown address get the same answer.
 
 The person must also be on the list under `People` and not be suspended. This is checked with every request, so

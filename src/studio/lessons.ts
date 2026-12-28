@@ -309,8 +309,8 @@ const send = <T>(url: string, body: unknown): Promise<T> =>
 
 export const store = {
     me: () => request<Me>("/api/me"),
-    signIn: async (email: string, password: string) =>
-        send<null>("/api/sign-in", { email, proof: await proofOf(email, password) }),
+    signIn: async (email: string, password: string, isKept: boolean) =>
+        send<null>("/api/sign-in", { email, proof: await proofOf(email, password), isKept }),
     signOut: () => send<null>("/api/sign-out", {}),
     changePassword: async (email: string, old: string, next: string) =>
         send<null>("/api/password", { old: await proofOf(email, old), next: await proofOf(email, next) }),

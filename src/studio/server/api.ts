@@ -227,16 +227,18 @@ function having<Parts extends Record<string, Kind>>(
 
 const networkFrom = (request: Request): string => networkOf(request.headers.get("cf-connecting-ip") ?? "");
 
-const signedIn = (key: string, request: Request): Response =>
-    Response.json(null, { headers: { "set-cookie": cookieOf(key, request) } });
+const signedIn = (key: string, request: Request, isKept = false): Response =>
+    Response.json(null, { headers: { "set-cookie": cookieOf(key, request, isKept) } });
 
 /** Answers what somebody may ask before they are known, or nothing for any other request. */
 async function welcome(request: Request, signIn: SignIn): Promise<Response | undefined> {
     switch (`${request.method} ${new URL(request.url).pathname}`) {
         case "POST /api/sign-in": {
-            const { email, proof } = having(await bodyOf(request, MAX_BODY.signIn), { email: "text", proof: "text" });
+            const fields = await bodyOf(request, MAX_BODY.signIn);
+            const { email, proof } = having(fields, { email: "text", proof: "text" });
+            const isKept = fields["isKept"] === true;
 
-            return signedIn(await signIn.enter(addressIn(email), proof, networkFrom(request)), request);
+            return signedIn(await signIn.enter(addressIn(email), proof, networkFrom(request), isKept), request, isKept);
         }
         case "POST /api/sign-out":
             await signIn.leave(request);
@@ -325,7 +327,10 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
         case "POST /api/password": {
             const { old, next } = await body({ old: "text", next: "text" });
 
-            return signedIn(await new SignIn(host.db).change(email, old, next, networkFrom(request)), request);
+            const signIn = new SignIn(host.db);
+            const isKept = await signIn.isKept(request);
+
+            return signedIn(await signIn.change(email, old, next, networkFrom(request), isKept), request, isKept);
         }
         case "POST /api/preferences":
             return people.choose(email, followedIn(await bodyOf(request)));

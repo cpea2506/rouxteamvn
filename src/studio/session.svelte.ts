@@ -482,9 +482,9 @@ export class Session {
     }
 
     /** Signs somebody in. What was written before the last sign-in ran out is still there. */
-    signIn = (email: string, password: string): Promise<string> =>
+    signIn = (email: string, password: string, isKept: boolean): Promise<string> =>
         this.attempt(async () => {
-            await store.signIn(email, password);
+            await store.signIn(email, password, isKept);
             this.isShut = false;
             this.alert = undefined;
             await this.isFree();

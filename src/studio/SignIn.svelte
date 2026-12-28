@@ -13,8 +13,8 @@
         isGate: boolean;
         /** The address to start with. */
         email: string;
-        /** Signs somebody in, and returns what is wrong if that fails. */
-        onsignin: (email: string, password: string) => Promise<string>;
+        /** Signs somebody in, for long if the browser is kept, and returns what is wrong if that fails. */
+        onsignin: (email: string, password: string, isKept: boolean) => Promise<string>;
         /** Leads back to where somebody was writing. */
         ondone: () => void;
     }
@@ -28,6 +28,7 @@
     let field = $state<HTMLInputElement>();
     let address = $derived(email);
     let password = $state("");
+    let isKept = $state(false);
     let problem = $state("");
     let isBusy = $state(false);
 
@@ -53,7 +54,7 @@
 
         isBusy = true;
         problem = "";
-        problem = await onsignin(address.trim(), password);
+        problem = await onsignin(address.trim(), password, isKept);
         isBusy = false;
 
         if (problem) {
@@ -108,6 +109,10 @@
             <p class="note" id={`${id}-hint`}>{say("forgot")}</p>
             <p class="note bad" id={`${id}-problem`} role="status">{problem}</p>
         </div>
+        <label class="keep">
+            <input type="checkbox" name="keep" bind:checked={isKept} />
+            <span>{say("rememberMe")}</span>
+        </label>
         <div class="buttons">
             {#if isGate}
                 <!-- The settings are behind this page, so the language can be chosen here. -->
@@ -147,13 +152,19 @@
         gap: 16px;
     }
 
-    label {
+    label:not(.keep) {
         @include labelled;
+
+        input {
+            @include field;
+            min-height: $finger;
+        }
     }
 
-    input {
-        @include field;
+    .keep {
+        @include check;
         min-height: $finger;
+        margin-block: -10px;
     }
 
     // Room for a message of two lines is kept free, so nothing moves when it comes.

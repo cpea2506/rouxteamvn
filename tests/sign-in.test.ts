@@ -66,7 +66,8 @@ async function asOwner<T>(path: string, body?: unknown): Promise<T> {
 const ask = (path: string, body?: unknown, cookie = ""): Promise<Response> =>
     answer(new Request(`https://studio.test/${path}`, init(body, cookie ? { cookie } : {})), host());
 
-const enter = (email: string, letter: string): Promise<Response> => ask("api/sign-in", { email, proof: proof(letter) });
+const enter = (email: string, letter: string, isKept?: unknown): Promise<Response> =>
+    ask("api/sign-in", { email, proof: proof(letter), isKept });
 
 const cookieIn = (response: Response): string => (response.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
 const isIn = async (cookie: string): Promise<boolean> => (await ask("api/me", undefined, cookie)).status === 200;
@@ -180,13 +181,36 @@ describe("staying signed in", () => {
         }
     });
 
-    test("lasts 30 days without use, and longer while it is used", async () => {
-        const cookie = cookieIn(await enter(WRITER, "a"));
+    test("lasts 90 days without use in a remembered browser, and longer while it is used", async () => {
+        const response = await enter(WRITER, "a", true);
+        const cookie = cookieIn(response);
         const start = Date.now();
 
-        expect(await emailAt(cookie, start + 20 * DAY)).toBe(WRITER);
-        expect(await emailAt(cookie, start + 45 * DAY)).toBe(WRITER);
-        expect(await emailAt(cookie, start + 80 * DAY)).toBeUndefined();
+        expect(response.headers.get("set-cookie")).toMatch(/Max-Age=[1-9]/);
+        expect(await emailAt(cookie, start + 80 * DAY)).toBe(WRITER);
+        expect(await emailAt(cookie, start + 160 * DAY)).toBe(WRITER);
+        expect(await emailAt(cookie, start + 260 * DAY)).toBeUndefined();
+    });
+
+    test.each([undefined, false, "true"])(
+        "lasts one visit and a day at most when remembering is %p",
+        async (isKept) => {
+            const response = await enter(WRITER, "a", isKept);
+            const cookie = cookieIn(response);
+            const start = Date.now();
+
+            expect(response.headers.get("set-cookie")).not.toContain("Max-Age");
+            expect(await emailAt(cookie, start + 0.9 * DAY)).toBe(WRITER);
+            expect(await emailAt(cookie, start + 1.1 * DAY)).toBeUndefined();
+        },
+    );
+
+    test.each([true, false])("is remembered as before after another password (%p)", async (isKept) => {
+        const cookie = cookieIn(await enter(WRITER, "a", isKept));
+        const changed = await ask("api/password", { old: proof("a"), next: proof("b") }, cookie);
+
+        expect((changed.headers.get("set-cookie") ?? "").includes("Max-Age")).toBe(isKept);
+        expect(await emailAt(cookieIn(changed), Date.now() + 30 * DAY)).toBe(isKept ? WRITER : undefined);
     });
 
     test("ends with signing out, and only in that browser", async () => {
