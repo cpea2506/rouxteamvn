@@ -18,7 +18,7 @@ holds the secrets. The `cf` tool needs Node.js, and `bunx cf auth login` once.
 
 ## The site
 
-The site is a Worker that only serves the files in `dist/`, set up in `cloudflare.config.ts`. Import the
+The site is a Worker, `lesson`, that only serves the files in `dist/`, set up in `cloudflare.config.ts`. Import the
 repository under Workers & Pages and set:
 
 | Setting         | Value                                                              |
@@ -40,7 +40,7 @@ when both change, or the form has nowhere to send to.
 
 ## Studio
 
-Studio is a second Worker, `rouxteamvn-studio`. Everybody can open its sign-in page, and only the people on the
+Studio is a second Worker, `studio`. Everybody can open its sign-in page, and only the people on the
 list in Studio get further, with their email and password. Its settings are in `.env`:
 
 ```sh

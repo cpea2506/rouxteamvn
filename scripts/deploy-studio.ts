@@ -9,7 +9,7 @@ import { setting } from "./studio-settings.ts";
 const text = (value: string) => ({ type: "text", value });
 
 const configOf = (policy: string) => ({
-    name: "rouxteamvn-studio",
+    name: "studio",
     compatibilityDate: siteConfig.worker.compatibilityDate,
     // Versions have addresses of their own, where an old one would stay open.
     previewUrls: false,
