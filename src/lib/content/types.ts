@@ -61,10 +61,10 @@ export type ArrowWidth = (typeof ARROW_WIDTHS)[number];
 
 /** The ends of an arrow that have a head. */
 export const ARROW_HEADS = ["end", "both"] as const;
-export type ArrowHeads = (typeof ARROW_HEADS)[number];
+type ArrowHeads = (typeof ARROW_HEADS)[number];
 
 export const ARROW_TIPS = ["filled", "open"] as const;
-export type ArrowTip = (typeof ARROW_TIPS)[number];
+type ArrowTip = (typeof ARROW_TIPS)[number];
 
 /** Most an arrow can bend to either side, in hundredths of half its length. */
 export const MAX_BEND = 100;
@@ -112,7 +112,7 @@ export const IMAGE_SIZES = ["small", "medium"] as const;
 /** Width of a picture that should not fill the column. */
 export type ImageSize = (typeof IMAGE_SIZES)[number];
 
-/** What is left around a cube that is no card: its ground with the views, or nothing. */
+/** What is left around a cube that is no card, either its ground with the views or nothing. */
 export const CUBE_FRAMES = ["ground", "none"] as const;
 export type CubeFrame = (typeof CUBE_FRAMES)[number];
 

@@ -20,7 +20,7 @@ export interface PracticeSet {
 }
 
 /** What practice says, where the words of the site stand in for an empty text. */
-export interface PracticeWords {
+interface PracticeWords {
     right: Localized<string>;
     /** Can have `{answer}` where the right answer goes. */
     wrong: Localized<string>;
@@ -29,7 +29,7 @@ export interface PracticeWords {
 }
 
 export const BUTTON_STYLES = ["filled", "outlined", "plain"] as const;
-export type ButtonStyle = (typeof BUTTON_STYLES)[number];
+type ButtonStyle = (typeof BUTTON_STYLES)[number];
 export const BUTTON_ALIGNS = ["start", "center", "end"] as const;
 
 export interface ButtonLink {

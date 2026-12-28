@@ -1,6 +1,6 @@
 <script lang="ts" module>
     /** An entry after the lessons, such as the page to practise on. */
-    export interface MoreLink {
+    interface MoreLink {
         path: string;
         title: string;
         link: Pick<HTMLAnchorAttributes, "href" | "target" | "rel" | "aria-haspopup">;

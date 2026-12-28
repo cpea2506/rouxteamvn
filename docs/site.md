@@ -37,6 +37,8 @@ The file is in Vietnamese, the language in which the lessons are written. The br
   lesson is a small file of its own ([`site.ts`](../src/lib/site.ts)).
 - [`present.ts`](../src/lib/content/present.ts) turns the stored blocks into the ones that are shown, and
   [`Blocks.svelte`](../src/lib/Blocks.svelte) picks the component for each.
+- [`reading.ts`](../src/lib/reading.ts) tells which part of a lesson is being read. The outline beside the text marks it,
+  and in a window without room for one a bar over the text names it, with arrows to the parts around it.
 - [`offline.ts`](../src/offline.ts) keeps the pages somebody has opened, so they also work without internet.
 - Favourites, learned algorithms and settings stay in the browser. A reader can take the marks to another device in a
   link, whose last part never reaches a server.

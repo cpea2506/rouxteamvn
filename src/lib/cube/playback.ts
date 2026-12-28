@@ -6,7 +6,7 @@ import { MAX_FRAME_MS } from "./spin.ts";
 const LOOP_REST_MS = 1400;
 
 /** Time as the browser keeps it. */
-export interface Clock {
+interface Clock {
     /** Calls back with the time of the next picture on the screen. */
     draw: (run: (time: number) => void) => number;
     stop: (request: number) => void;

@@ -15,7 +15,6 @@
         /** Fewest and most entries, where the buttons that would go past them are off. */
         min?: number;
         max?: number;
-        onopen?: (at: number) => void;
         /** Left out where the entries come from somewhere else. */
         onadd?: () => void;
         onmove?: (from: number, to: number) => void;
@@ -30,7 +29,6 @@
         addLabel = "add",
         min = 0,
         max = Infinity,
-        onopen,
         onadd,
         onmove,
         oncopy,
@@ -49,13 +47,7 @@
     });
 
     function toggle(at: number): void {
-        const isOpening = opened !== at;
-
-        opened = isOpening ? at : undefined;
-
-        if (isOpening) {
-            onopen?.(at);
-        }
+        opened = opened === at ? undefined : at;
     }
 
     /** Moves an entry, which stays open where it goes. */

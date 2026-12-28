@@ -31,7 +31,7 @@ interface Thing {
 }
 
 /** A held block, with the point of it that has to be in a room to go into it. */
-export interface Reach extends Span, Point {}
+interface Reach extends Span, Point {}
 
 /** Pixels a held block can leave what it is in before it is out, since its gap changes the size of that. */
 const SLACK = 24;

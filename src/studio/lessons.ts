@@ -68,6 +68,14 @@ export interface Lesson {
     blocks: LessonBlock[];
 }
 
+const EXTRAS = ["description", "color", "layout", "credits"] as const;
+
+type Extras<T> = Partial<Pick<T, Extract<keyof T, (typeof EXTRAS)[number]>>>;
+
+/** Returns what a page can do without, leaving out what it does not have. */
+export const extrasOf = <T extends Partial<Record<(typeof EXTRAS)[number], unknown>>>(page: T): Extras<T> =>
+    Object.fromEntries(EXTRAS.flatMap((name) => (page[name] ? [[name, page[name]]] : []))) as Extras<T>;
+
 /** A lesson or another page of the site, with the copies that are kept of it. */
 export interface PageLink<Path extends string = string> {
     path: Path;

@@ -43,11 +43,12 @@ selected to all it stands in, and each has its settings on tabs. A new setting g
 what lies inside it.
 
 Lessons and the rows of a list are dragged by [`drag.ts`](../src/studio/drag.ts), and the blocks of a lesson by
-[`carry.ts`](../src/studio/carry.ts). Both follow the pointer or a finger through [`hold.ts`](../src/studio/hold.ts),
-and each also has arrows or a menu for the keyboard. While a block is held, the text has a real gap for it, and the
-lesson itself changes only once, at the drop. Escape puts back what is being dragged. A switch, a slider, a menu and the moves
-of an algorithm also follow a pointer that is pressed and slid ([`slide.ts`](../src/lib/slide.ts)). Their thumb is
-plain at rest, and turns to glass while it is held or on its way to what was clicked.
+[`carry.ts`](../src/studio/carry.ts). Both follow the pointer or a finger through
+[`hold.ts`](../src/studio/hold.ts), and each also has arrows or a menu for the keyboard. While a block is held, the
+text has a real gap for it, and the lesson itself changes only once, at the drop. Escape puts back what is being
+dragged. A switch, a slider, a menu and the moves of an algorithm also follow a pointer that is pressed and slid
+([`slide.ts`](../src/lib/slide.ts)). Their thumb is plain at rest, and turns to glass while it is held or on its
+way to what was clicked.
 
 What a lesson cannot decide is not offered. The name of the site, its description and the lines of its footer stand in
 [`identity.ts`](../src/lib/identity.ts), and Studio edits only the links around them.
@@ -58,10 +59,11 @@ page they leave can be saved, opened again and undone. A new tool belongs in its
 
 ## Glass
 
-Bars, menus, windows and drawers are frosted glass, since they float over a page. Lessons and cubes lie below them and
-never are. What moves uses the springs of [`_springs.scss`](../src/styles/_springs.scss), starts from where it is, and
-only fades when less motion is asked for. The mixins `glass`, `glass-bar` and `lifted` in [`_mixins.scss`](../src/styles/_mixins.scss) draw it for the
-site and for Studio. It turns solid for somebody who asks for less transparency or more contrast.
+Bars, menus, windows and drawers are frosted glass, since they float over a page. Lessons and cubes lie below them
+and never are. What moves uses the springs of [`_springs.scss`](../src/styles/_springs.scss), starts from where it
+is, and only fades when less motion is asked for. The mixins `glass`, `glass-bar` and `lifted` in
+[`_mixins.scss`](../src/styles/_mixins.scss) draw it for the site and for Studio. It turns solid for somebody who
+asks for less transparency or more contrast.
 
 ## The guide
 
@@ -78,8 +80,8 @@ It opens on a first lesson, in six steps from an empty page to a cube that plays
 `Next`. The introduction in [`Intro.svelte`](../src/studio/Intro.svelte) points at the four main places. It comes up
 once, never takes the focus, and can be seen again from the settings under `Help`.
 
-Instructions name a control as `{@key}`, with the key of its name in `src/studio/messages.ts`, so they follow when the name
-changes. A test fails when there is no such name.
+Instructions name a control as `{@key}`, with the key of its name in `src/studio/messages.ts`, so they follow when
+the name changes. A test fails when there is no such name.
 
 ## Settings
 
@@ -87,9 +89,10 @@ changes. A test fails when there is no such name.
 Studio. The choices count at once and never reach the site or a lesson. Studio puts `studio-` before every name it
 stores in the browser, since both can have the same address.
 
-The choices in `FOLLOWING`, which are the colours of a cube and the group for editing, follow the person to every computer. The database keeps
-them with the account, and for each setting the newest choice wins. How Studio looks, sounds and reads, and the
-shortcuts, belong to the device and stay in the browser. A choice made without a connection is sent later.
+The choices in `FOLLOWING`, which are the colours of a cube and the group for editing, follow the person to every
+computer. The database keeps them with the account, and for each setting the newest choice wins. How Studio looks,
+sounds and reads, and the shortcuts, belong to the device and stay in the browser. A choice made without a
+connection is sent later.
 
 Readers have settings of their own, behind the gear in the top bar. The theme, text size, contrast, motion, cube
 colours and sound are the same in both places, so [`lib/preferences.ts`](../src/lib/preferences.ts) lists them once,
@@ -172,12 +175,12 @@ hour, and no more are taken while 500 are open.
 
 ## Names under a lesson
 
-Under a shared link and in search results stands what `Description in shared links` of a lesson says. Left empty, it is the
-first lines of the page.
+Under a shared link and in search results stands what `Description in shared links` of a lesson says. Left empty,
+it is the first lines of the page.
 
 A lesson can end with who created it, who maintains it and when it last changed. The names come from its revisions,
-and each person sets their own name under `Settings`, `Account`. The settings of a lesson can name somebody else or hide the lines. An
-email address never reaches the site, and somebody with no name is left out.
+and each person sets their own name under `Settings`, `Account`. The settings of a lesson can name somebody else or
+hide the lines. An email address never reaches the site, and somebody with no name is left out.
 
 ## Who may do what
 
@@ -205,8 +208,8 @@ statement in [`server/people.ts`](../src/studio/server/people.ts) decides, so tw
 around it.
 
 When a session ends, the server answers 401 and Studio asks for the password over the open lesson, which keeps what
-was written. Somebody suspended or deleted gets 403 and reads that at once, also with the text still there. Signing out asks first when something is not
-saved.
+was written. Somebody suspended or deleted gets 403 and reads that at once, also with the text still there. Signing
+out asks first when something is not saved.
 
 The server trusts no lesson it is sent. It rebuilds every cube, allows only known kinds of blocks and
 addresses, and refuses the rest.

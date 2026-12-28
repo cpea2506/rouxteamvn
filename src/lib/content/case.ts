@@ -18,7 +18,7 @@ import {
 
 const VIEW_MODES = ["cube", "back", "see-through"] as const satisfies ViewMode[];
 
-export interface CaseSpec {
+interface CaseSpec {
     /** Default 3. */
     size?: CubeSize;
     title?: string;

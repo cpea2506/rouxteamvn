@@ -19,7 +19,7 @@ export const columnsStyle = ({ widths, places }: { widths: number[]; places?: Pl
 export const columnsClass = ({ order, look }: Pick<ColumnsStyle, "order" | "look"> | Record<string, unknown>): string =>
     ["columns", order || look].filter(Boolean).join(" ");
 
-/** Names what the style sheet cannot see: many columns, or only ones as wide as their content. */
+/** Names what the style sheet cannot see, which is many columns or only ones as wide as their content. */
 export const rowClasses = (widths: number[]): string =>
     [
         "row",

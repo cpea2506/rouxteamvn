@@ -23,12 +23,6 @@ $cover: #{"rgb(10 10 14 / 0.4)"};
     }
 }
 
-@mixin above($width) {
-    @media (min-width: em($width)) {
-        @content;
-    }
-}
-
 // Where the list has a place beside the page, down to the last fraction that `below($tree)` leaves out.
 @mixin beside-list {
     @media (width > #{em($tree)}) {

@@ -68,7 +68,7 @@ interface Audience {
     isForAdmins?: boolean;
 }
 
-export type Advice = Localized<string> & Audience;
+type Advice = Localized<string> & Audience;
 
 export const forAdmins = <Told extends object>(told: Told): Told & Audience => ({ ...told, isForAdmins: true });
 

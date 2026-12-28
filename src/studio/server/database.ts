@@ -1,7 +1,7 @@
 // Keeps the lessons in a database, as the web version and the one on this computer both do.
 import type { Credits } from "../../lib/content/types.ts";
 import { SOURCE, localized, type Localized } from "../../lib/types.ts";
-import { StudioError, parentOf, type Lesson, type LessonLink, type SaveResult } from "../lessons.ts";
+import { StudioError, extrasOf, parentOf, type Lesson, type LessonLink, type SaveResult } from "../lessons.ts";
 import { AUTHOR, Drafts, MAKERS, type Database } from "./drafts.ts";
 import { joinedText, mergedLesson, stable } from "../shared/merge.ts";
 import type { Stored } from "../shared/pages.ts";
@@ -9,14 +9,11 @@ import { storedFrom } from "../shared/upgrade.ts";
 import { checked, linksIn, newPath, picturesIn, websitesIn } from "./rules.ts";
 import { missingPages, neededPages } from "./settings.ts";
 
-const contentOf = ({ title, banner, description, color, layout, credits, blocks }: Stored): Stored => ({
-    title,
-    banner,
-    ...(description ? { description } : {}),
-    ...(color ? { color } : {}),
-    ...(layout ? { layout } : {}),
-    ...(credits ? { credits } : {}),
-    blocks: blocks.map(joinedText),
+const contentOf = (page: Stored): Stored => ({
+    title: page.title,
+    banner: page.banner,
+    ...extrasOf(page),
+    blocks: page.blocks.map(joinedText),
 });
 
 /** Returns how the menu calls a lesson, where a missing name is the original one. */

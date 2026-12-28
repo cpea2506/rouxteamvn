@@ -3,7 +3,7 @@ import { isCalm } from "./calm.ts";
 import { curveOf, glideTime } from "./motion.ts";
 
 /** Pixels a pointer moves before a press counts as a slide, so a click stays a click. */
-export const SLOP = 4;
+const SLOP = 4;
 /** Milliseconds in which the thumb makes up most of its way to a pointer that pressed elsewhere. */
 const CATCH_UP = 60;
 

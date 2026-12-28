@@ -14,7 +14,7 @@ import { TRANSLATED } from "./commands.ts";
 import { blocksOf, cubeOf, documentOf } from "./document.ts";
 import { draftOf, newCube, type CubeDraft } from "./draft.ts";
 import { keepOriginals, nameHeadings, showBlocks, writtenIn } from "./incoming.ts";
-import type { Lesson, SaveResult } from "./lessons.ts";
+import { extrasOf, type Lesson, type SaveResult } from "./lessons.ts";
 import { say } from "./messages.ts";
 import { chosenOf, focusAlg, focusButton, panel } from "./panel.svelte.ts";
 import { cubeIds, cubePrefixOf, nextId, pluginsOf, writeBelow } from "./plugins.ts";
@@ -193,10 +193,7 @@ export class LessonEditor {
         this.base = {
             title,
             banner,
-            ...(description ? { description } : {}),
-            ...(color ? { color } : {}),
-            ...(layout ? { layout } : {}),
-            ...(credits ? { credits } : {}),
+            ...extrasOf(doc.attrs),
             blocks,
         };
         // Reading a document drops its empty lines, so the one that was saved is kept as well.
@@ -300,17 +297,14 @@ export class LessonEditor {
     lesson(): Lesson {
         const { doc } = this.state;
         const { locale, title, banner } = doc.attrs;
-        const { path, version, description, color, layout, credits } = this;
+        const { path, version } = this;
 
         return {
             path,
             version,
             title,
             banner,
-            ...(description ? { description } : {}),
-            ...(color ? { color } : {}),
-            ...(layout ? { layout } : {}),
-            ...(credits ? { credits } : {}),
+            ...extrasOf(this),
             blocks: blocksOf(locale, doc),
         };
     }

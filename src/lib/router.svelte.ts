@@ -3,7 +3,7 @@ import { decode, targetOf } from "./links.ts";
 import { isReportLink } from "./report.ts";
 import { arrive, scrollToAnchor } from "./scroll.ts";
 
-export interface Route {
+interface Route {
     /** Page path without slashes around it, empty for the home page. */
     path: string;
     /** Element id to scroll to after navigating. */

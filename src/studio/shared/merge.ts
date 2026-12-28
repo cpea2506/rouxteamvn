@@ -1,7 +1,7 @@
 // Joins two people's changes to one lesson, which only clash when both changed the same place.
 import { LOCALES, SOURCE, localized, type Localized } from "../../lib/types.ts";
 import type { Place } from "../../lib/content/types.ts";
-import type { LessonBlock } from "../lessons.ts";
+import { extrasOf, type LessonBlock } from "../lessons.ts";
 import { isFields } from "../safe.ts";
 import { SETTINGS, WIDGETS, type Fields } from "../settings.ts";
 import type { Stored } from "./pages.ts";
@@ -390,14 +390,11 @@ function spread(block: LessonBlock): LessonBlock {
     };
 }
 
-const comparable = ({ title, banner, description, color, layout, credits, blocks }: Stored) => ({
-    title: nameOf(title),
-    banner: nameOf(banner),
-    ...(description ? { description } : {}),
-    ...(color ? { color } : {}),
-    ...(layout ? { layout } : {}),
-    ...(credits ? { credits } : {}),
-    blocks: blocks.map(joinedText).map(gathered) as LessonBlock[],
+const comparable = (page: Stored) => ({
+    title: nameOf(page.title),
+    banner: nameOf(page.banner),
+    ...extrasOf(page),
+    blocks: page.blocks.map(joinedText).map(gathered) as LessonBlock[],
 });
 
 export function mergedLesson(base: Stored, mine: Stored, theirs: Stored): Merged<Stored> {

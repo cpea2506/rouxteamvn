@@ -12,7 +12,7 @@ import {
 } from "../../lib/content/types.ts";
 import { flat } from "../../lib/content/figures.ts";
 import { LOCALES, SOURCE, TRANSLATIONS, localized, type Locale } from "../../lib/types.ts";
-import type { CubeBlock, Lesson, LessonBlock, Words } from "../lessons.ts";
+import { extrasOf, type CubeBlock, type Lesson, type LessonBlock, type Words } from "../lessons.ts";
 
 /** What is stored of a lesson. Its address and version are columns of their own. */
 export type Stored = Omit<Lesson, "path" | "version">;
@@ -174,8 +174,7 @@ const cubeWordsIn = (locale: Locale, blocks: LessonBlock[]): TranslatedPage["fig
 
 /** Turns a stored lesson into the page the site shows, with the words of its translations beside it. */
 export function bundleOf(path: string, lesson: Stored): PageBundle {
-    const { title, description, color, layout, blocks } = lesson;
-    const credits = creditsOf(lesson);
+    const { title, blocks } = lesson;
     const banner = headingOf(lesson);
     const name = title[SOURCE].trim() || path;
 
@@ -184,10 +183,7 @@ export function bundleOf(path: string, lesson: Stored): PageBundle {
             path,
             title: name,
             banner: banner[SOURCE] || name,
-            ...(description ? { description } : {}),
-            ...(color ? { color } : {}),
-            ...(layout ? { layout } : {}),
-            ...(credits ? { credits } : {}),
+            ...extrasOf({ ...lesson, credits: creditsOf(lesson) }),
             blocks: originalOf(blocks),
         },
         translations: Object.fromEntries(

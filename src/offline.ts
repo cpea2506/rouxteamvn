@@ -30,18 +30,22 @@ async function dropOldBuilds(): Promise<void> {
     await Promise.all(names.filter((name) => name !== BUILD).map(async (name) => caches.delete(name)));
 }
 
+async function fetchAndKeep(request: Request, kept: Cache): Promise<Response> {
+    const response = await fetch(request);
+
+    if (response.ok) {
+        await kept.put(request.url, response.clone());
+    }
+
+    return response;
+}
+
 /** Answers from the internet and keeps a copy, which is only shown when there is none. */
 async function openPage(request: Request): Promise<Response> {
     const kept = await keep();
 
     try {
-        const response = await fetch(request);
-
-        if (response.ok) {
-            await kept.put(request.url, response.clone());
-        }
-
-        return response;
+        return await fetchAndKeep(request, kept);
     } catch (error) {
         const copy = (await kept.match(request.url)) ?? (await kept.match(SHELL));
 
@@ -58,17 +62,7 @@ async function openFile(request: Request): Promise<Response> {
     const kept = await keep();
     const copy = await kept.match(request.url);
 
-    if (copy) {
-        return copy;
-    }
-
-    const response = await fetch(request);
-
-    if (response.ok) {
-        await kept.put(request.url, response.clone());
-    }
-
-    return response;
+    return copy ?? fetchAndKeep(request, kept);
 }
 
 worker.addEventListener("install", (event) => {

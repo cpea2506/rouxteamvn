@@ -1,11 +1,11 @@
 // Works out how the blocks of a page arrive, the same for readers and for the preview in Studio.
 
 export const MOTION_KINDS = ["none", "fade", "move", "zoom"] as const;
-export type MotionKind = (typeof MOTION_KINDS)[number];
+type MotionKind = (typeof MOTION_KINDS)[number];
 
 /** Where a block that moves comes from. */
 export const MOTION_SIDES = ["below", "above", "left", "right"] as const;
-export type MotionSide = (typeof MOTION_SIDES)[number];
+type MotionSide = (typeof MOTION_SIDES)[number];
 
 export const MOTION_PACES = ["soft", "even", "spring"] as const;
 export type MotionPace = (typeof MOTION_PACES)[number];
@@ -66,7 +66,7 @@ function awayOf({ kind, side }: Motion, isPicture: boolean): string | undefined 
     return kind === "move" ? `translate(${OFFSETS[side]})` : undefined;
 }
 
-export interface Arrival {
+interface Arrival {
     frames: Record<string, string | number>[];
     timing: { duration: number; delay: number; fill: "backwards" };
     /** Kept apart from the timing, since only the browser knows the curve. */

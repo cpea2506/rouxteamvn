@@ -3,7 +3,7 @@ import { HUES, type Hue } from "./content/palette.ts";
 import type { SharedKey } from "./messages.ts";
 
 /** One of a few choices, where `Key` names the texts that they are called by. */
-export interface Choice<Key extends string = SharedKey> {
+interface Choice<Key extends string = SharedKey> {
     type: "choice";
     options: readonly { value: string; label: Key }[];
     /** Chosen until somebody chooses, which is the first one when nothing else is named. */
