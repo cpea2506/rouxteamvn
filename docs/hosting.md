@@ -40,7 +40,7 @@ when both change, or the form has nowhere to send to.
 
 ## Studio
 
-Studio is a second Worker, `rouxmethodvn-studio`. Everybody can open its sign-in page, and only the people on the
+Studio is a second Worker, `rouxteamvn-studio`. Everybody can open its sign-in page, and only the people on the
 list in Studio get further, with their email and password. Its settings are in `.env`:
 
 ```sh
@@ -51,7 +51,7 @@ STUDIO_URL=       # address of Studio, such as https://studio.example.com/studio
 ```
 
 1. Create the tables with `bunx cf d1 migrations apply <id>`. Repeat this for each new file in `migrations/`.
-2. Create the private bucket `rouxmethodvn-backups` in R2.
+2. Create the private bucket `rouxteamvn-backups` in R2.
 3. Add yourself as an administrator, as described under [Adding somebody](#adding-somebody).
 4. Run `bun run deploy:studio`, and again whenever the code of Studio changes. Apply new files in `migrations/` before
    it, since the code expects their tables, and the command stops when one is missing. `bun run build:studio` only

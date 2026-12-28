@@ -26,7 +26,7 @@ type Server = typeof import("../src/server.ts");
 
 /** Loads the site for drawing outside a browser, which some modules ask questions on loading. */
 async function loadServer(): Promise<Server> {
-    const folder = mkdtempSync(join(tmpdir(), "rouxmethodvn-"));
+    const folder = mkdtempSync(join(tmpdir(), "rouxteamvn-"));
     const nothing = () => undefined;
 
     Object.assign(globalThis, {

@@ -9,7 +9,7 @@ import { setting } from "./studio-settings.ts";
 const text = (value: string) => ({ type: "text", value });
 
 const configOf = (policy: string) => ({
-    name: "rouxmethodvn-studio",
+    name: "rouxteamvn-studio",
     compatibilityDate: siteConfig.worker.compatibilityDate,
     // Versions have addresses of their own, where an old one would stay open.
     previewUrls: false,
@@ -19,7 +19,7 @@ const configOf = (policy: string) => ({
         SITE: text(setting("SITE_URL")),
         POLICY: text(policy),
         DEPLOY_HOOK: { type: "secret" },
-        BACKUPS: { type: "r2", name: "rouxmethodvn-backups" },
+        BACKUPS: { type: "r2", name: "rouxteamvn-backups" },
         ACCOUNT: text(setting("STUDIO_ACCOUNT")),
         DATABASE: text(setting("STUDIO_DATABASE")),
         BACKUP_TOKEN: { type: "secret" },

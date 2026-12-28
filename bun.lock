@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "rouxmethodvn",
+      "name": "rouxteamvn",
       "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@fontsource/be-vietnam-pro": "^6.0.0",
