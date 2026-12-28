@@ -1,12 +1,16 @@
 @use "sass:math";
 
-// The header collapses into a menu button at this width, and every layout that depends on it
-// has to switch together.
-$compact: 1272px;
+// Up to this width the list of lessons slides over the page, and above it stands beside it.
+$tree: 1180px;
+$list: 230px;
+// Below this the parts of a page are behind a button, so the text beside the list keeps its room.
+$parts: 1400px;
+// Below this the bar on top has room only for what matters most.
+$bar: 780px;
 $narrow: 640px;
-// Below this the parts of a page are behind a button, and from this up the lessons stand beside it.
-$parts: 1272px;
-$wide: 1600px;
+
+// Covers the page behind a drawer or a window, dark in both themes.
+$cover: #{"rgb(10 10 14 / 0.4)"};
 
 // In em, so large text folds a layout as early as a small window does.
 @function em($width) {
@@ -25,8 +29,9 @@ $wide: 1600px;
     }
 }
 
-@mixin compact {
-    @include below($compact) {
+// Where the list has a place beside the page, down to the last fraction that `below($tree)` leaves out.
+@mixin beside-list {
+    @media (width > #{em($tree)}) {
         @content;
     }
 }
@@ -56,6 +61,22 @@ $wide: 1600px;
     }
 }
 
+// The least that a finger needs to hit a control.
+$finger: 44px;
+
+@mixin finger {
+    @include touch {
+        min-height: $finger;
+    }
+}
+
+@mixin finger-square {
+    @include touch {
+        min-width: $finger;
+        min-height: $finger;
+    }
+}
+
 @mixin calm {
     @media (prefers-reduced-motion: reduce) {
         @content;
@@ -68,13 +89,46 @@ $wide: 1600px;
     }
 }
 
+// One row that slides sideways, with an edge that fades while something is left to see there. Browsers
+// that cannot tell simply cut the row.
+@mixin sideways($ground: var(--bg)) {
+    container-type: scroll-state;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::after {
+        content: none;
+        position: sticky;
+        // Over whatever else stays in its place while the row slides.
+        z-index: 1;
+        right: calc(-1 * var(--past, 0px));
+        flex: none;
+        align-self: stretch;
+        width: 40px;
+        margin-left: calc(-40px - var(--gap, 0px));
+        background: linear-gradient(to right, transparent, #{$ground});
+        pointer-events: none;
+
+        @container scroll-state(scrollable: right) {
+            content: "";
+        }
+    }
+}
+
+// Little room in the bar for the text in it, which is larger for some readers while the window stays the same.
+@mixin cramped($width) {
+    @container bar (max-width: #{$width}) {
+        @content;
+    }
+}
+
 // Answers a press at once, on touch screens too, where nothing hovers.
 @mixin pressable {
     transition:
-        background-color 0.15s,
-        border-color 0.15s,
-        color 0.15s,
-        transform 0.15s var(--ease);
+        background-color var(--tint),
+        border-color var(--tint),
+        color var(--tint),
+        transform var(--quick) var(--ease);
 
     &:active:not(:disabled) {
         transform: scale(0.97);
@@ -98,31 +152,96 @@ $wide: 1600px;
 
 // A switch between a few choices, such as the languages.
 @mixin segments {
+    position: relative;
     display: flex;
     padding: 2px;
-    border-radius: calc(var(--radius-small) + 2px);
+    border-radius: var(--radius-lg);
     background: var(--wash);
+    isolation: isolate;
+    anchor-scope: --chosen;
+
+    // One thumb for all of it, which glides to what is chosen. Its ground lies behind the words and the
+    // pictures, and its glass passes over them while it is held or on its way.
+    @supports (anchor-scope: --chosen) {
+        &:has(> :global(.active)) {
+            &::before,
+            &::after {
+                content: "";
+                position: absolute;
+                // What is still to go is counted down in `slide.ts`.
+                inset: anchor(--chosen top) calc(anchor(--chosen right) + var(--off-right)) anchor(--chosen bottom)
+                    calc(anchor(--chosen left) + var(--off-left));
+                border-radius: var(--radius-menu);
+                pointer-events: none;
+                transition: #{$lifting};
+            }
+            &::before {
+                z-index: -1;
+
+                @include thumb;
+            }
+            &::after {
+                z-index: 1;
+                opacity: 0;
+
+                @include glass-rim;
+            }
+        }
+        &:has(> button:active:not(:disabled)),
+        &:global([data-sliding]),
+        &:global([data-moving]) {
+            &::before,
+            &::after {
+                background: var(--thumb-held);
+                opacity: 1;
+
+                @include raised(1.04, 1.16);
+            }
+            &::after {
+                background: none;
+            }
+        }
+        &:global([data-sliding]) {
+            &::before,
+            &::after {
+                // Set in `slide.ts`, and followed at once.
+                inset: 2px var(--right) 2px var(--left);
+            }
+        }
+    }
+
+    &:global([data-sliding]) button {
+        &:global(:not([data-over])) {
+            color: var(--muted);
+        }
+        &:global([data-over]) {
+            color: var(--ink);
+        }
+    }
 
     button {
         flex: 1;
         min-height: 32px;
         padding: 4px 6px;
         border: 0;
-        border-radius: var(--radius-small);
+        border-radius: var(--radius-menu);
         background: none;
         color: var(--muted);
         font-size: var(--size-small);
         font-weight: 600;
-        line-height: 1.3;
+        line-height: var(--leading-control);
         cursor: pointer;
-
-        @include pressable;
+        user-select: none;
 
         &:global(.active) {
-            background: var(--surface);
-            // Interpolated because Sass would rewrite the modern rgb syntax into rgba.
-            box-shadow: 0 1px 3px #{"rgb(0 0 0 / 0.18)"};
             color: var(--ink);
+            anchor-name: --chosen;
+
+            @include forced-choice;
+
+            @supports not (anchor-scope: --chosen) {
+                @include thumb;
+            }
         }
 
         @include hover-capable {
@@ -131,10 +250,152 @@ $wide: 1600px;
             }
         }
 
+        @include finger;
+    }
+}
+
+// Contrast themes of Windows take away every ground, so what is chosen shows in the colour they have for it.
+@mixin forced-choice {
+    @media (forced-colors: active) {
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+    }
+}
+
+// What changes when a control is taken hold of, and settles once it is let go.
+$lifting:
+    scale var(--quick) var(--spring),
+    opacity var(--quick),
+    background-color var(--quick),
+    box-shadow var(--quick);
+
+// Flat at rest, so nothing asks for attention while nobody touches it.
+@mixin thumb {
+    background: var(--thumb);
+    // Interpolated because Sass would rewrite the modern rgb syntax into rgba.
+    box-shadow:
+        inset 0 0 0 transparent,
+        inset 0 0 0 0.5px var(--line),
+        0 1px 1px #{"rgb(0 0 0 / 0.06)"};
+}
+
+// The light and the shadow of glass that stands out from its ground.
+@mixin glass-rim {
+    box-shadow:
+        inset 0 1px 0 var(--rim),
+        inset 0 0 0 0.5px var(--line-strong),
+        0 4px 14px #{"rgb(0 0 0 / 0.22)"};
+}
+
+@mixin raised($wide, $high: $wide) {
+    scale: $wide $high;
+
+    @include calm {
+        scale: none;
+    }
+}
+
+// A slider of our own around the one of the browser, which cannot glide to where somebody pressed. The
+// share of its track before the handle comes from the control, and the handle is quiet until it is held.
+@mixin slider {
+    position: relative;
+    display: grid;
+    align-items: center;
+
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+    }
+    &::before {
+        // Lies under the handle wherever that stands, and still meets both ends, which held glass shows.
+        $filled: calc(100% * var(--share));
+
+        inset-inline: 0;
+        height: 6px;
+        border-radius: 3px;
+        background: linear-gradient(to right, var(--ink) #{$filled}, var(--line-strong) #{$filled});
+    }
+    &::after {
+        left: calc((100% - 26px) * var(--share));
+        width: 26px;
+        height: 18px;
+        border-radius: 9px;
+        transition: #{$lifting};
+
+        @include thumb;
+        @include forced-choice;
+    }
+    &:has(:active)::after,
+    &:global([data-moving])::after {
+        background: var(--thumb-held);
+
+        @include glass-rim;
+        @include raised(1.3);
+    }
+
+    input {
+        z-index: 1;
+        width: 100%;
+        height: 36px;
+        margin: 0;
+        background: none;
+        appearance: none;
+        cursor: pointer;
+        touch-action: pan-y;
+
+        @each $handle in ("::-webkit-slider-thumb", "::-moz-range-thumb") {
+            &#{$handle} {
+                box-sizing: border-box;
+                width: 26px;
+                height: 36px;
+                border: 0;
+                background: none;
+                appearance: none;
+            }
+        }
+
         @include touch {
-            min-height: 44px;
+            height: $finger;
         }
     }
+}
+
+// Moves what is in a row and not the row. A margin on both sides keeps its text from wrapping again, and
+// unlike a transform it leaves a link that covers the row as large as the row.
+@mixin nudged($by, $what: "> *") {
+    #{$what} {
+        transition: margin var(--quick) var(--ease);
+    }
+
+    &:active {
+        #{$what} {
+            margin-inline: $by (-$by);
+        }
+    }
+
+    @include hover-capable {
+        &:hover {
+            #{$what} {
+                margin-inline: $by (-$by);
+            }
+        }
+    }
+
+    @include calm {
+        #{$what} {
+            transition: none;
+        }
+    }
+}
+
+// Says that a place has nothing to show yet.
+@mixin empty {
+    padding: 20px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--muted);
 }
 
 // The small line above the title of a page.
@@ -152,20 +413,35 @@ $wide: 1600px;
     margin: 0;
     color: var(--muted);
     font-size: var(--size-lead);
-    line-height: 1.6;
+    line-height: var(--leading-short);
+}
+
+// The large heading of a page, and the field it is written in.
+@mixin page-title {
+    font: 600 clamp(2rem, 4.2vw, 2.9rem) / var(--leading-title) var(--font-text);
+    letter-spacing: -0.03em;
 }
 
 // The name of a part, the same on a lesson as on every other page.
 @mixin section-heading {
     font-size: var(--size-heading);
-    font-weight: 700;
-    line-height: 1.25;
+    font-weight: 600;
+    line-height: var(--leading-heading);
 }
 
-// A surface that floats over the page and lets it show through.
-@mixin material($color, $share, $blur) {
-    background: color-mix(in srgb, #{$color} $share, transparent);
-    backdrop-filter: saturate(180%) blur($blur);
+// Glass, only for what floats over a page and never for a lesson or a cube. It is frosted enough that
+// nothing behind it can be taken for a control. `--frost` makes all of it solid at once.
+@mixin glass($color, $share) {
+    // Stronger than elsewhere, since what lies behind takes some of the contrast of text and grounds.
+    --muted: var(--muted-on-glass);
+    --wash: var(--wash-on-glass);
+
+    background: color-mix(in srgb, #{$color} var(--frost, #{$share}), transparent);
+    backdrop-filter: saturate(160%) blur(32px);
+
+    @supports not (backdrop-filter: blur(1px)) {
+        background: $color;
+    }
 
     @include solid-surface {
         background: $color;
@@ -173,53 +449,99 @@ $wide: 1600px;
     }
 }
 
+// The solid page inside a window of glass, with the greys of every other page.
+@mixin paper {
+    --muted: var(--muted-on-page);
+    --wash: var(--wash-on-page);
+
+    background: var(--bg);
+}
+
+// A bar that stays while the page moves under it, one even surface behind all its buttons.
+@mixin glass-bar($share: 82%) {
+    border-bottom: 1px solid transparent;
+    transition: border-color var(--tint);
+
+    --muted: var(--muted-on-glass);
+    --wash: var(--wash-on-glass);
+
+    // Behind the bar and not on it, or a menu that opens inside could only blur the bar.
+    &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+
+        @include glass(var(--bg), $share);
+    }
+
+    // The line waits until something slides under the bar.
+    &:global(.scrolled) {
+        border-bottom-color: var(--edge);
+    }
+
+    @media (prefers-contrast: more) {
+        border-bottom-color: var(--ink);
+    }
+}
+
+// The rim and the shadow that lift a piece of glass off the page.
+@mixin lifted($shadow) {
+    border: 1px solid var(--edge);
+    box-shadow:
+        inset 0 1px 0 var(--rim),
+        $shadow;
+
+    @media (prefers-contrast: more) {
+        border-color: var(--ink);
+    }
+}
+
 // A surface while it is away. It comes and goes by one transition, so closing it halfway turns it
-// around. Browsers without discrete transitions simply show and hide it.
-@mixin away($transform, $blur) {
+// around. `$display` is what it has while it can be seen.
+@mixin away($transform, $blur, $display: block) {
     opacity: 0;
+    visibility: hidden;
     transform: $transform;
     filter: blur($blur);
     // A surface that is on its way out must not catch the click meant for the page.
     pointer-events: none;
 
     @include fading;
+
+    // Firefox and Safari take it out of the page at once, so there it stays and only cannot be seen.
+    @supports not (overlay: auto) {
+        display: $display;
+    }
 }
 
 @mixin fading {
     transition:
-        opacity 0.18s var(--ease),
-        transform 0.18s var(--ease),
-        filter 0.18s var(--ease),
-        overlay 0.18s allow-discrete,
-        display 0.18s allow-discrete;
-
-    // Named again because the page-wide rule for reduced motion leaves out the last two.
-    @include calm {
-        transition-property: opacity, overlay, display !important;
-        transition-behavior: allow-discrete !important;
-    }
+        opacity var(--quick) var(--ease),
+        transform var(--quick) var(--ease),
+        filter var(--quick) var(--ease),
+        visibility var(--quick),
+        overlay var(--quick) allow-discrete,
+        display var(--quick) allow-discrete;
 }
 
 @mixin here {
     opacity: 1;
+    visibility: visible;
     transform: none;
     filter: none;
     pointer-events: auto;
+    // Comes in more slowly than it goes, since nobody waits for it to leave.
+    transition-duration: var(--slow);
 }
 
 // A menu that grows out of the button that opened it.
 @mixin floating-menu {
     padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    // Interpolated because Sass would rewrite the modern rgb syntax into rgba.
-    box-shadow: 0 12px 40px #{"rgb(0 0 0 / 0.18)"};
+    border-radius: var(--radius-menu);
 
-    @include material(var(--surface), 82%, 24px);
-
-    @media (prefers-contrast: more) {
-        border-color: var(--ink);
-    }
+    @include glass(var(--surface), 80%);
+    @include lifted(0 12px 40px #{"rgb(0 0 0 / 0.18)"});
 }
 
 // Puts a menu below its button, or on the side that has room for it. The page needs `--cut`.
@@ -270,11 +592,12 @@ $wide: 1600px;
     min-height: 38px;
     padding: 6px 12px;
     border: 0;
-    border-radius: var(--radius-small);
+    // Follows the corner of the menu around it.
+    border-radius: var(--radius);
     background: none;
     color: var(--ink);
     font-size: var(--size-control);
-    line-height: 1.3;
+    line-height: var(--leading-control);
     text-align: left;
     cursor: pointer;
 
@@ -282,19 +605,20 @@ $wide: 1600px;
         @include disabled;
     }
 
-    &:active {
-        background: var(--line);
-    }
+    // What is chosen keeps its own look under the pointer.
+    &:not([aria-pressed="true"], [aria-current]) {
+        &:active {
+            background: var(--line);
+        }
 
-    @include hover-capable {
-        &:hover:not(:active) {
-            background: var(--wash);
+        @include hover-capable {
+            &:hover:not(:active) {
+                background: var(--wash);
+            }
         }
     }
 
-    @include touch {
-        min-height: 44px;
-    }
+    @include finger;
 }
 
 // Darkens the page behind a drawer, and comes and goes with it.
@@ -303,13 +627,13 @@ $wide: 1600px;
     inset: var(--topbar) 0 0 0;
     display: block;
     border: 0;
-    background: color-mix(in srgb, var(--ink) 35%, transparent);
+    background: $cover;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
     transition:
-        opacity 0.25s var(--ease),
-        visibility 0s linear 0.25s;
+        opacity var(--slow) var(--ease),
+        visibility 0s linear var(--slow);
 
     &:global(.open) {
         opacity: 1;
@@ -320,27 +644,38 @@ $wide: 1600px;
 }
 
 // A dialog materializes from just above its place and leaves the same way.
-@mixin floating-dialog {
+@mixin floating-dialog($display: block) {
     $away: translateY(-8px) scale(0.97);
 
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
+    border-radius: var(--radius-window);
     color: var(--ink);
-    box-shadow: 0 24px 80px #{"rgb(0 0 0 / 0.25)"};
     transform-origin: top center;
 
-    @include away($away, 6px);
+    // Nearly solid, since a window is there to be read.
+    @include glass(var(--surface), 95%);
+    @include lifted(0 24px 80px #{"rgb(0 0 0 / 0.25)"});
+    @include away($away, 6px, $display);
+
+    // It leaves the top of the page at once there, and has to keep its place while it fades.
+    @supports not (overlay: auto) {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        height: fit-content;
+        margin: auto;
+    }
 
     &::backdrop {
-        background: #{"rgb(10 10 14 / 0.5)"};
-        backdrop-filter: blur(3px);
+        background: $cover;
+        backdrop-filter: blur(8px);
         opacity: 0;
 
         @include fading;
     }
 
     &[open] {
+        display: $display;
+
         @include here;
 
         &::backdrop {
@@ -361,12 +696,42 @@ $wide: 1600px;
     }
 }
 
+@mixin button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: $finger;
+    padding: 0 18px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-full);
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+
+    @include pressable;
+    @include hover-moves(translateY(-2px));
+}
+
+// The same in a bar, where its usual height would be too much.
+@mixin small-button {
+    min-height: 36px;
+
+    @include finger;
+}
+
+@mixin ghost {
+    background: none;
+    color: var(--ink);
+}
+
 @mixin text-link {
     color: var(--link);
     text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
+    transition: text-decoration-color var(--tint) ease;
 
     @include precise-pointer {
         &:hover {
@@ -385,11 +750,11 @@ $wide: 1600px;
     border-radius: var(--radius-small);
     color: var(--muted);
     font-size: var(--size-small);
-    line-height: 1.4;
+    line-height: var(--leading-control);
     text-decoration: none;
     transition:
-        background-color 0.15s,
-        color 0.15s;
+        background-color var(--tint),
+        color var(--tint);
 
     @include touch {
         padding-block: 12px;
@@ -420,9 +785,7 @@ $wide: 1600px;
     }
 
     &:global(.current) {
-        background: var(--wash);
-        color: var(--ink);
-        font-weight: 650;
+        @include current;
 
         &:not(:global(.top)) {
             box-shadow: inset 3px 0 0 var(--accent);
@@ -447,6 +810,55 @@ $wide: 1600px;
     border-left: 1px solid var(--line-strong);
 }
 
+// A list whose rows can be picked up by their grip, moved by `sortable` in `src/studio/drag.ts`.
+@mixin sortable($grip) {
+    > li {
+        // The way back to its place has a curve of its own, which starts at the speed of the pointer.
+        transition:
+            translate var(--landing, var(--quick) var(--ease)),
+            scale var(--quick) var(--ease),
+            background-color var(--quick) var(--ease),
+            box-shadow var(--quick) var(--ease);
+    }
+
+    > li:global(:is(.held, .landing)) {
+        position: relative;
+        z-index: 2;
+        border-radius: var(--radius);
+    }
+
+    // It is where the pointer is, so nothing may delay it on the way.
+    > li:global(.held) {
+        scale: 1.02;
+        background-color: var(--surface);
+        box-shadow:
+            0 0 0 1px var(--edge),
+            0 12px 28px -6px #{"rgb(0 0 0 / 0.32)"};
+        transition-property: scale, background-color, box-shadow;
+    }
+
+    &:has(> li:global(:is(.held, .landing))) {
+        overflow: visible;
+    }
+
+    &:has(> li:global(.held)) {
+        cursor: grabbing;
+        user-select: none;
+    }
+
+    // Holding a finger on a link would show the page behind it instead of lifting the row.
+    &.movable > li:not(:only-child) > #{$grip} {
+        -webkit-touch-callout: none;
+
+        @include precise-pointer {
+            &,
+            :global(:is(a, .name)) {
+                cursor: grab;
+            }
+        }
+    }
+}
+
 // Slides in from the left over the page. It hides only after it has slid out, or closing would
 // look like a cut, and it follows a finger without delay.
 @mixin drawer {
@@ -455,18 +867,18 @@ $wide: 1600px;
     height: calc(100dvh - var(--topbar));
     width: min(340px, 88vw);
     max-height: none;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid var(--edge);
     transform: translateX(-102%);
     touch-action: pan-y;
 
-    @include material(var(--bg), 80%, 24px);
+    @include glass(var(--bg), 82%);
     @include sliding;
 }
 
 @mixin sliding {
     transition:
-        transform 0.25s var(--ease),
-        visibility 0s linear 0.25s;
+        transform var(--slow) var(--ease),
+        visibility 0s linear var(--slow);
     visibility: hidden;
 
     &:global(.dragging) {
@@ -484,4 +896,204 @@ $wide: 1600px;
     @media (prefers-color-scheme: dark) {
         @content;
     }
+}
+
+// Leads the keyboard past what stands before the text, and shows only while it has the focus.
+@mixin skip-link {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    z-index: 50;
+    padding: 10px 14px;
+    border-radius: var(--radius-small);
+    background: var(--ink);
+    color: var(--bg);
+
+    &:not(:focus) {
+        transform: translateY(calc(-100% - 12px));
+    }
+}
+
+// Leaves a text to screen readers only.
+@mixin unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+@mixin field {
+    width: 100%;
+    // Shares its height with the spacing that each person chooses, down to 36 pixels.
+    min-height: calc(28px + 16px * var(--room, 1));
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+
+    @include finger;
+
+    &:global([aria-invalid="true"]) {
+        border-color: var(--bad);
+    }
+}
+
+// A few words that explain or answer, smaller than what they are about.
+@mixin note {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--size-small);
+    line-height: var(--leading-note);
+}
+
+// A ring that turns while something is on its way. `turn` stands in app.scss.
+@mixin waiting {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--line-strong);
+    border-top-color: var(--ink);
+    border-radius: 50%;
+    animation: turn 0.8s linear infinite;
+}
+
+// A key of the keyboard.
+@mixin keycap {
+    min-width: 24px;
+    padding: 2px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-small);
+    background: var(--surface);
+    font: 500 var(--size-tiny) / var(--leading-control) var(--font-mono);
+    text-align: center;
+}
+
+// A question laid over the page, with its buttons in the last row.
+@mixin dialog($width, $display: block) {
+    width: min($width, calc(100vw - 32px));
+    padding: 24px;
+
+    @include floating-dialog($display);
+
+    h2 {
+        margin: 0;
+        font-size: var(--size-title);
+    }
+
+    :global(:where(.note)) {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: var(--size-control);
+        line-height: var(--leading-note);
+        overflow-wrap: anywhere;
+    }
+
+    :global(:where(.note.bad)) {
+        color: var(--bad);
+    }
+
+    :global(:where(.buttons)) {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+}
+
+// A list to choose from, with its arrow where every other field ends. Grey shows in both themes.
+@mixin dropdown {
+    $arrow: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5l7 7 7-7'/%3E%3C/svg%3E";
+
+    @include field;
+
+    appearance: none;
+    padding-inline: 14px 36px;
+    background: var(--surface) url($arrow) no-repeat right 14px center / 14px;
+    text-overflow: ellipsis;
+}
+
+@mixin labelled {
+    // Weaker than one class, so a name that tells of a mistake can turn red.
+    > :where(span:first-child) {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--muted);
+        font-size: var(--size-small);
+    }
+
+    // Marks a field that cannot stay empty.
+    :global(.star) {
+        color: var(--bad);
+    }
+}
+
+@mixin chip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-menu);
+    background: none;
+    color: var(--ink);
+    font-size: var(--size-small);
+    cursor: pointer;
+
+    @include pressable;
+
+    @include hover-capable {
+        &:hover {
+            background: var(--wash);
+        }
+    }
+
+    @include finger;
+
+    &:disabled {
+        @include disabled;
+    }
+}
+
+// A button of a set where one or none is chosen.
+@mixin chosen {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+
+    @include forced-choice;
+}
+
+// The open entry of a list that leads to places. Black is kept for what was chosen.
+@mixin current {
+    background: var(--wash);
+    color: var(--ink);
+    font-weight: 600;
+
+    @include forced-choice;
+}
+
+// A setting that is on or off, with its words beside the box.
+@mixin check {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 36px;
+    font-size: var(--size-control);
+    line-height: var(--leading-control);
+    cursor: pointer;
+
+    input {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: var(--ink);
+        cursor: pointer;
+    }
+
+    @include finger;
 }

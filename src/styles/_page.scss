@@ -4,18 +4,22 @@
 @mixin page-text {
     h1 {
         margin: 0 0 40px;
+
+        + .lead {
+            margin-top: -20px;
+        }
     }
-    h2 {
+    :is(h2, .as-h2) {
         margin: 64px 0 20px;
         padding-top: 28px;
         border-top: 1px solid var(--line);
 
         @include section-heading;
     }
-    h3 {
+    :is(h3:not(.as-h2), .as-h3) {
         margin: 44px 0 12px;
         font-size: var(--size-title);
-        line-height: 1.3;
+        line-height: var(--leading-control);
     }
     h4 {
         margin: 32px 0 8px;
@@ -51,6 +55,55 @@
         margin: 1.6em 0 0.4em;
         break-after: avoid;
     }
+    .kicker {
+        @include kicker;
+    }
+    .lead {
+        @include introduction;
+        margin-bottom: 24px;
+    }
+    .caption {
+        color: var(--muted);
+        font-size: var(--size-small);
+        line-height: var(--leading-note);
+    }
+    // A number or a few words to notice first.
+    .big {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 2.75rem);
+        font-weight: 600;
+        line-height: var(--leading-heading);
+        letter-spacing: -0.03em;
+    }
+    // A few letters in a circle, which grows into a pill for a longer word and takes the colour of its text.
+    .badge {
+        display: grid;
+        place-items: center;
+        width: fit-content;
+        min-width: 72px;
+        height: 72px;
+        margin-bottom: 16px;
+        padding-inline: 16px;
+        border-radius: var(--radius-full);
+        background: color-mix(in srgb, var(--tone, var(--accent)) 14%, var(--bg));
+        color: var(--tone, var(--accent));
+        font-size: var(--size-heading);
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+
+        + .label {
+            margin-top: 0;
+        }
+    }
+    .center {
+        margin-inline: auto;
+        text-align: center;
+    }
+    .end {
+        margin-inline-start: auto;
+        text-align: end;
+    }
     .result {
         margin: 0.2em 0 1em;
         padding-inline-start: 0.9em;
@@ -63,18 +116,18 @@
         border-inline-start: 2px solid var(--tone, var(--line-strong));
         font-family: var(--font-mono);
         font-size: var(--size-control);
-        line-height: 1.7;
+        line-height: var(--leading-lesson);
     }
     .note {
         margin: 0 0 1.4em;
         padding: 14px 18px;
         border-radius: var(--radius);
         background: var(--tint, var(--wash));
-        line-height: 1.6;
+        line-height: var(--leading-short);
     }
     .gallery {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
         gap: 0 20px;
         margin: 28px 0 16px;
 
@@ -102,7 +155,7 @@
         display: block;
         max-width: 100%;
         height: auto;
-        margin: 28px 0;
+        margin-block: 28px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
     }
@@ -111,5 +164,391 @@
     }
     .medium {
         width: 480px;
+    }
+}
+
+$pictures: ".gallery, .photo, .picture";
+// As many as MAX_COLUMNS, which a test compares.
+$most-columns: 12;
+
+// The smallest cube with room for three buttons below it, and for larger ones in its corner that cover no sticker.
+$cube: 134px;
+$cube-touch: 190px;
+$card: 48px;
+
+// Fewer columns beside each other, where cubes on that many cards would get too small.
+@mixin cube-rows($columns, $cube, $gap, $from) {
+    $rows: "#{$columns}:not(.rows, .steps, .stage) > .row:not(.wrapped)";
+
+    @container (min-width: #{$from + 0.1px}) and (max-width: #{4 * ($cube + $card) + 3 * $gap}) {
+        #{$rows}.many:has(.gallery) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @container (min-width: #{$from + 0.1px}) and (max-width: #{3 * ($cube + $card) + 2 * $gap}) {
+        #{$rows}:has(.gallery):has(> .column:nth-child(3)) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @container (min-width: #{$from + 0.1px}) and (max-width: #{2 * ($cube + $card) + $gap}) {
+        #{$rows}:has(.gallery):has(> .column:nth-child(2)) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}
+
+// Blocks side by side, or below each other as rows and steps. What is inside comes from another component.
+// The widths are the most at which columns, many columns, a cover and steps begin to stand below each other.
+@mixin page-columns(
+    $beside: 640px,
+    $many: 860px,
+    $cover: 780px,
+    $list: 760px,
+    $picture: 340px,
+    $gap: 40px,
+    $columns: ".columns"
+) {
+    // Asks for its own width, since a page can have lists beside it.
+    #{$columns} {
+        margin: 32px 0;
+        container-type: inline-size;
+    }
+    // Only the parts of the columns themselves, since a cube inside them has a stage and rows too.
+    #{$columns} > .row {
+        display: grid;
+        grid-template-columns: var(--widths);
+        gap: 24px 40px;
+    }
+    // A cube needs this much, however small the share of its column is.
+    #{$columns} > .row:where(:not(.fitted)):has(.gallery) {
+        --cube: #{$cube};
+        --least: var(--cube);
+        column-gap: $gap;
+
+        @include touch {
+            --cube: #{$cube-touch};
+        }
+    }
+    #{$columns}.lined > .row:has(.gallery) {
+        --least: calc(var(--cube) + 16px);
+    }
+    #{$columns}.card > .row:has(.gallery) {
+        --least: calc(var(--cube) + #{$card});
+    }
+    .column {
+        position: relative;
+        min-width: 0;
+
+        @for $i from 1 through $most-columns {
+            &:nth-child(#{$i}) {
+                align-self: var(--place-#{$i}, stretch);
+            }
+        }
+
+        // Named twice to win over the room that a heading has in the text.
+        > :first-child:first-child {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: 0;
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+    }
+    // Columns as wide as what is in them stand close together in the middle.
+    #{$columns} > .fitted {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 24px 72px;
+    }
+    // More columns than fit beside each other go on in the next row, all of them equally wide.
+    #{$columns}:not(.rows, .steps) > .wrapped {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    }
+    // Cubes go on in the next row sooner, so their stickers stay as easy to see as in a list of cubes.
+    #{$columns}:not(.rows, .steps) > .wrapped:has(.gallery) {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px - var(--cube) + var(--least)), 1fr));
+    }
+    #{$columns}.card > .row > .column {
+        padding: 24px;
+        border-radius: var(--radius-lg);
+        background: var(--wash);
+    }
+    #{$columns}.lined > .row {
+        gap: 0;
+
+        > .column {
+            padding: 16px 16px 16px 0;
+            border-bottom: 1px solid var(--line-strong);
+        }
+    }
+    #{$columns}:is(.rows, .steps) > .row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        border-block: 0 solid var(--line-strong);
+        border-bottom-width: 1px;
+
+        > .column {
+            align-self: stretch;
+            border-top: 1px solid var(--line-strong);
+
+            > * {
+                max-width: var(--measure);
+            }
+        }
+    }
+    #{$columns}.rows > .row > .column {
+        padding: 20px 40px 20px 0;
+
+        > :is(h2, h3, h4):first-child {
+            margin-bottom: 4px;
+            font-size: var(--size-title);
+        }
+
+        // Every row ends with its arrow at one place, however long its title is.
+        > .linked a::after {
+            position: absolute;
+            top: 50%;
+            right: 8px;
+            margin: -0.5em 0 0;
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+    }
+    // The picture stands against the whole list, so only the row is positioned and never a step.
+    #{$columns}.steps > .row {
+        position: relative;
+        align-content: start;
+        // As tall as the picture with what belongs to it, so choosing a step moves nothing.
+        min-height: $picture + 140px;
+        padding-right: $picture + 56px;
+        border: 0;
+        counter-reset: step;
+        anchor-scope: --step-picture;
+
+        > .column {
+            position: static;
+            display: grid;
+            grid-template-columns: 56px minmax(0, 1fr);
+            column-gap: 32px;
+            align-content: start;
+            padding: 24px 12px 24px 0;
+            border-color: var(--ink);
+            counter-increment: step;
+
+            &:last-child {
+                border-bottom: 1px solid var(--ink);
+            }
+
+            &::before {
+                content: counter(step);
+                grid-area: 1 / 1;
+                color: var(--muted);
+                font-size: 2.6rem;
+                font-weight: 400;
+                line-height: 1;
+                transition:
+                    color var(--quick) var(--ease),
+                    margin var(--quick) var(--ease);
+            }
+
+            > :not(.choose) {
+                grid-column: 2;
+            }
+
+            > h3 {
+                margin-bottom: 6px;
+                font-size: var(--size-heading);
+                line-height: var(--leading-heading);
+            }
+
+            > .choose + * {
+                margin-top: 0;
+            }
+
+            // The space before the picture is only needed where the picture opens below.
+            > :has(+ :is(#{$pictures})) {
+                margin-bottom: 0;
+            }
+
+            > :is(#{$pictures}, .buttons) {
+                position: absolute;
+                right: 0;
+                display: none;
+                width: $picture;
+                max-width: none;
+                margin: 0;
+                opacity: 0;
+                transition:
+                    opacity var(--slow) var(--ease),
+                    display var(--slow) allow-discrete;
+            }
+
+            > :is(#{$pictures}) {
+                top: 0;
+                height: fit-content;
+            }
+
+            // Below the picture, or below where one usually ends for browsers that cannot ask for that.
+            > .buttons {
+                top: $picture + 72px;
+                top: calc(anchor(--step-picture bottom) + 12px);
+                --middle: center;
+            }
+        }
+
+        > .active {
+            &::before {
+                color: var(--tone, var(--ink));
+            }
+
+            &::before,
+            > :not(#{$pictures}, .buttons, .choose) {
+                margin-inline: 12px -12px;
+            }
+
+            > :is(#{$pictures}) {
+                anchor-name: --step-picture;
+            }
+
+            > :is(#{$pictures}, .buttons) {
+                display: grid;
+                opacity: 1;
+
+                @starting-style {
+                    opacity: 0;
+                }
+            }
+
+            > .buttons {
+                display: block;
+            }
+        }
+    }
+    // Sets the opening of a page apart from what follows.
+    #{$columns}.stage {
+        padding: 40px;
+        border-radius: var(--radius-window);
+        background: radial-gradient(ellipse at 50% 42%, var(--surface) 0, var(--stage) 70%);
+
+        > .row {
+            column-gap: 24px;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-size: clamp(2.6rem, 7cqi, 5.2rem);
+            line-height: var(--leading-title);
+            letter-spacing: -0.04em;
+            text-wrap: balance;
+
+            + .lead {
+                margin-top: 0;
+            }
+        }
+
+        .kicker {
+            margin-bottom: 14px;
+        }
+
+        // Large enough to read as one sentence with the name beside it.
+        .lead {
+            margin-bottom: 20px;
+            color: var(--ink);
+            font-size: clamp(1.25rem, 2.3cqi, 1.65rem);
+            line-height: var(--leading-control);
+            letter-spacing: -0.015em;
+            text-wrap: balance;
+
+            + h1 {
+                margin-top: -12px;
+            }
+        }
+
+        // A remark beside the picture, held by a line so it does not float in the corner.
+        .caption {
+            padding-top: 12px;
+            border-top: 1px solid var(--line-strong);
+            text-wrap: balance;
+
+            strong {
+                color: var(--ink);
+            }
+        }
+
+        @include narrow {
+            padding: 24px 20px 28px;
+        }
+    }
+    @container (min-width: #{$beside + 0.1px}) and (max-width: #{$many}) {
+        #{$columns}:not(.rows, .steps) > .many:not(.wrapped) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @include cube-rows($columns, $cube, $gap, $beside);
+    @include touch {
+        @include cube-rows($columns, $cube-touch, $gap, $beside);
+    }
+    @container (max-width: #{$beside}) {
+        #{$columns} > .row:not(.wrapped) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    // Lines at the right belong beside something, and below each other they start where the others do.
+    @container (max-width: #{$beside}) {
+        #{$columns} > .row > .column > .end {
+            margin-inline: 0;
+            text-align: start;
+        }
+    }
+    // A cover holds large words beside a large picture, so it needs more room than other columns.
+    @container (max-width: #{$cover}) {
+        #{$columns}.stage > .row {
+            grid-template-columns: minmax(0, 1fr);
+
+            > .column > .end {
+                margin-inline: 0;
+                text-align: start;
+            }
+        }
+    }
+    // The picture opens below its own step, where there is no room beside the list.
+    @container (max-width: #{$list}) {
+        #{$columns}.steps > .row {
+            min-height: 0;
+            padding-right: 0;
+
+            > .column {
+                grid-template-columns: 44px minmax(0, 1fr);
+                column-gap: 8px;
+                padding: 18px 0;
+
+                &::before {
+                    font-size: 1.8rem;
+                }
+
+                // The open picture tells which step is chosen, and there is no room to move aside.
+                &::before,
+                > :not(#{$pictures}, .buttons, .choose) {
+                    margin-inline: 0;
+                }
+
+                > :is(#{$pictures}, .buttons) {
+                    position: static;
+                    grid-column: 1 / -1;
+                    width: 100%;
+                    max-width: $picture;
+                    margin: 16px auto 0;
+                }
+
+                // One that closes gives up its room at once, or the page would jump when it is gone.
+                &:not(.active) > :is(#{$pictures}, .buttons) {
+                    transition: none;
+                }
+            }
+        }
     }
 }

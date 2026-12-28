@@ -1,11 +1,37 @@
 @use "fonts";
 @use "print";
+@use "springs" as *;
 @use "mixins" as *;
 @use "tokens" as *;
 
-:root {
+// Without weight, so that what somebody chooses about contrast wins in every theme.
+:where(:root) {
     @include theme($light);
-    --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Be Vietnam Pro", system-ui, sans-serif;
+    --muted-on-glass: color-mix(in srgb, var(--ink) 70%, var(--bg));
+    --wash-on-glass: color-mix(in srgb, var(--ink) 7%, transparent);
+    --muted-on-page: var(--muted);
+    --wash-on-page: var(--wash);
+    color-scheme: light;
+}
+
+:where(:root[data-theme="dark"]) {
+    @include theme($dark);
+    color-scheme: dark;
+}
+
+// The stored choice wins over the system preference, so the system dark theme skips an explicit
+// light one.
+@include system-dark {
+    :where(:root:not([data-theme="light"])) {
+        @include theme($dark);
+        color-scheme: dark;
+    }
+}
+
+:root {
+    --font-text:
+        -apple-system, BlinkMacSystemFont, "SF Pro Text", "Be Vietnam Pro", "Be Vietnam Pro Place", system-ui,
+        sans-serif;
     --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
     --size-tiny: 0.75rem;
     --size-small: 0.85rem;
@@ -16,22 +42,39 @@
     --radius-small: 8px;
     --radius: 12px;
     --radius-lg: 20px;
+    // These follow what lies inside them.
+    --radius-menu: 18px;
+    --radius-window: 26px;
+    --radius-full: 999px;
+    --leading-title: 1.1;
+    --leading-heading: 1.25;
+    --leading-control: 1.4;
+    --leading-note: 1.5;
+    --leading-short: 1.6;
+    --leading-lesson: 1.75;
     --topbar: 52px;
-    --ease: cubic-bezier(0.22, 1, 0.36, 1);
-    color-scheme: light;
-
-    &[data-theme="dark"] {
-        @include theme($dark);
-        color-scheme: dark;
-    }
+    // Things rest on a spring, and only what was thrown or counted swings past its place.
+    --ease: #{spring()};
+    --spring: #{spring(0.25)};
+    // For a colour alone.
+    --tint: 0.15s;
+    // For what answers a press, and for a surface that comes or goes.
+    --quick: 0.25s;
+    --slow: 0.4s;
 }
 
-// The stored choice wins over the system preference, so the system dark theme skips an explicit
-// light one.
-@include system-dark {
-    :root:not([data-theme="light"]) {
-        @include theme($dark);
-        color-scheme: dark;
+// Typed, so the handle of a slider and the thumb of a switch can glide.
+@property --share {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
+@each $side in (left, right) {
+    @property --off-#{$side} {
+        syntax: "<length>";
+        inherits: true;
+        initial-value: 0px;
     }
 }
 
@@ -57,7 +100,7 @@ body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font: 400 1rem/1.7 var(--font-text);
+    font: 400 1rem / var(--leading-lesson) var(--font-text);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
@@ -73,10 +116,10 @@ li {
     contain-intrinsic-size: auto 200vh;
 }
 
-// The page file holds the Vietnamese text, so an English reader waits for the translation, but not
+// The page file holds the original, so a reader of a translation waits for that one, but not
 // for ever when the scripts fail.
 :root[data-waiting] #app {
-    animation: wait 4s step-end;
+    animation: wait 4s step-end !important;
 }
 
 @keyframes wait {
@@ -99,17 +142,16 @@ h1,
 h2,
 h3,
 h4 {
-    line-height: 1.2;
+    font-weight: 600;
+    line-height: var(--leading-heading);
     letter-spacing: -0.022em;
     text-wrap: balance;
 }
 
 h1 {
     margin: 0;
-    font-size: clamp(2rem, 4.2vw, 2.9rem);
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
+
+    @include page-title;
 }
 
 a {
@@ -123,6 +165,10 @@ button {
 :focus-visible {
     outline: 3px solid color-mix(in srgb, var(--link) 80%, transparent);
     outline-offset: 2px;
+}
+
+// The outline follows the corner of a control, and gives one to a plain link that has none.
+:where(:focus-visible) {
     border-radius: var(--radius-small);
 }
 
@@ -137,11 +183,13 @@ button {
 
 .icon-button {
     display: inline-grid;
+    flex: none;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    // 40 pixels in the top bar, 36 on cards and in panels, 30 on a cube and in the row of a list.
+    width: var(--button, 40px);
+    height: var(--button, 40px);
     border: 1px solid transparent;
-    border-radius: var(--radius);
+    border-radius: 50%;
     background: none;
     color: var(--ink);
     cursor: pointer;
@@ -154,10 +202,7 @@ button {
         }
     }
 
-    @include touch {
-        width: 44px;
-        height: 44px;
-    }
+    @include finger-square;
 
     &:disabled {
         @include disabled;
@@ -168,46 +213,108 @@ button {
     font-family: var(--font-mono);
 }
 
+@keyframes turn {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
 @keyframes fade {
     from {
         opacity: 0;
     }
 }
 
-// Reduced motion keeps fades and colour changes, and drops anything that moves.
-@include calm {
+// Reduced motion keeps fades and colour changes, and drops anything that moves. What leaves the page has
+// to be named as well, or it would be gone before it has faded.
+@mixin still {
+    &,
     *,
     *::before,
     *::after {
-        transition-property: opacity, color, background-color, border-color, box-shadow !important;
+        transition-property:
+            opacity, color, background-color, border-color, box-shadow, visibility, overlay, display !important;
+        transition-behavior: allow-discrete !important;
+        animation: none !important;
         scroll-behavior: auto !important;
     }
 }
 
-.button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 18px;
-    border: 1px solid var(--ink);
-    border-radius: 999px;
-    background: var(--ink);
-    color: var(--bg);
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-
-    @include pressable;
-
-    &.ghost {
-        background: none;
-        color: var(--ink);
+:root {
+    @include calm {
+        @include still;
     }
 
-    @include hover-moves(translateY(-2px));
+    &[data-motion="calm"] {
+        @include still;
+    }
+}
+
+@mixin strong-lines {
+    --frost: 100%;
+    --edge: var(--ink);
+    --muted: color-mix(in srgb, var(--ink) 88%, var(--bg));
+    --muted-on-glass: var(--muted);
+    --line: color-mix(in srgb, var(--ink) 45%, var(--bg));
+    --line-strong: color-mix(in srgb, var(--ink) 65%, var(--bg));
+}
+
+// What each person set for themselves, on the site and in Studio.
+:root {
+    &[data-text="large"] {
+        font-size: 112.5%;
+    }
+
+    &[data-text="largest"] {
+        font-size: 125%;
+    }
+
+    &[data-contrast="more"] {
+        @include strong-lines;
+    }
+
+    @media (prefers-contrast: more) {
+        @include strong-lines;
+    }
+}
+
+.button {
+    @include button;
+
+    &.ghost {
+        @include ghost;
+    }
 
     &:disabled {
         @include disabled;
+    }
+}
+
+// Space alone parts the sections of a page that shows no lines.
+.unruled h2 {
+    margin-top: 96px !important;
+    padding-top: 0 !important;
+    border-top: 0 !important;
+}
+
+// A title that leads somewhere keeps the look of a title, and an arrow tells where it can be pressed.
+:is(h2, h3, h4).linked a {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+        content: "\203a";
+        display: inline-block;
+        margin-left: 0.3em;
+        color: var(--muted);
+        font-weight: 400;
+        transition: transform var(--quick) var(--ease);
+    }
+
+    @include precise-pointer {
+        &:hover::after {
+            color: currentColor;
+            transform: translateX(3px);
+        }
     }
 }

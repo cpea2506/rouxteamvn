@@ -130,7 +130,7 @@
         background: var(--ink);
         color: var(--bg);
         font-size: var(--size-small);
-        line-height: 1.4;
+        line-height: var(--leading-control);
 
         @include away($folded, 2px);
 

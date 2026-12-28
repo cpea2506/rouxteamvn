@@ -7,6 +7,12 @@ $light: (
     muted: #6e6e73,
     line: #e8e8ed,
     line-strong: #d2d2d7,
+    thumb: #ffffff,
+    // The same while it is held, where it lets its ground through.
+    thumb-held: #{"rgb(255 255 255 / 0.6)"},
+    // The light on the upper rim of glass, and the outline that tells it from what lies behind.
+    rim: #{"rgb(255 255 255 / 0.9)"},
+    edge: #{"rgb(0 0 0 / 0.1)"},
     link: #0066cc,
     ok: #1f8038,
     bad: #d70015,
@@ -21,6 +27,10 @@ $dark: (
     muted: #98989d,
     line: #2c2c2e,
     line-strong: #48484a,
+    thumb: #5a5a5f,
+    thumb-held: #{"rgb(150 150 158 / 0.45)"},
+    rim: #{"rgb(255 255 255 / 0.18)"},
+    edge: #{"rgb(255 255 255 / 0.14)"},
     link: #2997ff,
     ok: #30d158,
     bad: #ff6961,

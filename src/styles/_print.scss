@@ -2,29 +2,14 @@
 
 // A sheet of cases to take along, with only the lesson, dark on white.
 @media print {
-    // Repeated to win over the dark theme, which is chosen by an attribute.
-    :root:root:root {
+    :root {
         @include theme($light);
         color-scheme: light;
     }
 
     // The id wins over the styles that belong to a component.
     #app {
-        :is(
-            .topbar,
-            aside,
-            footer,
-            .toc,
-            .parts,
-            .crumbs,
-            .pager,
-            .tools,
-            .choices,
-            .views,
-            .mode-label,
-            .controls,
-            .embed
-        ) {
+        :is(.topbar, .tree, footer, .toc, .parts, .crumbs, .pager, .tools, .choices, .views, .controls, .embed) {
             display: none;
         }
 
@@ -50,20 +35,65 @@
             break-inside: avoid;
         }
 
-        // Paper has no buttons to choose with, so every algorithm of a case is written out.
-        .slot > .alg {
-            grid-area: auto;
-            visibility: visible;
+        // Paper has no buttons to choose with, so every algorithm of a case is written out with its number.
+        .slot {
+            counter-reset: alg;
+            gap: 2pt;
+            text-align: left;
+
+            > .alg {
+                grid-area: auto;
+                padding-left: 1.8em;
+                visibility: visible;
+                counter-increment: alg;
+                text-indent: -1.8em;
+            }
+
+            > .alg:not(:only-child)::before {
+                content: counter(alg) ".";
+                display: inline-block;
+                width: 1.8em;
+                font-weight: 500;
+                text-indent: 0;
+            }
+
+            > .alg.recommended::before {
+                font-weight: 700;
+            }
+
+            > .alg:only-child {
+                padding-left: 0;
+                text-align: center;
+                text-indent: 0;
+            }
         }
 
         .alg {
             font-size: 9pt;
-            line-height: 1.5;
+            line-height: var(--leading-note);
+        }
+
+        .move {
+            min-width: 0;
+            padding: 0;
+            margin: 0;
+            text-indent: 0;
         }
 
         .move.active {
             background: none;
             color: inherit;
+        }
+
+        // Paper shows the picture of every step, each below its own text.
+        .columns.steps > .row {
+            padding-right: 0;
+
+            > .column > :is(.gallery, .photo) {
+                position: static;
+                display: grid;
+                opacity: 1;
+            }
         }
 
         :is(h2, h3, h4) {

@@ -1,9 +1,8 @@
 import { readSaved, save } from "./storage.ts";
 
-type ThemeMode = "auto" | "light" | "dark";
+export type ThemeMode = "auto" | "light" | "dark";
 
 const STORAGE_KEY = "theme";
-const ORDER: ThemeMode[] = ["auto", "light", "dark"];
 
 function stored(): ThemeMode {
     const value = readSaved(STORAGE_KEY);
@@ -17,14 +16,19 @@ function apply(mode: ThemeMode): void {
     } else {
         document.documentElement.dataset.theme = mode;
     }
+
+    // The bar of the browser takes the colour of the page, which Studio leaves to the browser.
+    for (const meta of document.querySelectorAll<HTMLMetaElement>("meta[data-of]")) {
+        const { of } = meta.dataset;
+
+        meta.media = mode === "auto" ? `(prefers-color-scheme: ${of})` : mode === of ? "all" : "not all";
+    }
 }
 
 export const theme = $state<{ mode: ThemeMode }>({ mode: stored() });
 
-export function cycleTheme(): void {
-    const next = ORDER[(ORDER.indexOf(theme.mode) + 1) % ORDER.length] ?? "auto";
-
-    theme.mode = next;
-    save(STORAGE_KEY, next);
-    apply(next);
+export function setTheme(mode: ThemeMode): void {
+    theme.mode = mode;
+    save(STORAGE_KEY, mode);
+    apply(mode);
 }

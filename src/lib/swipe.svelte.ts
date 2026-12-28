@@ -1,11 +1,8 @@
+import { rubberband } from "./motion.ts";
+
 /** Share of the speed kept each millisecond, so a fling projects to its resting point. */
 const FLING_DECAY = 0.998;
 const LOCK_PX = 10;
-const STIFFNESS = 0.55;
-
-/** Resists more the further a surface is pulled past its open edge. */
-const rubberband = (overshoot: number, size: number) =>
-    (overshoot * size * STIFFNESS) / (size + STIFFNESS * Math.abs(overshoot));
 
 interface Track {
     startX: number;

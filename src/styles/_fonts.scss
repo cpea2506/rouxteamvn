@@ -1,3 +1,6 @@
+@use "sass:list";
+@use "sass:math";
+
 // Served from this site, so a reader's address is not sent to a font service.
 $ranges: (
     "latin-ext":
@@ -15,8 +18,8 @@ $ranges: (
                 font-family: $name;
                 font-style: normal;
                 font-weight: $weight;
-                // Waits for the font, or the first page a reader opens would keep one of the system.
-                font-display: block;
+                // Shows the text at once, and never keeps the font of the system on the first page.
+                font-display: swap;
                 src: url("../../node_modules/@fontsource/#{$package}/files/#{$package}-#{$subset}-#{$weight}-normal.woff2")
                     format("woff2");
                 unicode-range: #{$range};
@@ -25,5 +28,39 @@ $ranges: (
     }
 }
 
-@include family("Be Vietnam Pro", "be-vietnam-pro", (400, 500, 600, 700));
+@include family("Be Vietnam Pro", "be-vietnam-pro", (400, 600));
 @include family("JetBrains Mono", "jetbrains-mono", (500, 700));
+
+// How wide Arial has to be for plain letters, Vietnamese ones and spaces, as regular and as bold text.
+$places: (
+    "U+21-24F, U+2000-22FF": (
+        111%,
+        106.5%,
+    ),
+    "U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+1EA0-1EF9": (
+        105%,
+        100.5%,
+    ),
+    "U+20, U+A0": (
+        83%,
+        83%,
+    ),
+);
+
+// Stands in until the font is there and takes the same place, so the lines break where they will in the end.
+@each $range, $sizes in $places {
+    @each $weights, $names, $at in ("400", 'local("Arial"), local("Roboto")', 1),
+        ("600", 'local("Arial Bold"), local("Roboto Bold")', 2)
+    {
+        @font-face {
+            font-family: "Be Vietnam Pro Place";
+            font-weight: #{$weights};
+            src: #{$names};
+            unicode-range: #{$range};
+            size-adjust: list.nth($sizes, $at);
+            // The height of the font itself, which the size above would change.
+            ascent-override: math.div(100%, list.nth($sizes, $at)) * 100%;
+            descent-override: math.div(27%, list.nth($sizes, $at)) * 100%;
+        }
+    }
+}

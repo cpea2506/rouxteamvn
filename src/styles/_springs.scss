@@ -1,0 +1,36 @@
+@use "sass:list";
+@use "sass:math";
+
+$steps: 24;
+
+// Tells how much of the way is left when a spring that does not bounce has moved for a share of its time.
+@function calm-rest($time) {
+    @return (1 + 9.2 * $time) * math.pow(math.$e, -9.2 * $time);
+}
+
+// The same for one that swings past its end by about the given share.
+@function lively-rest($time, $bounce) {
+    $decay: 6.9;
+    $swing: $decay * math.div(math.sqrt(1 - math.pow(1 - $bounce, 2)), 1 - $bounce);
+    $angle: math.div(180deg * $swing * $time, math.$pi);
+
+    @return math.pow(math.$e, -1 * $decay * $time) * (math.cos($angle) + math.div($decay, $swing) * math.sin($angle));
+}
+
+// How a mass on a spring comes to rest, which is how things move on a Mac.
+@function spring($bounce: 0) {
+    $places: ();
+
+    @for $i from 0 to $steps {
+        $time: math.div($i, $steps);
+        $rest: calm-rest($time);
+
+        @if $bounce > 0 {
+            $rest: lively-rest($time, $bounce);
+        }
+
+        $places: list.append($places, math.div(math.round(1000 * (1 - $rest)), 1000), $separator: comma);
+    }
+
+    @return linear(#{list.append($places, 1)});
+}

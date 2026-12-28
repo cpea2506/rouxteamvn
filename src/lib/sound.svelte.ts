@@ -2,9 +2,19 @@ import { readSaved, save } from "./storage.ts";
 
 const STORAGE_KEY = "sound";
 const NOISE_SECONDS = 0.2;
+/** Too quiet to hear. A sound cannot fade to nothing at all. */
+const SILENCE = 0.001;
 
-/** Whether cubes click as they turn. Off at first, because nobody expects a page to make noise. */
-export const sound = $state({ isOn: readSaved(STORAGE_KEY) === "on" });
+/** Off at first, because nobody expects a page to make noise. */
+export const sound = $state({ isOn: readSaved(STORAGE_KEY) === "on", volume: 1 });
+
+/** One knock of a sound, some seconds after it starts. */
+interface Knock {
+    after: number;
+    pitch: number;
+    volume: number;
+    seconds: number;
+}
 
 let context: AudioContext | undefined;
 let noise: AudioBuffer | undefined;
@@ -20,15 +30,18 @@ function createNoise({ sampleRate }: AudioContext): AudioBuffer {
 }
 
 /** Plays a short burst of noise around one pitch, like plastic touching plastic. */
-function knock(audio: AudioContext, start: number, pitch: number, volume: number, seconds: number): void {
+function knock(audio: AudioContext, { after, pitch, volume, seconds }: Knock): void {
     noise ??= createNoise(audio);
+
+    const start = audio.currentTime + after;
+    const loudness = Math.max(volume * sound.volume, SILENCE);
 
     const source = new AudioBufferSourceNode(audio, { buffer: noise });
     const filter = new BiquadFilterNode(audio, { type: "bandpass", frequency: pitch, Q: 1.2 });
-    const gain = new GainNode(audio, { gain: volume });
+    const gain = new GainNode(audio, { gain: loudness });
 
-    gain.gain.setValueAtTime(volume, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + seconds);
+    gain.gain.setValueAtTime(loudness, start);
+    gain.gain.exponentialRampToValueAtTime(SILENCE, start + seconds);
     source.connect(filter).connect(gain).connect(audio.destination);
     source.start(start, 0, seconds);
 }
@@ -49,16 +62,15 @@ export function playTurn(): void {
         return;
     }
 
-    const now = context.currentTime;
     const pitch = 1400 + Math.random() * 500;
 
-    knock(context, now, pitch, 0.7, 0.06);
-    knock(context, now + 0.03, pitch / 2, 0.25, 0.12);
+    knock(context, { after: 0, pitch, volume: 0.7, seconds: 0.06 });
+    knock(context, { after: 0.03, pitch: pitch / 2, volume: 0.25, seconds: 0.12 });
 }
 
-export async function toggleSound(): Promise<void> {
-    sound.isOn = !sound.isOn;
-    save(STORAGE_KEY, sound.isOn ? "on" : "off");
+export async function setSound(isOn: boolean): Promise<void> {
+    sound.isOn = isOn;
+    save(STORAGE_KEY, isOn ? "on" : "off");
     await wakeSound();
     playTurn();
 }
