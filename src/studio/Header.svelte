@@ -56,7 +56,7 @@
     <PaneButton {pane} class={stop === "list" ? "shown" : undefined} />
     <Brand href={site} label={STUDIO_NAME}>
         <span class="name">
-            Roux <span class="long">Team</span> <span class="muted">Studio</span>
+            Roux <span class="long">Team VN</span> <span class="muted">Studio</span>
         </span>
     </Brand>
 

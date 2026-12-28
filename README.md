@@ -1,4 +1,4 @@
-# Roux Team
+# Roux Team VN
 
 A Vietnamese and English guide to the Roux method for solving a 3x3 cube fast, with a cube to play in
 place of every picture.

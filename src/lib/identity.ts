@@ -10,7 +10,7 @@ interface Identity {
 
 /** What the site is, which stays the same whatever its lessons say. Everything else is set in Studio. */
 export const SITE: Identity = {
-    name: "Roux Team",
+    name: "Roux Team VN",
     description: "Hướng dẫn phương pháp Roux bằng tiếng Việt: FB, SB, CMLL, LSE, kèm rubik 3D xoay được.",
     footer: [
         { vi: "Nội dung thuộc về Roux Team VN.", en: "The content belongs to Roux Team VN." },
