@@ -19,9 +19,8 @@ export interface Preferences extends Shared {
 /** The form of the settings, where Studio adds its own to those of the site. */
 export const PREFERENCES: { [Name in keyof Preferences]: Setting<StudioKey> } = {
     ...SHARED,
-    density: { ...choice("density", ["roomy", "compact"], (density) => `density-${density}`), help: "densityHelp" },
+    density: choice("density", ["roomy", "compact"], (density) => `density-${density}`),
     sound: { ...SHARED.sound, help: "soundHelp" },
-    textSize: { ...SHARED.textSize, help: "textSizeHelp" },
     autosaves: { ...toggle("autosaves", true), help: "autosavesHelp" },
     snaps: { ...toggle("snaps", true), help: "snapsHelp" },
     selects: { ...choice("selects", ["text", "page"], (what) => `selects-${what}`), help: "selectsHelp" },

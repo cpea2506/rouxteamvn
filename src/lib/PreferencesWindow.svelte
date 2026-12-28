@@ -69,7 +69,6 @@
                     <div class="sample" role="group" aria-label={t("sampleCube")}>
                         <CubeView alg={ALG} label={t("sampleCube")} showMoves={false} size="card" />
                     </div>
-                    <p class="note">{t("colorsNote")}</p>
                 </div>
                 {#each SOUND as name (name)}{@render setting(name)}{/each}
             </section>
@@ -139,10 +138,6 @@
         grid-template-columns: minmax(0, 1fr) 232px;
         gap: 8px 24px;
         align-items: start;
-
-        .note {
-            grid-column: 1 / -1;
-        }
 
         @include below(480px) {
             grid-template-columns: minmax(0, 1fr);

@@ -166,7 +166,7 @@ const range = (from: number, to: number): Named[] => [value(`${from} – ${to}`)
 /** What turning on an option does, where its name alone does not say it. */
 const SWITCHES: { [Label in StudioKey]?: Localized<string> } = {
     showScramble: w(
-        "Người xem thấy công thức xáo ngay dưới rubik để tự xáo theo.",
+        "Người xem thấy scramble ngay dưới rubik để tự xáo theo.",
         "Readers see the scramble right below the cube, so they can set up their own.",
     ),
     still: w(
@@ -1118,7 +1118,7 @@ export const ENTRIES: Entry[] = [
             ),
             w(
                 "Để xóa, bấm vào chữ trong bài rồi chọn {@removeLesson} trong bảng bên cạnh. Biên tập viên chỉ xóa được bài do mình tạo, khi bài chưa lên trang và chưa ai khác sửa.",
-                "To delete a lesson, click any text in it and choose {@removeLesson} in the panel. Editors can only delete their own lessons that are not online and that nobody else has changed.",
+                "To delete a lesson, click any text in it and choose {@removeLesson} in the panel. Editors can only delete their own lessons that are not published and that nobody else has changed.",
             ),
         ],
         samples: [],
@@ -1151,7 +1151,7 @@ export const ENTRIES: Entry[] = [
             forAdmins(
                 w(
                     "Bấm {@publish} để xem trước. Bật {@changes} để thấy các điểm khác với bản đang có trên trang web.",
-                    "Click {@publish} to open the preview. Turn on {@changes} to see what differs from the online version.",
+                    "Click {@publish} to open the preview. Turn on {@changes} to see what differs from the published version.",
                 ),
             ),
             forAdmins(

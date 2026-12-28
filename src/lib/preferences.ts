@@ -27,10 +27,10 @@ const withSound = ({ sound }: Record<string, unknown>): boolean => Boolean(sound
 export const PREFERENCES: { [Name in keyof Preferences]: Setting } = {
     theme: choice("theme", ["auto", "light", "dark"], (mode) => `theme-${mode}`),
     textSize: choice("textSize", ["usual", "large", "largest"], (size) => `text-${size}`),
-    contrast: { ...choice("contrast", ["auto", "more"], (contrast) => `contrast-${contrast}`), help: "contrastHelp" },
+    contrast: choice("contrast", ["auto", "more"], (contrast) => `contrast-${contrast}`),
     motion: { ...choice("motion", ["auto", "calm"], (motion) => `calm-${motion}`), help: "calmHelp" },
 
-    cubeStyle: { ...choice("cubeStyle", CUBE_STYLE_NAMES, (style) => `cube-${style}`), help: "cubeStyleHelp" },
+    cubeStyle: choice("cubeStyle", CUBE_STYLE_NAMES, (style) => `cube-${style}`),
     cubeFinish: {
         ...choice("cubeFinish", CUBE_FINISHES, (finish) => `cube-${finish}`),
         when: ({ cubeStyle }) => hasFinish(cubeStyle as CubeStyleName),

@@ -124,8 +124,8 @@
                     bind:value={() => text, (next) => ((text = next), step === "failed" && (step = "writing"))}
                 ></textarea>
             </label>
-            <p class={["note", { bad: step === "failed" }]} id="report-note" role="status">
-                {t(step === "failed" ? "reportFailed" : "reportNote")}
+            <p class="note bad failure" id="report-note" role="status">
+                {#if step === "failed"}{t("reportFailed")}{/if}
             </p>
             <div class="buttons">
                 <button type="button" class="button ghost" onclick={() => dialog?.close()}>{t("reportCancel")}</button>
@@ -152,6 +152,11 @@
 
     .note {
         margin: 0;
+    }
+
+    // Stays on the page without a text, so a screen reader notices when one comes.
+    .failure:empty {
+        margin-top: -14px;
     }
 
     label {

@@ -48,15 +48,10 @@ describe("the settings", () => {
         expect([...shown].sort()).toEqual(Object.keys(PREFERENCES).sort());
     });
 
-    test("each that is not plain says what it does", () => {
-        // Told by their names alone, or by the switch right above them.
-        const plain = ["theme", "cubeFinish", ...CATEGORIES.cubes.filter((name) => name.startsWith("face")), "volume"];
+    test("only one whose name and example cannot tell enough says more", () => {
+        const explained = Object.entries(PREFERENCES).flatMap(([name, { help }]) => (help ? [name] : []));
 
-        expect(
-            Object.entries(PREFERENCES)
-                .filter(([, { help }]) => !help)
-                .map(([name]) => name),
-        ).toEqual(plain);
+        expect(explained).toEqual(["motion", "sound", "autosaves", "snaps", "selects"]);
     });
 
     test("only what was changed is kept, so a better usual choice still reaches the others", () => {
