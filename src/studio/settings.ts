@@ -36,6 +36,8 @@ interface Common {
     isAdvanced?: boolean;
     /** Tells whether the field makes sense beside what else is chosen. */
     when?: (content: Record<string, unknown>) => boolean;
+    /** Returns the one choice that goes with what else is chosen. */
+    only?: (content: Record<string, unknown>) => string | undefined;
 }
 
 export type Field = Common &

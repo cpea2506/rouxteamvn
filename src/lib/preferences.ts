@@ -33,7 +33,7 @@ export const PREFERENCES: { [Name in keyof Preferences]: Setting } = {
     cubeStyle: choice("cubeStyle", CUBE_STYLE_NAMES, (style) => `cube-${style}`),
     cubeFinish: {
         ...choice("cubeFinish", CUBE_FINISHES, (finish) => `cube-${finish}`),
-        when: ({ cubeStyle }) => hasFinish(cubeStyle as CubeStyleName),
+        only: ({ cubeStyle }) => (hasFinish(cubeStyle as CubeStyleName) ? undefined : "stickers"),
     },
     faceU: face("U"),
     faceD: face("D"),

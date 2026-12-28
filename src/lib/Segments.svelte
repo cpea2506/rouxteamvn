@@ -12,9 +12,11 @@
         onpick: (value: Value) => void;
         /** Draws what a choice looks like, above its word. */
         picture?: Snippet<[Value]>;
+        /** Set while no other choice can be made. */
+        isFixed?: boolean;
     }
 
-    let { options, value, labelledby, label, onpick, picture }: Props = $props();
+    let { options, value, labelledby, label, onpick, picture, isFixed = false }: Props = $props();
 </script>
 
 <div class="segments" role="group" aria-labelledby={labelledby} aria-label={label} {@attach slidable()}>
@@ -25,6 +27,7 @@
             aria-pressed={option.value === value}
             aria-label={option.tip && `${option.label}, ${option.tip}`}
             data-tip={option.tip}
+            disabled={isFixed && option.value !== value}
             onclick={() => option.value !== value && onpick(option.value)}
         >
             {@render picture?.(option.value)}

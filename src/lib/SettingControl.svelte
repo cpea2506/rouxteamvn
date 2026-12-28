@@ -8,12 +8,14 @@
     interface Props {
         setting: Setting<Key>;
         value: unknown;
+        /** The one choice there is for now, which leaves the chosen one as it was. */
+        only?: string;
         /** Returns the text of a name, which the site and Studio keep in lists of their own. */
         say: (key: Key) => string;
         onchange: (value: unknown) => void;
     }
 
-    let { setting, value, say, onchange }: Props = $props();
+    let { setting, value, only, say, onchange }: Props = $props();
 
     /** Most choices that stand side by side, where more of them open as a list. */
     const MAX_SEGMENTS = 4;
@@ -64,7 +66,8 @@
         {:else}
             <Segments
                 options={setting.options.map((option) => ({ value: option.value, label: say(option.label) }))}
-                value={value as string}
+                value={only ?? (value as string)}
+                isFixed={only !== undefined}
                 labelledby={id}
                 onpick={onchange}
             />

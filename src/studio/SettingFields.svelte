@@ -144,7 +144,13 @@
             />
         </div>
     {:else if isControl(field)}
-        <SettingControl setting={field} {value} {say} onchange={(next) => set(key, next)} />
+        <SettingControl
+            setting={field}
+            {value}
+            only={field.only?.(content)}
+            {say}
+            onchange={(next) => set(key, next)}
+        />
     {:else}
         <label class={{ wide: isWide(field) }}>
             {@render name(field)}

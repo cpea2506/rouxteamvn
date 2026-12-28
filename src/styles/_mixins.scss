@@ -237,9 +237,12 @@ $finger: 44px;
                 @include thumb;
             }
         }
+        &:disabled {
+            @include disabled;
+        }
 
         @include hover-capable {
-            &:hover {
+            &:hover:not(:disabled) {
                 color: var(--ink);
             }
         }

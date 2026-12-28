@@ -48,6 +48,13 @@ describe("the settings", () => {
         expect([...shown].sort()).toEqual(Object.keys(PREFERENCES).sort());
     });
 
+    test("a look that is about its stickers shows them as the only choice", () => {
+        const { only } = PREFERENCES.cubeFinish;
+
+        expect(only?.({ cubeStyle: "frame", cubeFinish: "stickerless" })).toBe("stickers");
+        expect(only?.({ cubeStyle: "round", cubeFinish: "stickerless" })).toBeUndefined();
+    });
+
     test("only one whose name and example cannot tell enough says more", () => {
         const explained = Object.entries(PREFERENCES).flatMap(([name, { help }]) => (help ? [name] : []));
 

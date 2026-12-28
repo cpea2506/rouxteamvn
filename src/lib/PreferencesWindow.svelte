@@ -36,6 +36,7 @@
         <SettingControl
             {setting}
             value={choices.all[name]}
+            only={setting.only?.({ ...choices.all })}
             say={t}
             onchange={(value) => choices.change({ ...choices.all, [name]: value })}
         />
