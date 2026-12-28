@@ -46,9 +46,11 @@
     .bold {
         font-weight: 600;
     }
+
     .italic {
         font-style: italic;
     }
+
     a {
         @include text-link;
     }

@@ -67,7 +67,9 @@ export function searchEntries(path: string, title: string, all: DisplayBlock[]):
     return entries;
 }
 
-type FigureLike = { algs: { text: string; alg: string }[] };
+interface FigureLike {
+    algs: { text: string; alg: string }[];
+}
 
 export class SiteBuilder {
     readonly pages: Record<string, Page> = {};

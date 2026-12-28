@@ -334,8 +334,7 @@
         grid-template-rows: subgrid;
         grid-template-columns: minmax(0, 1fr);
         grid-row: span 4;
-        align-items: start;
-        justify-items: center;
+        place-items: start center;
         gap: 0;
         margin: 0;
         padding: 20px 0 40px;
@@ -402,6 +401,7 @@
 
         button {
             display: inline-flex;
+
             // Grows with the number in it for readers with large text, and shrinks where many share a row.
             flex: 0 1 auto;
             width: 2rem;
@@ -483,6 +483,7 @@
         font-weight: 600;
         line-height: var(--leading-lesson);
         letter-spacing: 0.01em;
+
         // Lines of about the same length, so no move is left alone on the last one.
         text-wrap: balance;
         overflow-wrap: anywhere;

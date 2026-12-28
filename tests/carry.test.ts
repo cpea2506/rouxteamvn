@@ -26,7 +26,7 @@ function outline(node: Node): string {
         case nodes.paragraph:
             return node.textContent || "_";
         case nodes.cube:
-            return String(node.attrs["id"]);
+            return String(node.attrs.id);
         case nodes.grid:
             return `(${inner.join(" ")})`;
         case nodes.columns:

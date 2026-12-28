@@ -230,6 +230,7 @@
         :global(.item[data-over]:not([aria-pressed="true"], [aria-current])) {
             background: var(--wash);
         }
+
         :global(.item[aria-pressed="true"]) {
             @include chosen;
         }

@@ -83,6 +83,7 @@
 
     dialog {
         @include dialog(420px);
+
         // The list it belongs to may be out of sight, which would hide this as well.
         visibility: visible;
     }

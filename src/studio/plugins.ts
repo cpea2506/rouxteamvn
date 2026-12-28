@@ -29,7 +29,10 @@ import { SOURCE, type Locale } from "../lib/types.ts";
 import { nodes, schema } from "./schema.ts";
 import { actionOf, habits, type Action } from "./shortcuts.ts";
 
-type Place = { node: Node; pos: number };
+interface Place {
+    node: Node;
+    pos: number;
+}
 
 const textsOf = (doc: Node): Place[] => {
     const found: Place[] = [];

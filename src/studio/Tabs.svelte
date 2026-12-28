@@ -40,6 +40,7 @@
                 content: "";
                 position: absolute;
                 bottom: -1px;
+
                 // What is still to go is counted down in `slide.ts`.
                 left: calc(anchor(--chosen left) + var(--off-left));
                 right: calc(anchor(--chosen right) + var(--off-right));

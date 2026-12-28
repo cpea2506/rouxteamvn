@@ -261,6 +261,7 @@
             min-height: 0;
             margin-right: -4px;
             padding-right: 4px;
+
             // Only cut off, since bringing a lesson into sight would scroll a hidden one while it opens.
             overflow: clip;
         }

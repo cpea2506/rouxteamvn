@@ -169,6 +169,7 @@
         display: block;
         min-height: 120px;
         padding: 10px 14px;
+
         // Smaller letters make a phone zoom in on the field.
         font-size: max(16px, 1em);
         line-height: var(--leading-note);

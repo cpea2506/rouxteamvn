@@ -261,6 +261,7 @@
 
     .options {
         display: grid;
+
         // Four in a row, or fewer where the names need it.
         grid-template-columns: repeat(auto-fit, minmax(max(64px, 22%), 1fr));
         gap: 8px;

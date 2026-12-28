@@ -28,6 +28,7 @@
         color: var(--muted);
         font-size: var(--size-small);
         white-space: nowrap;
+
         // The word is there to read already, so its tip is only for a phone.
         pointer-events: none;
     }

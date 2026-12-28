@@ -18,6 +18,7 @@ $ranges: (
                 font-family: $name;
                 font-style: normal;
                 font-weight: $weight;
+
                 // Shows the text at once, and never keeps the font of the system on the first page.
                 font-display: swap;
                 src: url("../../node_modules/@fontsource/#{$package}/files/#{$package}-#{$subset}-#{$weight}-normal.woff2")
@@ -58,6 +59,7 @@ $places: (
             src: #{$names};
             unicode-range: #{$range};
             size-adjust: list.nth($sizes, $at);
+
             // The height of the font itself, which the size above would change.
             ascent-override: math.div(100%, list.nth($sizes, $at)) * 100%;
             descent-override: math.div(27%, list.nth($sizes, $at)) * 100%;

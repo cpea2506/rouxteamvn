@@ -42,6 +42,7 @@
     --radius-small: 8px;
     --radius: 12px;
     --radius-lg: 20px;
+
     // These follow what lies inside them.
     --radius-menu: 18px;
     --radius-window: 26px;
@@ -53,11 +54,14 @@
     --leading-short: 1.6;
     --leading-lesson: 1.75;
     --topbar: 52px;
+
     // Things rest on a spring, and only what was thrown or counted swings past its place.
     --ease: #{spring()};
     --spring: #{spring(0.25)};
+
     // For a colour alone.
     --tint: 0.15s;
+
     // For what answers a press, and for a surface that comes or goes.
     --quick: 0.25s;
     --slow: 0.4s;
@@ -185,6 +189,7 @@ button {
     display: inline-grid;
     flex: none;
     place-items: center;
+
     // 40 pixels in the top bar, 36 on cards and in panels, 30 on a cube and in the row of a list.
     width: var(--button, 40px);
     height: var(--button, 40px);

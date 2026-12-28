@@ -46,7 +46,7 @@
     let rows = $state<Row[]>(
         untrack(() => {
             const waiting = unfinished.algs[own];
-            const algs = waiting && waiting.held === heldBy(draft) ? waiting.algs : draft.algs;
+            const algs = waiting?.held === heldBy(draft) ? waiting.algs : draft.algs;
 
             return algs.length ? algs.map(rowOf) : [rowOf(EMPTY)];
         }),

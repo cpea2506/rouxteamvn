@@ -112,6 +112,7 @@
             font-weight: 600;
         }
     }
+
     .report {
         margin: 56px 0 0;
         color: var(--muted);
@@ -121,6 +122,7 @@
             @include text-link;
         }
     }
+
     .pager {
         max-width: var(--measure);
         display: grid;
@@ -147,6 +149,7 @@
             text-align: right;
         }
     }
+
     .hint {
         display: inline-flex;
         align-items: center;
@@ -164,6 +167,7 @@
             border-color: var(--accent);
         }
     }
+
     .pager a {
         @include hover-moves(translateY(-2px));
     }

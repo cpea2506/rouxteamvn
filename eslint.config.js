@@ -42,6 +42,12 @@ export default defineConfig(
             ],
             "@stylistic/lines-between-class-members": ["error", "always", { exceptAfterSingleLine: true }],
             eqeqeq: ["error", "always", { null: "ignore" }],
+            "@typescript-eslint/consistent-indexed-object-style": "error",
+            "@typescript-eslint/consistent-type-definitions": "error",
+            "@typescript-eslint/dot-notation": "error",
+            "@typescript-eslint/prefer-includes": "error",
+            "@typescript-eslint/prefer-optional-chain": "error",
+            "@typescript-eslint/prefer-string-starts-ends-with": "error",
             "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
             // The local database answers at once but has the same shape as the one on Cloudflare.
             "@typescript-eslint/require-await": "off",

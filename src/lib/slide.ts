@@ -176,7 +176,7 @@ export const slidable =
         }
 
         function onMove(event: PointerEvent): void {
-            if (!start || event.pointerId !== start.pointerId) {
+            if (event.pointerId !== start?.pointerId) {
                 return;
             }
 

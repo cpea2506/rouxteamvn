@@ -890,6 +890,7 @@
 
     .shell {
         display: grid;
+
         // The panel only widens with room to spare, so the toolbar keeps its one row.
         --side: clamp(350px, 100vw - 930px, 400px);
         --list: #{$list};
@@ -973,6 +974,7 @@
 
         display: block;
         width: 100%;
+
         // Room for the tails and the stacked accents that the tight lines would cut off.
         margin: -0.15em 0 calc(40px - 0.15em);
         padding: 0.15em 0;
@@ -1081,6 +1083,7 @@
             top: 0;
             z-index: 3;
             display: block;
+
             // The button lies on the row of the title below, which ends before it.
             height: 24px;
             margin: 0 -20px;
@@ -1112,6 +1115,7 @@
             background: var(--surface);
             box-shadow: 0 -8px 40px #{"rgb(0 0 0 / 0.2)"};
             transform: translateY(100%);
+
             // The button that closes the sheet stands in the row of its title.
             --corner: 44px;
             @include sliding;

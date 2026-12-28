@@ -5,6 +5,8 @@ import { compileFile, scss } from "./scss-preprocess.js";
 
 const VIRTUAL = "bun-svelte";
 const SCSS = "scss";
+/** The switches of Svelte for its own checks, as it imports them. */
+const SWITCHES = /import \{([^}]*)\} from ['"]esm-env['"];?/g;
 const hash = (content: string) => Bun.hash(content, 5381).toString(36);
 
 /**
@@ -23,6 +25,19 @@ export function sveltePlugin({ development = false } = {}): BunPlugin {
                 target === "browser" ? "client" : target === "node" || target === "bun" ? "server" : undefined;
 
             const sideOf = (args: object) => forced ?? ("side" in args ? (args.side as "client" | "server") : "server");
+
+            // The bundler cannot see through these imports, and would ship checks that never run.
+            if (!development && forced !== "server") {
+                builder.onLoad({ filter: /[\\/]svelte[\\/]src[\\/].*\.js$/ }, async ({ path }) => ({
+                    contents: (await Bun.file(path).text()).replace(SWITCHES, (_, names: string) =>
+                        names
+                            .split(",")
+                            .map((name) => `const ${name.trim()} = ${name.trim() === "BROWSER"};`)
+                            .join(" "),
+                    ),
+                    loader: "js",
+                }));
+            }
 
             builder
                 .onLoad({ filter: /\.svelte$/ }, async ({ path, ...rest }) => {

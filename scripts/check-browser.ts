@@ -79,7 +79,7 @@ function lessonWith(what: string, fits: (page: string) => boolean): string {
     return path;
 }
 
-const playedLesson = (): string => lessonWith("a cube to play", (page) => /"algs":\[\{/.test(page));
+const playedLesson = (): string => lessonWith("a cube to play", (page) => page.includes('"algs":[{'));
 
 const partedLesson = (): string =>
     lessonWith("several parts", (page) => {

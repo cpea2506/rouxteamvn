@@ -36,6 +36,7 @@
         line-height: var(--leading-note);
         overflow-wrap: anywhere;
         resize: none;
+
         // Grows with the text, which a browser that cannot do this scrolls instead.
         field-sizing: content;
 

@@ -236,7 +236,7 @@ async function welcome(request: Request, signIn: SignIn): Promise<Response | und
         case "POST /api/sign-in": {
             const fields = await bodyOf(request, MAX_BODY.signIn);
             const { email, proof } = having(fields, { email: "text", proof: "text" });
-            const isKept = fields["isKept"] === true;
+            const isKept = fields.isKept === true;
 
             return signedIn(await signIn.enter(addressIn(email), proof, networkFrom(request), isKept), request, isKept);
         }

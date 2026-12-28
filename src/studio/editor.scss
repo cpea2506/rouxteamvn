@@ -17,6 +17,7 @@
     line-height: var(--leading-lesson);
 
     @include page-text;
+
     // The text is narrower than on the site, and what is chosen for columns has to show here as well.
     @include page-columns($beside: 480px, $many: 640px, $cover: 560px, $list: 640px, $picture: 280px, $gap: 16px);
 
@@ -112,6 +113,7 @@
 
     :is(.cell, .picture, .frame, .part) {
         border-radius: var(--radius);
+
         // The text around keeps its spaces, which would add an empty line under a cube.
         white-space: normal;
         overflow-wrap: normal;

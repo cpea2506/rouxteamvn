@@ -9,6 +9,7 @@
             margin-top: -20px;
         }
     }
+
     :is(h2, .as-h2) {
         margin: 64px 0 20px;
         padding-top: 28px;
@@ -16,23 +17,28 @@
 
         @include section-heading;
     }
+
     :is(h3:not(.as-h2), .as-h3) {
         margin: 44px 0 12px;
         font-size: var(--size-title);
         line-height: var(--leading-control);
     }
+
     h4 {
         margin: 32px 0 8px;
         font-size: 1rem;
     }
+
     p {
         margin: 0 0 1.1em;
     }
+
     ul,
     ol {
         margin: 0 0 1.4em;
         padding-left: 1.4em;
     }
+
     li {
         margin: 0.35em 0;
         padding-left: 0.2em;
@@ -50,23 +56,28 @@
             list-style-type: lower-alpha;
         }
     }
+
     // A lone bold line introduces what follows, so it keeps its distance from the text above.
     .label {
         margin: 1.6em 0 0.4em;
         break-after: avoid;
     }
+
     .kicker {
         @include kicker;
     }
+
     .lead {
         @include introduction;
         margin-bottom: 24px;
     }
+
     .caption {
         color: var(--muted);
         font-size: var(--size-small);
         line-height: var(--leading-note);
     }
+
     // A number or a few words to notice first.
     .big {
         margin: 0;
@@ -75,6 +86,7 @@
         line-height: var(--leading-heading);
         letter-spacing: -0.03em;
     }
+
     // A few letters in a circle, which grows into a pill for a longer word and takes the colour of its text.
     .badge {
         display: grid;
@@ -96,20 +108,24 @@
             margin-top: 0;
         }
     }
+
     .center {
         margin-inline: auto;
         text-align: center;
     }
+
     .end {
         margin-inline-start: auto;
         text-align: end;
     }
+
     .result {
         margin: 0.2em 0 1em;
         padding-inline-start: 0.9em;
         border-inline-start: 2px solid var(--tone, var(--accent));
         color: var(--ink);
     }
+
     .moves {
         margin: 0 0 1.2em;
         padding: 0.2em 0 0.2em 0.9em;
@@ -118,6 +134,7 @@
         font-size: var(--size-control);
         line-height: var(--leading-lesson);
     }
+
     .note {
         margin: 0 0 1.4em;
         padding: 14px 18px;
@@ -125,6 +142,7 @@
         background: var(--tint, var(--wash));
         line-height: var(--leading-short);
     }
+
     .gallery {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
@@ -138,6 +156,7 @@
             max-width: var(--measure);
         }
     }
+
     .embed {
         display: block;
         width: 100%;
@@ -146,12 +165,14 @@
         border: 1px solid var(--line);
         border-radius: var(--radius);
     }
+
     // A tool needs height more than width, but leaves room to scroll past it on a phone.
     .website {
         height: min(640px, 80dvh);
         aspect-ratio: auto;
         background: #fff;
     }
+
     .photo {
         display: block;
         max-width: 100%;
@@ -160,15 +181,18 @@
         border: 1px solid var(--line);
         border-radius: var(--radius);
     }
+
     .small {
         width: 240px;
     }
+
     .medium {
         width: 480px;
     }
 }
 
 $pictures: ".gallery, .photo, .picture";
+
 // As many as MAX_COLUMNS, which a test compares.
 $most-columns: 12;
 
@@ -214,12 +238,14 @@ $card: 48px;
         margin: 32px 0;
         container-type: inline-size;
     }
+
     // Only the parts of the columns themselves, since a cube inside them has a stage and rows too.
     #{$columns} > .row {
         display: grid;
         grid-template-columns: var(--widths);
         gap: 24px 40px;
     }
+
     // A cube needs this much, however small the share of its column is.
     #{$columns} > .row:where(:not(.fitted)):has(.gallery) {
         --cube: #{$cube};
@@ -236,6 +262,7 @@ $card: 48px;
     #{$columns}.card > .row:has(.gallery) {
         --least: calc(var(--cube) + #{$card});
     }
+
     .column {
         position: relative;
         min-width: 0;
@@ -257,6 +284,7 @@ $card: 48px;
             margin-bottom: 0;
         }
     }
+
     // Columns as wide as what is in them stand close together in the middle.
     #{$columns} > .fitted {
         display: flex;
@@ -264,10 +292,12 @@ $card: 48px;
         justify-content: center;
         gap: 24px 72px;
     }
+
     // More columns than fit beside each other go on in the next row, all of them equally wide.
     #{$columns}:not(.rows, .steps) > .wrapped {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
     }
+
     // Cubes go on in the next row sooner, so their stickers stay as easy to see as in a list of cubes.
     #{$columns}:not(.rows, .steps) > .wrapped:has(.gallery) {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px - var(--cube) + var(--least)), 1fr));
@@ -319,10 +349,12 @@ $card: 48px;
             line-height: 1;
         }
     }
+
     // The picture stands against the whole list, so only the row is positioned and never a step.
     #{$columns}.steps > .row {
         position: relative;
         align-content: start;
+
         // As tall as the picture with what belongs to it, so choosing a step moves nothing.
         min-height: $picture + 140px;
         padding-right: $picture + 56px;
@@ -429,6 +461,7 @@ $card: 48px;
             }
         }
     }
+
     // Sets the opening of a page apart from what follows.
     #{$columns}.stage {
         padding: 40px;
@@ -498,6 +531,7 @@ $card: 48px;
             grid-template-columns: minmax(0, 1fr);
         }
     }
+
     // Lines at the right belong beside something, and below each other they start where the others do.
     @container (max-width: #{$beside}) {
         #{$columns} > .row > .column > .end {
@@ -505,6 +539,7 @@ $card: 48px;
             text-align: start;
         }
     }
+
     // A cover holds large words beside a large picture, so it needs more room than other columns.
     @container (max-width: #{$cover}) {
         #{$columns}.stage > .row {
@@ -516,6 +551,7 @@ $card: 48px;
             }
         }
     }
+
     // The picture opens below its own step, where there is no room beside the list.
     @container (max-width: #{$list}) {
         #{$columns}.steps > .row {

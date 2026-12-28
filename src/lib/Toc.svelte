@@ -42,6 +42,7 @@
         max-height: calc(100dvh - var(--topbar) - 48px);
         overflow-y: auto;
     }
+
     .title {
         margin: 0 0 8px;
         color: var(--muted);

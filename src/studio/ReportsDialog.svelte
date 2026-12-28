@@ -206,6 +206,7 @@
 
         @include touch {
             min-width: $finger;
+
             // Grows the target and not the gaps around the name.
             margin: -9px 0;
             padding: 9px 0;

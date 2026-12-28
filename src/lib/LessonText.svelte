@@ -94,6 +94,7 @@
             animation: none;
         }
     }
+
     // Keeps the end of the site out of sight, which would otherwise be pushed down.
     .growing {
         min-height: 200vh;
@@ -104,6 +105,7 @@
             transform: translateY(4px);
         }
     }
+
     article {
         --measure: 48rem;
         min-width: 0;
@@ -121,6 +123,7 @@
             max-width: var(--measure);
         }
     }
+
     h1 {
         margin-bottom: 40px;
 
@@ -133,9 +136,11 @@
             margin-top: -20px;
         }
     }
+
     .unseen {
         @include unseen;
     }
+
     .empty {
         @include empty;
     }

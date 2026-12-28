@@ -289,6 +289,7 @@
             max-width: 928px;
         }
     }
+
     // A short page fills the window, so that the footer is always at the bottom.
     .middle {
         display: flex;
@@ -296,9 +297,11 @@
         min-width: 0;
         min-height: calc(100dvh - var(--topbar));
     }
+
     main {
         flex: 1 0 auto;
         padding: 48px 0 96px;
+
         // Large text on a phone leaves no room for the longest words.
         overflow-wrap: break-word;
 
@@ -306,9 +309,11 @@
             margin-bottom: 20px;
         }
     }
+
     .toc {
         padding-top: 48px;
     }
+
     .home {
         @include text-link;
     }
@@ -316,6 +321,7 @@
         .page.outlined {
             grid-template-columns: minmax(0, 1fr);
         }
+
         .toc {
             display: none;
         }

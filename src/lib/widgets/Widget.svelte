@@ -32,6 +32,7 @@
         margin: 28px 0;
         font-size: 1rem;
         line-height: var(--leading-short);
+
         // A part looks the same in a column as on a small screen.
         container-type: inline-size;
     }

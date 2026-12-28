@@ -44,6 +44,7 @@
         background: var(--hue);
         background-clip: padding-box;
         cursor: pointer;
+
         // A colour to choose is what it shows, also in a contrast theme.
         forced-color-adjust: none;
 

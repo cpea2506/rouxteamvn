@@ -18,7 +18,7 @@ export const withMenu = ({ bar, more, ...rest }: Record<string, unknown>): Recor
 const COVER: Motion = { ...STILL, kind: "move" };
 
 /** Reports went to GitHub before Studio had a place for them. */
-const linkOf = (href: string): string => (/\/issues\/new$/.test(href) ? REPORT_LINK : href);
+const linkOf = (href: string): string => (href.endsWith("/issues/new") ? REPORT_LINK : href);
 
 interface LinkText {
     text: string;

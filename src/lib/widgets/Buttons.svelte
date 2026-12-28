@@ -26,12 +26,14 @@
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
+
         // Steps put them in the middle under the picture.
         justify-content: var(--middle);
     }
 
     a {
         @include button;
+
         // Short ones are as wide as their neighbours, and two still fit beside each other on a phone.
         min-width: min(10rem, 45%);
         max-width: 100%;

@@ -41,7 +41,7 @@ const refused = (failure: string): Response => Response.json({ failure }, { stat
 beforeAll(async () => {
     await startBrowser();
     Object.assign(globalThis, {
-        fetch: (address: string, init?: RequestInit) => Promise.resolve(reply(String(address), init)),
+        fetch: (address: string, init?: RequestInit) => Promise.resolve(reply(address, init)),
     });
 
     const module = await import("../src/studio/session.svelte.ts");

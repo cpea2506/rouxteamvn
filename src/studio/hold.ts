@@ -178,7 +178,7 @@ export class Hold {
         const { press } = this;
         const { clientX: x, clientY: y, timeStamp } = event;
 
-        if (!press || event.pointerId !== press.pointer) {
+        if (event.pointerId !== press?.pointer) {
             return;
         }
 
@@ -209,7 +209,7 @@ export class Hold {
     private readonly end = (event: PointerEvent): void => {
         const { press, held } = this;
 
-        if (!press || event.pointerId !== press.pointer) {
+        if (event.pointerId !== press?.pointer) {
             return;
         }
 

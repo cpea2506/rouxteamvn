@@ -262,6 +262,7 @@
     ul {
         max-height: 50vh;
         margin: 0;
+
         // More at the right, where a scrollbar may lie on top.
         padding: 6px 16px 6px 6px;
         overflow-y: auto;

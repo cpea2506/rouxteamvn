@@ -164,7 +164,7 @@ const value = (name: string): Named => ({ value: name });
 const range = (from: number, to: number): Named[] => [value(`${from} – ${to}`)];
 
 /** What turning on an option does, where its name alone does not say it. */
-const SWITCHES: { [Label in StudioKey]?: Localized<string> } = {
+const SWITCHES: Partial<Record<StudioKey, Localized<string>>> = {
     showScramble: w(
         "Người xem thấy scramble ngay dưới rubik để tự xáo theo.",
         "Readers see the scramble right below the cube, so they can set up their own.",

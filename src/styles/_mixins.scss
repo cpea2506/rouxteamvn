@@ -3,8 +3,10 @@
 // Up to this width the list of lessons slides over the page, and above it stands beside it.
 $tree: 1180px;
 $list: 230px;
+
 // Below this the parts of a page are behind a button, so the text beside the list keeps its room.
 $parts: 1400px;
+
 // Below this the bar on top has room only for what matters most.
 $bar: 780px;
 $narrow: 640px;
@@ -93,6 +95,7 @@ $finger: 44px;
     &::after {
         content: none;
         position: sticky;
+
         // Over whatever else stays in its place while the row slides.
         z-index: 1;
         right: calc(-1 * var(--past, 0px));
@@ -162,6 +165,7 @@ $finger: 44px;
             &::after {
                 content: "";
                 position: absolute;
+
                 // What is still to go is counted down in `slide.ts`.
                 inset: anchor(--chosen top) calc(anchor(--chosen right) + var(--off-right)) anchor(--chosen bottom)
                     calc(anchor(--chosen left) + var(--off-left));
@@ -169,11 +173,13 @@ $finger: 44px;
                 pointer-events: none;
                 transition: #{$lifting};
             }
+
             &::before {
                 z-index: -1;
 
                 @include thumb;
             }
+
             &::after {
                 z-index: 1;
                 opacity: 0;
@@ -181,6 +187,7 @@ $finger: 44px;
                 @include glass-rim;
             }
         }
+
         &:has(> button:active:not(:disabled)),
         &:global([data-sliding]),
         &:global([data-moving]) {
@@ -191,10 +198,12 @@ $finger: 44px;
 
                 @include raised(1.04, 1.16);
             }
+
             &::after {
                 background: none;
             }
         }
+
         &:global([data-sliding]) {
             &::before,
             &::after {
@@ -208,6 +217,7 @@ $finger: 44px;
         &:global(:not([data-over])) {
             color: var(--muted);
         }
+
         &:global([data-over]) {
             color: var(--ink);
         }
@@ -237,6 +247,7 @@ $finger: 44px;
                 @include thumb;
             }
         }
+
         &:disabled {
             @include disabled;
         }
@@ -270,6 +281,7 @@ $lifting:
 // Flat at rest, so nothing asks for attention while nobody touches it.
 @mixin thumb {
     background: var(--thumb);
+
     // Interpolated because Sass would rewrite the modern rgb syntax into rgba.
     box-shadow:
         inset 0 0 0 transparent,
@@ -305,6 +317,7 @@ $lifting:
         content: "";
         position: absolute;
     }
+
     &::before {
         // Lies under the handle wherever that stands, and still meets both ends, which held glass shows.
         $filled: calc(100% * var(--share));
@@ -314,6 +327,7 @@ $lifting:
         border-radius: 3px;
         background: linear-gradient(to right, var(--ink) #{$filled}, var(--line-strong) #{$filled});
     }
+
     &::after {
         left: calc((100% - 26px) * var(--share));
         width: 26px;
@@ -324,6 +338,7 @@ $lifting:
         @include thumb;
         @include forced-choice;
     }
+
     &:has(:active)::after,
     &:global([data-moving])::after {
         background: var(--thumb-held);
@@ -501,6 +516,7 @@ $lifting:
     visibility: hidden;
     transform: $transform;
     filter: blur($blur);
+
     // A surface that is on its way out must not catch the click meant for the page.
     pointer-events: none;
 
@@ -528,6 +544,7 @@ $lifting:
     transform: none;
     filter: none;
     pointer-events: auto;
+
     // Comes in more slowly than it goes, since nobody waits for it to leave.
     transition-duration: var(--slow);
 }
@@ -589,6 +606,7 @@ $lifting:
     min-height: 38px;
     padding: 6px 12px;
     border: 0;
+
     // Follows the corner of the menu around it.
     border-radius: var(--radius);
     background: none;
@@ -923,6 +941,7 @@ $lifting:
 
 @mixin field {
     width: 100%;
+
     // Shares its height with the spacing that each person chooses, down to 36 pixels.
     min-height: calc(28px + 16px * var(--room, 1));
     padding: 0 14px;
