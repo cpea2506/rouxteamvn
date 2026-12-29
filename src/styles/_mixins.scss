@@ -528,12 +528,15 @@ $lifting:
     }
 }
 
+// Has left its start already at the first moment. A window that counts as hidden then takes no focus in Firefox.
+$at-once: linear(0.01, 1);
+
 @mixin fading {
     transition:
         opacity var(--quick) var(--ease),
         transform var(--quick) var(--ease),
         filter var(--quick) var(--ease),
-        visibility var(--quick),
+        visibility var(--quick) #{$at-once},
         overlay var(--quick) allow-discrete,
         display var(--quick) allow-discrete;
 }

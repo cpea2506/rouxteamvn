@@ -240,6 +240,7 @@ button {
         transition-property:
             opacity, color, background-color, border-color, box-shadow, visibility, overlay, display !important;
         transition-behavior: allow-discrete !important;
+        transition-timing-function: #{$at-once} !important;
         animation: none !important;
         scroll-behavior: auto !important;
     }
