@@ -71,6 +71,9 @@ const envOf = (own: Partial<Env> = {}): Env => ({
     ACCOUNT: "account",
     DATABASE: "database",
     BACKUP_TOKEN: "token",
+    VISITS: { writeDataPoint: () => undefined },
+    ANALYTICS: { query: async () => ({ data: [] }) },
+    PACE: { limit: async () => ({ success: true }) },
     ...own,
 });
 

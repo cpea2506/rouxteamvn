@@ -474,6 +474,28 @@ export const CASES: Record<Topic, Case[]> = {
             ),
         ),
     ],
+    stats: [
+        on(
+            [
+                "Số người xem là số ước tính",
+                "Hai người dùng chung mạng và cùng loại máy được tính là một. Người đổi từ Wi-Fi sang 4G được tính là hai.",
+            ],
+            [
+                "The number of readers is an estimate",
+                "Two people on the same network with the same kind of device count as one. Someone who changes from Wi-Fi to mobile data counts as two.",
+            ],
+        ),
+        on(
+            [
+                "Tên riêng bị tính là chưa dịch",
+                "Studio đếm mọi chữ có dấu chưa có bản dịch. Nhập lại tên đó ở phần tiếng Anh để không bị đếm nữa.",
+            ],
+            [
+                "A name counts as untranslated",
+                "Every text with Vietnamese letters and no translation counts. Enter the name in English as well to take it off.",
+            ],
+        ),
+    ],
     people: [
         on(
             ["Người khác đang gõ mà bạn không thấy chữ", "Chữ của họ hiện sau khi họ lưu."],

@@ -35,7 +35,7 @@ A build without them names your own computer, which is enough to try it, and `bu
 It also refuses a build whose lessons are not the ones that are published now.
 To publish from your computer, run `bun run pull`, `bun run ci` and `bun run deploy`.
 
-Studio takes reports from the public address of the site only, so they cannot be sent from a preview. Put a new
+Studio takes reports from the public address of the site only, so they cannot be sent from a preview. The same goes for the count of opened pages. Put a new
 Studio online before the site when both change, or the form has nowhere to send to.
 
 ## Studio
@@ -71,6 +71,15 @@ To put each push to `main` online by itself, connect the repository under Settin
 | Preview builds  | Off, or a branch could reach lessons |
 
 A new file in `migrations/` still has to be applied by hand first. Until then the build stops and the old Studio stays.
+
+### Counting readers
+
+`bun run deploy:studio` also connects Studio to Analytics Engine, where each opened page is one record in the data set
+`visits`. Cloudflare makes the data set with the first record, so there is nothing to set up, and the `Readers` tab of
+`Statistics` can show an error until then.
+
+Records are kept for three months. The free plan takes 100,000 a day, and as many requests to all Workers together.
+One network may send 60 times a minute, counted without the database.
 
 ### Adding somebody
 

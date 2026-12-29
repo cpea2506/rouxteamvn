@@ -198,6 +198,7 @@ export function fill(template: string, { path, title, description, body, scripts
               ]),
         `<meta property="og:image" content="${SITE_URL}${SHARE_PICTURE}" />`,
         `<meta name="reports" content="${new URL("/api/report", STUDIO_URL)}" />`,
+        `<meta name="visits" content="${new URL("/api/visits", STUDIO_URL)}" data-site="${new URL(SITE_URL).origin}" />`,
         '<meta property="og:image:width" content="1200" />',
         '<meta property="og:image:height" content="630" />',
         `<link rel="manifest" href="/${MANIFEST}" />`,

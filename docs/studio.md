@@ -173,6 +173,18 @@ mark one as done, and administrators can delete one.
 the site, about a page that is online, with at most 2,000 characters. One network can send ten in a quarter of an
 hour, and no more are taken while 500 are open.
 
+## Statistics
+
+`Statistics`, below the list of lessons, is open to every editor. Its `Lessons` tab counts the newest drafts each time it
+opens, in [`server/stats.ts`](../src/studio/server/stats.ts), and keeps nothing.
+
+The `Readers` tab tells who read the site. [`lib/visits.ts`](../src/lib/visits.ts) sends each opened page to
+`/api/visits`, and [`server/visits.ts`](../src/studio/server/visits.ts) writes it to Analytics Engine, apart from the
+lessons. A page opened without internet waits in the browser and counts on the day it is sent. `Online now` are the
+readers who opened a page in the last five minutes. [`SECURITY.md`](../SECURITY.md) tells what is kept.
+
+Studio on your own computer shows made-up numbers there and says so, and only the real site is counted.
+
 ## Names under a lesson
 
 Under a shared link and in search results stands what `Description in shared links` of a lesson says. Left empty,

@@ -38,6 +38,7 @@
         /** How many reports of readers wait. */
         reports: number;
         onreports: () => void;
+        onstats: () => void;
         onsettings: () => void;
     }
 
@@ -58,6 +59,7 @@
         onpeople,
         reports,
         onreports,
+        onstats,
         onsettings,
     }: Props = $props();
 
@@ -206,6 +208,9 @@
         {#if reports}
             <span class="count">{reports}<span class="unseen">{say("reportsWaiting")}</span></span>
         {/if}
+    </button>
+    <button type="button" class="item" aria-haspopup="dialog" onclick={onstats}>
+        <Icon name="stats" size={18} />{say("stats")}
     </button>
     <a
         class={["item", { current: ownPage === GUIDE }]}

@@ -59,6 +59,7 @@
         publish: "up",
         people: "people",
         reports: "mail",
+        stats: "stats",
         account: "person",
         site: "settings",
     };

@@ -59,6 +59,7 @@ export type Topic =
     | "lessons"
     | "publish"
     | "reports"
+    | "stats"
     | "people"
     | "account"
     | "site";
@@ -1197,6 +1198,37 @@ export const ENTRIES: Entry[] = [
         properties: [{ label: "reports", values: ["reportsOpen", "reportsDone"] }],
     },
     {
+        id: "stats",
+        name: w("Thống kê", "Statistics"),
+        purpose: w(
+            "Cho biết trang nào được xem nhiều và bài nào còn việc cần làm.",
+            "Shows which pages are read most and which lessons still need work.",
+        ),
+        when: w("Khi chọn bài để sửa tiếp theo.", "When you choose which lesson to work on next."),
+        result: w(
+            "Tab {@statsLessons} đếm theo bản nháp mới nhất. Mở lại {@stats} để thấy số mới.",
+            "The {@statsLessons} tab counts the newest drafts. Open {@stats} again for new numbers.",
+        ),
+        steps: [
+            w(
+                "Bấm {@stats} ở cuối danh sách. Tab {@statsReaders} có quốc gia, thiết bị và số người xem từng trang.",
+                "Click {@stats} at the end of the list. The {@statsReaders} tab has countries, devices and the readers of each page.",
+            ),
+            w(
+                "Trong tab {@statsLessons}, bấm một mục như {@lack-draft} để chỉ xem các trang đó. Bấm tên cột để sắp xếp.",
+                "In the {@statsLessons} tab, click one such as {@lack-draft} to list only those pages. Click a column name to sort.",
+            ),
+            w("Bấm tên trang để mở trang đó.", "Click the name of a page to open it."),
+        ],
+        samples: [],
+        properties: [
+            {
+                label: "statsLessons",
+                values: ["lack-report", "lack-draft", "lack-translation", "lack-content", "lack-description"],
+            },
+        ],
+    },
+    {
         id: "people",
         name: w("Làm cùng nhau", "Working together"),
         purpose: w(
@@ -1302,5 +1334,5 @@ export const CHAPTERS: { name: Localized<string>; topics: Topic[] }[] = [
         topics: ["picture", "embed", "buttons", "practice", "favourites"],
     },
     { name: w("Cả bài", "Whole lesson"), topics: ["page", "blocks", "languages", "publish"] },
-    { name: w("Studio", "Studio"), topics: ["lessons", "reports", "people", "account", "site"] },
+    { name: w("Studio", "Studio"), topics: ["lessons", "reports", "stats", "people", "account", "site"] },
 ];

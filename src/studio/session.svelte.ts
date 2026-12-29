@@ -12,12 +12,15 @@ import {
     store,
     type Copies,
     type LessonLink,
+    type LessonStats,
     type Me,
     type Member,
+    type Readers,
     type Report,
     type Person,
     type PersonChange,
     type SettingLink,
+    type Span,
 } from "./lessons.ts";
 import { placeIn } from "./company.ts";
 import { isOwnPage, type OwnPage } from "./guide.ts";
@@ -64,6 +67,9 @@ export class Session {
     people = $state.raw<Member[]>();
     /** What readers reported, once it was asked for. */
     reports = $state.raw<Report[]>();
+    /** What is in the lessons and who read them, once it was asked for. */
+    stats = $state.raw<LessonStats[]>();
+    readers = $state.raw<Readers | null>();
     alert = $state<Alert>();
     isBusy = $state(false);
     isSaving = $state(false);
@@ -414,6 +420,18 @@ export class Session {
         this.manage(() => store.changePerson(change, password));
 
     removePerson = (email: string): Promise<boolean> => this.manage(() => store.removePerson(email));
+
+    async loadStats(): Promise<void> {
+        this.stats = undefined;
+        await this.isFree();
+        await this.run(async () => (this.stats = await store.stats()));
+    }
+
+    /** Keeps the numbers in sight until those of the other days are there. */
+    async loadReaders(span: Span): Promise<void> {
+        await this.isFree();
+        await this.run(async () => (this.readers = await store.readers(span)));
+    }
 
     async loadReports(): Promise<void> {
         this.reports = undefined;

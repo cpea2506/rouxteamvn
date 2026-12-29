@@ -1,0 +1,71 @@
+@use "mixins" as *;
+
+// The rows of pages with their numbers, which both tabs of the statistics show.
+@mixin stats-table {
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--size-control);
+    }
+
+    th,
+    td {
+        padding: 8px 0 8px 16px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+
+        &:first-child {
+            padding-left: 0;
+        }
+    }
+
+    thead th {
+        color: var(--muted);
+        font-size: var(--size-small);
+        font-weight: 400;
+        vertical-align: middle;
+    }
+
+    tbody th {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .count {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+
+    // Words after a number would otherwise read as its unit.
+    .count + td:not(.count),
+    .count + th:not(.count) {
+        padding-left: 32px;
+
+        @include narrow {
+            padding-left: 16px;
+        }
+    }
+
+    .wide {
+        @include narrow {
+            display: none;
+        }
+    }
+
+    a {
+        color: inherit;
+        text-decoration: none;
+
+        @include touch {
+            display: block;
+            margin-block: -8px;
+            padding-block: 12px;
+        }
+
+        @include hover-capable {
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+    }
+}

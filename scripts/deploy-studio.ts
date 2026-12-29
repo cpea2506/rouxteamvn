@@ -4,6 +4,7 @@ import siteConfig from "../cloudflare.config.ts";
 import { FOLDER, OUTPUT, WORKER, buildStudio } from "./build-studio.ts";
 import { migrationFiles } from "./content/local-database.ts";
 import { ask } from "./content/web-database.ts";
+import { DATASET } from "../src/studio/server/visits.ts";
 import { setting } from "./studio-settings.ts";
 
 const text = (value: string) => ({ type: "text", value });
@@ -23,6 +24,10 @@ const configOf = (policy: string) => ({
         ACCOUNT: text(setting("STUDIO_ACCOUNT")),
         DATABASE: text(setting("STUDIO_DATABASE")),
         BACKUP_TOKEN: { type: "secret" },
+        VISITS: { type: "analytics-engine-dataset", name: DATASET },
+        ANALYTICS: { type: "analytics-sql" },
+        // A number of our own that no other limit of the account may use.
+        PACE: { type: "rate-limit", namespace: "4001", simple: { limit: 60, period: 60 } },
     },
     // Every Sunday night in Vietnam.
     triggers: [{ type: "scheduled", schedule: "0 18 * * SUN" }],

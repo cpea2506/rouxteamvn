@@ -50,6 +50,7 @@ test("every kind of block has a page with something to try", () => {
         "lessons",
         "publish",
         "reports",
+        "stats",
         "people",
         "account",
         "site",

@@ -6,6 +6,7 @@ import {
     MAX_NAME,
     MAX_PICTURE,
     ROLES,
+    SPANS,
     StudioError,
     type Beat,
     type Failure,
@@ -26,7 +27,9 @@ import { heard } from "./presence.ts";
 import { Reports } from "./reports.ts";
 import { SettingPages } from "./settings.ts";
 import { SignIn, cookieOf, sealed } from "./sign-in.ts";
+import { lessonStats } from "./stats.ts";
 import { networkOf } from "./tries.ts";
+import type { VisitLog } from "./visits.ts";
 
 interface Host {
     db: Database;
@@ -37,12 +40,15 @@ interface Host {
     /** Address of Studio on the web, where that is not the address of this server. */
     studio?: string;
     rebuild: () => Promise<void>;
+    /** Missing where nobody counts readers. */
+    visits?: VisitLog;
 }
 
-/** Where the site sends what readers report. */
+/** Where the site sends what readers report, and which pages they open. */
 const REPORT = "/api/report";
+const VISITS = "/api/visits";
 /** Most bytes that somebody unknown may send. The letters of a report take up to three each, or more if escaped. */
-const MAX_BODY = { report: 20_000, signIn: 2000 };
+const MAX_BODY = { report: 20_000, signIn: 2000, visits: 40_000 };
 
 /** Answers that say more than the usual 409, for what no change of the lessons could have caused. */
 const STATUS: Partial<Record<Failure, number>> = { invalid: 400, forbidden: 403, tooManyTries: 429 };
@@ -189,20 +195,23 @@ async function textOf({ body }: Request, most: number): Promise<string> {
     return text + decoder.decode();
 }
 
+async function jsonOf(request: Request, most: number): Promise<unknown> {
+    const text = await textOf(request, most);
+
+    try {
+        return JSON.parse(text);
+    } catch {
+        throw new StudioError("invalid", "JSON");
+    }
+}
+
 /** Reads a change sent as JSON, which a form on another website cannot send. */
 async function bodyOf(request: Request, most = Infinity): Promise<Fields> {
     if (request.headers.get("content-type") !== "application/json") {
         throw new StudioError("invalid", "content type");
     }
 
-    const text = await textOf(request, most);
-    let body: unknown;
-
-    try {
-        body = JSON.parse(text);
-    } catch {
-        throw new StudioError("invalid", "JSON");
-    }
+    const body = await jsonOf(request, most);
 
     if (!isFields(body)) {
         throw new StudioError("invalid", "body");
@@ -262,8 +271,35 @@ function refusal(error: unknown, headers: Record<string, string> = {}): Response
     return Response.json({ failure: "server", detail: "" }, { status: 500, headers });
 }
 
-/** Takes a report from the site, the one request that comes without a sign-in and from another address. */
-async function fromReader(request: Request, host: Host): Promise<Response> {
+async function addReport(request: Request, { db }: Host): Promise<void> {
+    const report = await bodyOf(request, MAX_BODY.report);
+
+    await new Reports(db).add(report as unknown as NewReport, networkFrom(request));
+}
+
+/** Counts opened pages. They come as plain text, which spares the site a second request for each. */
+async function addVisits(request: Request, { visits }: Host): Promise<void> {
+    const { cf } = request as Request & { cf?: { country?: string } };
+
+    await visits?.add(await jsonOf(request, MAX_BODY.visits), {
+        network: networkFrom(request),
+        agent: request.headers.get("user-agent") ?? "",
+        country: cf?.country ?? "",
+    });
+}
+
+/** What comes without a sign-in and from the address of the site. */
+const FROM_SITE: Record<string, (request: Request, host: Host) => Promise<void>> = {
+    [REPORT]: addReport,
+    [VISITS]: addVisits,
+};
+
+/** Takes what the site sends for its readers. */
+async function fromReader(
+    request: Request,
+    host: Host,
+    take: (request: Request, host: Host) => Promise<void>,
+): Promise<Response> {
     const { origin } = new URL(request.url);
     const from = request.headers.get("origin") ?? "";
 
@@ -275,9 +311,7 @@ async function fromReader(request: Request, host: Host): Promise<Response> {
 
     try {
         if (request.method === "POST") {
-            const report = await bodyOf(request, MAX_BODY.report);
-
-            await new Reports(host.db).add(report as unknown as NewReport, networkFrom(request));
+            await take(request, host);
         }
     } catch (error) {
         // Without the headers the browser would hide the answer from the site.
@@ -381,6 +415,18 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
         case "POST /api/embed":
             return { address: await findWebsite((await body({ address: "text" })).address, site, own) };
 
+        case "GET /api/stats":
+            return lessonStats(host.db);
+        case "GET /api/readers": {
+            const span = SPANS.find((each) => String(each) === searchParams.get("span"));
+
+            if (!span) {
+                throw new StudioError("invalid", "span");
+            }
+
+            return (await host.visits?.over(span)) ?? null;
+        }
+
         case "GET /api/reports":
             return reports.all();
         case "POST /api/reports": {
@@ -477,15 +523,16 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
 
 export async function answer(request: Request, host: Host): Promise<Response> {
     const { origin, pathname } = new URL(request.url);
+    const fromSite = Object.hasOwn(FROM_SITE, pathname) ? FROM_SITE[pathname] : undefined;
 
     // Other websites could otherwise reach this server through the browser of a signed-in person.
-    if (pathname !== REPORT && (request.headers.get("origin") ?? origin) !== origin) {
+    if (!fromSite && (request.headers.get("origin") ?? origin) !== origin) {
         return new Response("Forbidden", { status: 403 });
     }
 
     try {
-        if (pathname === REPORT) {
-            return await fromReader(request, host);
+        if (fromSite) {
+            return await fromReader(request, host, fromSite);
         }
 
         const signIn = new SignIn(host.db);

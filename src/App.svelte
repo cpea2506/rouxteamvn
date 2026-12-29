@@ -17,6 +17,7 @@
     import Toc from "./lib/Toc.svelte";
     import Tooltip from "./lib/Tooltip.svelte";
     import TopBar from "./lib/TopBar.svelte";
+    import { countVisit, startVisits } from "./lib/visits.ts";
     import { watchParts } from "./lib/reading.ts";
     import { PREFERENCES } from "./lib/preferences.ts";
     import { Chosen } from "./lib/preferences.svelte.ts";
@@ -183,6 +184,16 @@
     });
 
     onMount(startRouter);
+    onMount(startVisits);
+
+    // Only the page counts, so a change of the language is no new visit.
+    $effect(() => {
+        const path = shownPath;
+
+        if (path !== undefined) {
+            untrack(() => countVisit(path, !hasPage(path), i18n.locale));
+        }
+    });
 
     // Avoids `svelte:window` because Bun's dev server leaves its window target undefined.
     $effect(() => {

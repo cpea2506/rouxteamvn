@@ -4,6 +4,7 @@ import { answer } from "./api.ts";
 import { backUp, type Store } from "./backup.ts";
 import type { Database } from "./drafts.ts";
 import { noteBackup } from "./notes.ts";
+import { Visits, type Counter } from "./visits.ts";
 
 interface Env {
     DB: Database;
@@ -15,6 +16,10 @@ interface Env {
     /** Secret address that starts a new build of the public site. */
     DEPLOY_HOOK?: string;
     BACKUPS: Store;
+    /** Where opened pages are written, read and held back when they are too many. */
+    VISITS: Counter["dataset"];
+    ANALYTICS: Counter["sql"];
+    PACE: Counter["pace"];
     ACCOUNT: string;
     DATABASE: string;
     /** Secret token for the export, which can change the database as well. */
@@ -41,6 +46,7 @@ async function respond(request: Request, env: Env): Promise<Response> {
             db: env.DB,
             site: env.SITE,
             rebuild: () => rebuild(env),
+            visits: new Visits(env.DB, { dataset: env.VISITS, sql: env.ANALYTICS, pace: env.PACE }),
         });
     }
 

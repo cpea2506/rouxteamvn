@@ -32,6 +32,7 @@
     import SettingReview from "./SettingReview.svelte";
     import SettingsWindow from "./SettingsWindow.svelte";
     import SignIn from "./SignIn.svelte";
+    import StatsDialog from "./StatsDialog.svelte";
     import Toolbar from "./Toolbar.svelte";
     import { isDropped } from "./carry.ts";
     import { blockIn, showCompany } from "./company.ts";
@@ -90,6 +91,7 @@
     let settingReview = $state<SettingReview>();
     let peopleDialog = $state<PeopleDialog>();
     let reportsDialog = $state<ReportsDialog>();
+    let statsDialog = $state<StatsDialog>();
     let confirmDialog = $state<ConfirmDialog>();
     let settingsWindow = $state<SettingsWindow>();
     let signIn = $state<SignIn>();
@@ -668,6 +670,7 @@
             onpeople={session.isPublisher ? showPeople : undefined}
             reports={presence.reports}
             onreports={showReports}
+            onstats={() => statsDialog?.show()}
             onsettings={() => settingsWindow?.show()}
         />
     </Pane>
@@ -719,6 +722,7 @@
                         () => editor.banner[i18n.locale],
                         (text) => editor.setName("banner", i18n.locale, text.replace(/\s*\n\s*/g, " "))
                     }></textarea>
+                {#if credits}<Credits {...credits} />{/if}
             {/if}
             <div
                 class={["document", { empty: editor.isEmpty }]}
@@ -735,7 +739,7 @@
                     <a class="chip" href={href(`${GUIDE}/${FIRST}`)}>{say("seeSteps")}</a>
                 </div>
             {/if}
-            {#if credits}<Credits {...credits} />{/if}
+            {#if credits && editor.layout?.hides?.includes("title")}<Credits {...credits} isLast />{/if}
             {#if page && editor.path}
                 <BlockHandle {editor} {page} oncube={addCube} onpicture={(at) => choosePicture({ at })} {embedMenu} />
             {/if}
@@ -839,6 +843,16 @@
     onopen={() => (pane.isOpen = false)}
     onsettle={session.settleReport}
     onremove={removeReport}
+/>
+<StatsDialog
+    bind:this={statsDialog}
+    lessons={session.lessons}
+    stats={session.stats}
+    readers={session.readers}
+    problem={session.alertText}
+    onlessons={() => session.loadStats()}
+    onreaders={(span) => session.loadReaders(span)}
+    onopen={() => (pane.isOpen = false)}
 />
 <SettingsWindow
     bind:this={settingsWindow}
@@ -991,6 +1005,11 @@
             color: var(--ink);
             opacity: 0.45;
         }
+    }
+
+    // The names stand as close to the title as on the site.
+    .title + :global(dl) {
+        margin-top: -24px;
     }
 
     // Stands where the lesson will be.

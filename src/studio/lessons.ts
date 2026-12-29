@@ -195,6 +195,72 @@ export interface Report extends NewReport {
     isDone: boolean;
 }
 
+/** What is in a lesson as it is written now, and what it still lacks. */
+export interface LessonStats {
+    path: string;
+    /** Day of the last save, such as `2026-12-28`. */
+    updated: string;
+    /** Reports of readers that nobody has dealt with yet. */
+    reports: number;
+    cubes: number;
+    /** Vietnamese texts that lack a translation. */
+    untranslated: number;
+    /** Whether somebody wrote what a shared link tells about it. */
+    isDescribed: boolean;
+    isEmpty: boolean;
+}
+
+/** Days that the numbers of readers can cover. */
+export const SPANS = [7, 30, 90] as const;
+export type Span = (typeof SPANS)[number];
+
+export const DEVICES = ["phone", "tablet", "computer"] as const;
+export type Device = (typeof DEVICES)[number];
+
+/** One part of a whole, such as the page opens from one country. */
+export interface Share {
+    name: string;
+    count: number;
+}
+
+/** Stands for everything small or unknown among the parts of a whole. */
+export const OTHER = "other";
+
+interface Reach {
+    /** People who read something, each counted once a day. */
+    readers: number;
+    /** Pages that were opened. */
+    opens: number;
+}
+
+export interface PageReach extends Reach {
+    path: string;
+    /** Page opens by country, with codes such as `VN`. */
+    countries: Share[];
+    devices: Share[];
+}
+
+/** Who read the site in the last days, without anything that tells who they are. */
+export interface Readers extends Reach {
+    /** Set for made-up numbers, which must never pass for real ones. */
+    isSample: boolean;
+    /** Readers who opened a page in the last minutes. */
+    online: number;
+    /** Page opens without internet. */
+    offline: number;
+    days: (Reach & { day: string })[];
+    pages: PageReach[];
+    countries: Share[];
+    devices: Share[];
+    browsers: Share[];
+    /** Languages the site was read in, such as `vi`. */
+    languages: Share[];
+    /** Websites that led here, with no name for those who came by themselves. */
+    sources: Share[];
+    /** Addresses without a page. */
+    missing: Share[];
+}
+
 /** The weekly copy of the database, which only administrators hear about. */
 export interface Backup {
     /** Day of the last one, such as `2026-12-28`, or nothing before the first. */
@@ -355,6 +421,9 @@ export const store = {
     /** Keeps what the person chose, where null goes back to the usual choice. */
     choose: (choices: object) => send<null>("/api/preferences", choices),
     beat: (beat: Beat) => send<Company>("/api/presence", beat),
+    stats: () => request<LessonStats[]>("/api/stats"),
+    /** Tells who read the site, or nothing where readers are not counted. */
+    readers: (span: Span) => request<Readers | null>(`/api/readers?${new URLSearchParams({ span: String(span) })}`),
     reports: () => request<Report[]>("/api/reports"),
     /** Puts a report away once it is dealt with, or takes it back. */
     settleReport: (id: number, isDone: boolean) => send<Report[]>("/api/reports", { id, isDone }),

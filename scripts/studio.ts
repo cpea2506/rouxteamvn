@@ -5,6 +5,7 @@ import studio from "../src/studio/index.html";
 import { StudioError } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { openLocal, publishedIn } from "./content/local-database.ts";
+import { sampleReaders } from "./content/sample-readers.ts";
 import { publishedPictures, readPublished, revisionsOf, totalsIn, writePublished } from "./content/published.ts";
 import { STUDIO_URL } from "./studio-settings.ts";
 
@@ -59,13 +60,22 @@ function rebuild(): Promise<void> {
     return turn;
 }
 
+const pathsOnline = (): string[] => publishedIn(db).lessons.map(({ path }) => path);
+
 function respond(request: Request): Response | Promise<Response> {
     // Turns away other websites that point their own name at this computer.
     if (!HOSTS.has(request.headers.get("host") ?? "")) {
         return new Response(null, { status: 403 });
     }
 
-    return answer(request, { db, site: "/", studio: STUDIO_URL, rebuild, ...(!hasSignIn && { email }) });
+    return answer(request, {
+        db,
+        site: "/",
+        studio: STUDIO_URL,
+        rebuild,
+        visits: { add: async () => undefined, over: async (span) => sampleReaders(pathsOnline(), span) },
+        ...(!hasSignIn && { email }),
+    });
 }
 
 const server = Bun.serve({
