@@ -101,6 +101,29 @@ function replaceChanged(tr: Transaction, next: readonly Node[]): void {
     );
 }
 
+/** Puts back the blocks nobody else changed, since a kept one has lost the lines that are still empty. */
+function keepOwn(next: Node[], doc: Node, mine: LessonBlock[], blocks: LessonBlock[], places: number[]): void {
+    const written = (block: LessonBlock): string => stable(withoutId(joinedText(block)));
+    let i = 0;
+
+    for (const node of doc.children) {
+        const own = mine[i];
+
+        if (!own || !blocksOf(doc.attrs.locale, doc.type.create(doc.attrs, node)).length) {
+            continue;
+        }
+
+        const at = places[i] ?? -1;
+        const kept = blocks[at];
+
+        if (kept && written(kept) === written(own)) {
+            next[at] = node;
+        }
+
+        i += 1;
+    }
+}
+
 /** Shows other blocks, with the cursor in the same text and the empty line it may be in. */
 export function showBlocks(tr: Transaction, mine: LessonBlock[], blocks: LessonBlock[]): void {
     const { doc, selection } = tr;
@@ -113,6 +136,9 @@ export function showBlocks(tr: Transaction, mine: LessonBlock[], blocks: LessonB
     const next = [...documentOf(locale, blocks).children];
     const above = blocksOf(locale, doc.cut(0, start)).length;
     const places = placesIn(mine, blocks);
+
+    keepOwn(next, doc, mine, blocks, places);
+
     const isEmpty = !blocksOf(locale, doc.cut(start, start + block.nodeSize)).length;
     const at = isEmpty ? Math.max(-1, ...places.slice(0, above)) + 1 : (places[above] ?? -1);
 
@@ -121,6 +147,7 @@ export function showBlocks(tr: Transaction, mine: LessonBlock[], blocks: LessonB
     }
 
     replaceChanged(tr, next);
+    nameHeadings(tr, blocks);
 
     if (at < 0) {
         return;

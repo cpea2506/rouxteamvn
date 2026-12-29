@@ -1,5 +1,6 @@
 // Joins what several people write in one lesson, in the editor as it is but without a browser to show it.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import type { Node } from "prosemirror-model";
 import { TextSelection, type EditorState, type Transaction } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import type { Locale } from "../src/lib/types.ts";
@@ -27,13 +28,17 @@ const lesson = (version: string, ...blocks: LessonBlock[]): Lesson => ({
 });
 
 let make: () => LessonEditor;
+let newSteps: () => Node;
 
 beforeAll(async () => {
     await startBrowser();
 
     const module = await import("../src/studio/editor.svelte.ts");
 
+    const { newColumns } = await import("../src/studio/columns.ts");
+
     make = () => new module.LessonEditor();
+    newSteps = () => newColumns(3, "steps");
 });
 
 afterAll(stopBrowser);
@@ -114,6 +119,23 @@ describe("a save of a colleague", () => {
         const now = editor.state.doc.children;
 
         expect(now.map((node, i) => node === old[i])).toEqual([true, false, true, true]);
+    });
+
+    test("leaves the empty lines of new steps, with the cursor in them", () => {
+        const editor = open(lesson("1", line("Một"), line("Hai")));
+        const place = endOf(editor, 0) + 1;
+
+        dispatch(editor, (tr) => tr.insert(place, newSteps()));
+
+        const steps = editor.state.doc.child(1);
+
+        dispatch(editor, (tr) => tr.setSelection(TextSelection.near(tr.doc.resolve(place))));
+
+        const { from } = editor.state.selection;
+
+        expect(editor.receive(lesson("2", line("Một"), line("Hai mới")))).toBe(true);
+        expect(editor.state.doc.child(1).eq(steps)).toBe(true);
+        expect([textAt(editor, 2), editor.state.selection.from]).toEqual(["Hai mới", from]);
     });
 });
 
