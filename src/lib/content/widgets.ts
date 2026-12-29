@@ -63,6 +63,8 @@ export interface Widgets {
     practice: { sets: PracticeSet[] } & PracticeWords;
     solving: { goals: SolvingGoal[] };
     favourites: Record<never, never>;
+    /** The lesson that the reader read last, or the first one for somebody new. */
+    continue: Record<never, never>;
     divider: Record<never, never>;
 }
 
@@ -73,6 +75,7 @@ export const WIDGET_KINDS = [
     "practice",
     "solving",
     "favourites",
+    "continue",
 ] as const satisfies readonly WidgetKind[];
 
 export type Widget = { [Kind in WidgetKind]: { kind: Kind; data: Widgets[Kind] } }[WidgetKind];

@@ -124,6 +124,7 @@ export const WIDGETS: { [Kind in WidgetKind]: FieldsOf<Widgets[Kind]> } = {
         }),
     },
     favourites: {},
+    continue: {},
     divider: {},
 };
 

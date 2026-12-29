@@ -976,6 +976,22 @@ export const ENTRIES: Entry[] = [
         properties: [],
     },
     {
+        id: "continue",
+        name: w("Đọc tiếp", "Continue reading"),
+        purpose: w(
+            "Đưa người xem về bài và phần họ đang đọc dở. Chỗ đọc được lưu trên thiết bị của họ.",
+            "Leads readers back to the lesson and the part where they stopped. The place is kept on their own device.",
+        ),
+        when: w("Ở trang chủ, ngay dưới phần mở đầu.", "On the home page, right below its opening."),
+        result: w(
+            "Người mới thấy bài đầu tiên trong danh sách. Người quay lại thấy bài đọc gần nhất.",
+            "Somebody new sees the first lesson of the list. Somebody who comes back sees the one they read last.",
+        ),
+        steps: [w("Thêm phần này vào trang. Không cần điền gì.", "Add it to a page. There is nothing to fill in.")],
+        samples: [{ name: w("Mặc định", "Default"), blocks: [widget("continue")] }],
+        properties: [],
+    },
+    {
         id: "picture",
         name: w("Hình ảnh", "Pictures"),
         purpose: w(
@@ -1469,7 +1485,7 @@ export const CHAPTERS: { name: Localized<string>; topics: Topic[] }[] = [
     { name: w("Bảng cột", "Column panel"), topics: ["columns", "steps", "motion"] },
     {
         name: w("Thành phần khác", "Other parts"),
-        topics: ["picture", "embed", "buttons", "practice", "solving", "favourites"],
+        topics: ["picture", "embed", "buttons", "practice", "solving", "favourites", "continue"],
     },
     { name: w("Cả bài", "Whole lesson"), topics: ["page", "blocks", "languages", "publish"] },
     { name: w("Studio", "Studio"), topics: ["lessons", "tasks", "reports", "stats", "people", "account", "site"] },

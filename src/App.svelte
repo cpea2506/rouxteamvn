@@ -7,6 +7,7 @@
     import LearnedCount from "./lib/LearnedCount.svelte";
     import Pane from "./lib/Pane.svelte";
     import { LessonPane } from "./lib/lesson-pane.svelte.ts";
+    import { keepPlace, lastPlace } from "./lib/last-place.ts";
     import { leadsTo } from "./lib/links.ts";
     import { tabTitle } from "./lib/identity.ts";
     import { i18n, said, t } from "./lib/i18n.svelte.ts";
@@ -29,6 +30,7 @@
         accentOf,
         favouritesPath,
         hasPage,
+        lessonPaths,
         loadBundle,
         loadCubes,
         loadTrainerCases,
@@ -54,6 +56,12 @@
         casesOf: loadTrainerCases,
         cubesOf: loadCubes,
         hasMarkLinks: true,
+        firstLesson: () => lessonPaths[0],
+        lastPlace: () => {
+            const place = lastPlace();
+
+            return place && hasPage(place.path) ? place : undefined;
+        },
     });
 
     const choices = new Chosen(PREFERENCES);
@@ -147,6 +155,13 @@
             headings.map(({ id }) => id),
             (id) => (part = id),
         );
+    });
+
+    $effect(() => {
+        if (page && lessonPaths.includes(page.path)) {
+            // The part of the page before is still known until the new one reports its own.
+            keepPlace({ path: page.path, part: headings.some(({ id }) => id === part) ? part : "" });
+        }
     });
 
     // Reads the anchor and the path of the shown page, never the page itself, or switching language

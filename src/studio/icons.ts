@@ -8,4 +8,5 @@ export const PART_ICONS: Record<WidgetKind, IconName> = {
     practice: "cube",
     solving: "steps",
     favourites: "favourite",
+    continue: "arrow-right",
 };

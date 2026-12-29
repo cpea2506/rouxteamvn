@@ -109,6 +109,27 @@ const partedLesson = (): string =>
         return original.split('"type":"heading","level":2').length > 2 && !original.includes('"hides"');
     });
 
+/** Finds a cube that stands in a list of several, which is a row on a phone. */
+function listedCase(): { path: string; id: string } {
+    let id = "";
+
+    const path = lessonWith("a list of cubes", (page) => {
+        const { blocks } = (JSON.parse(page) as PageBundle).page;
+
+        const listed = blocks.find((block, i) => {
+            const next = blocks[i + 1];
+
+            return block.type === "figure" && block.algs.length && next?.type === "figure" && !next.newGrid;
+        });
+
+        id = listed?.type === "figure" ? listed.id : "";
+
+        return Boolean(id);
+    });
+
+    return { path, id };
+}
+
 function expect(isTrue: boolean, what: string): void {
     if (!isTrue) {
         throw new Error(what);
@@ -303,6 +324,28 @@ const trials: Record<string, Trial> = {
             // Pressed by a script, since looking for a button can scroll the page as well.
             await page.locator(`nav.parts .${side}`).evaluate((step) => (step as HTMLElement).click());
             await page.locator("nav.parts .count", { hasText: count }).waitFor();
+        }
+    },
+    "a phone opens a case that is linked to, and the home page leads back to its lesson": async (page, site) => {
+        const { path, id } = listedCase();
+
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${site}/${path}/#${id}`);
+
+        const row = page.locator(`[id="${id}"]`);
+        const controls = row.locator(".controls");
+        const opener = row.locator(".opener");
+
+        await controls.waitFor();
+        await opener.click();
+        await controls.waitFor({ state: "hidden" });
+        await opener.click();
+        await controls.waitFor();
+
+        // Only the sample home page is sure to have the part that leads back.
+        if (readFileSync(new URL("pages/home.json", APP), "utf8").includes('"kind":"continue"')) {
+            await page.goto(site);
+            await page.locator(`main a[href^="${path}/"]`, { hasText: messages.vi.continueLesson }).waitFor();
         }
     },
     "a draft is saved": async (page, _, studio) => {

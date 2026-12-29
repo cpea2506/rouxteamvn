@@ -41,6 +41,9 @@ export const shownAt = (path: string): string => (hasPage(path) ? (index.leads[p
 /** Returns the name of a lesson in the language of the reader. */
 export const titleOf = (path: string): string => titleIn(i18n.locale, path) ?? path;
 
+/** Lists the lessons in the order they are read, without exercises and what only holds other lessons. */
+export const lessonPaths: readonly string[] = index.order;
+
 export const learnableIdsOf = (path: string): readonly string[] => index.learnable[path] ?? [];
 
 // The search lists are the largest data, so each loads when it is first searched. The language is

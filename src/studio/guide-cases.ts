@@ -326,6 +326,22 @@ export const CASES: Record<Topic, Case[]> = {
             ["A reader changes phone or browser", "The list does not follow, because readers have no accounts."],
         ),
     ],
+    continue: [
+        on(
+            [
+                "Trong Studio luôn hiện bài đầu tiên",
+                "Studio không lưu chỗ đọc. Mở trang web để xem phần này đổi theo bài.",
+            ],
+            [
+                "Studio always shows the first lesson",
+                "Studio keeps no place. Open the site to see this part follow what is read.",
+            ],
+        ),
+        on(
+            ["Người xem mở trang luyện tập", "Trang đó không được tính là bài đang đọc dở."],
+            ["A reader opens a page to practise on", "Such a page does not count as the lesson they stopped at."],
+        ),
+    ],
     page: [
         on(
             ["Đổi tên bài", "Địa chỉ của trang giữ nguyên, nên các liên kết cũ vẫn chạy."],

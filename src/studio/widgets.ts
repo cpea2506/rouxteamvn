@@ -3,7 +3,7 @@ import { flat } from "../lib/content/figures.ts";
 import { trainerCasesOf } from "../lib/content/trainer.ts";
 import type { Totals } from "../lib/content/values.ts";
 import type { WidgetSite } from "../lib/widgets/site.ts";
-import { store, type LessonLink } from "./lessons.ts";
+import { HOME, store, type LessonLink } from "./lessons.ts";
 import type { Session } from "./session.svelte.ts";
 import { bundleOf } from "./shared/pages.ts";
 
@@ -36,11 +36,13 @@ export async function findPicture(lessons: LessonLink[]): Promise<string | undef
     return undefined;
 }
 
-export const widgetSiteOf = ({ titleOf }: Session): WidgetSite => ({
-    titleOf: (path) => titleOf(path) ?? path,
+export const widgetSiteOf = (session: Session): WidgetSite => ({
+    titleOf: (path) => session.titleOf(path) ?? path,
     // A part that is new has no lesson yet, and the server would refuse to open none.
     casesOf: async ({ source, groups }) =>
         source ? trainerCasesOf(bundleOf(source, await store.open(source)).page, groups) : [],
     // Favourites belong to a reader of the site, and none are kept here.
     cubesOf: () => Promise.resolve([]),
+    firstLesson: () => session.lessons.find(({ path }) => path !== HOME)?.path,
+    lastPlace: () => undefined,
 });

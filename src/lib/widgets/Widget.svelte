@@ -5,6 +5,7 @@
     import Skeleton from "../Skeleton.svelte";
     import { t } from "../i18n.svelte.ts";
     import Buttons from "./Buttons.svelte";
+    import Continue from "./Continue.svelte";
     import Favourites from "./Favourites.svelte";
     import Practice from "./Practice.svelte";
 
@@ -32,6 +33,8 @@
         {/await}
     {:else if widget.kind === "favourites"}
         <Favourites />
+    {:else if widget.kind === "continue"}
+        <Continue />
     {:else if widget.kind === "divider"}
         <hr />
     {:else}

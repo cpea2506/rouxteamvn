@@ -183,6 +183,7 @@ const home: LessonBlock[] = [
             },
         ],
     },
+    widget({ kind: "continue", data: {} }),
     columns(
         total("pages", "bài viết", "lessons"),
         total("cubes", "rubik", "cubes"),

@@ -206,6 +206,8 @@ const vi = {
     notFoundText: "Không có trang nào ở địa chỉ này. Có thể trang đã đổi tên hoặc bị gỡ.",
     notFoundHome: "Về trang chủ",
     learnedProgress: "{done}/{total} đã thuộc",
+    startLesson: "Bài đầu tiên",
+    continueLesson: "Đọc tiếp",
 
     copyAlg: "Sao chép công thức",
     copied: "Đã sao chép",
@@ -323,6 +325,8 @@ const en: Record<MessageKey, string> = {
     notFoundText: "There is no page at this address. It may have been renamed or removed.",
     notFoundHome: "Go to the home page",
     learnedProgress: "{done}/{total} learned",
+    startLesson: "First lesson",
+    continueLesson: "Continue",
 
     copyAlg: "Copy algorithm",
     copied: "Copied",
