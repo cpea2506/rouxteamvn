@@ -1,6 +1,9 @@
 <script lang="ts">
+    import { withStickers } from "./color-words.ts";
     import { shade } from "./content/palette.ts";
     import type { Run } from "./content/types.ts";
+    import { stickers } from "./cube/colors.svelte.ts";
+    import { t } from "./i18n.svelte.ts";
     import { linkTo } from "./router.svelte.ts";
 
     interface Props {
@@ -8,6 +11,8 @@
     }
 
     let { runs }: Props = $props();
+
+    const own = $derived(new Map(stickers.changed.map((face) => [t(`color${face}`), stickers.colors[face]])));
 
     const NBSP = "\u00a0";
 
@@ -35,7 +40,10 @@
 <!-- Google Sites underlines every link, so underline without a target is dropped, not copied. -->
 <!-- Whitespace inside inline elements is visible text, so keep this block's formatting as is. -->
 <!-- prettier-ignore -->
-{#snippet piece(run: Run, i: number)}{const link = $derived(linkOf(run))}{#if link}<a {...link} class={{ bold: run.bold, italic: run.italic }} style:color={shade(run.color)}>{textAt(i)}</a>{:else if run.bold || run.italic || shade(run.color)}<svelte:element this={run.bold ? "strong" : run.italic ? "em" : "span"} class={{ bold: run.bold, italic: run.italic }} style:color={shade(run.color)}>{textAt(i)}</svelte:element>{:else}{textAt(i)}{/if}{/snippet}
+{#snippet words(text: string)}{#each withStickers(text, own) as { text: part, sticker }}{#if sticker}<span class="named">{part}<span class="sticker" style:background={sticker}></span></span>{:else}{part}{/if}{/each}{/snippet}
+
+<!-- prettier-ignore -->
+{#snippet piece(run: Run, i: number)}{const link = $derived(linkOf(run))}{#if link}<a {...link} class={{ bold: run.bold, italic: run.italic }} style:color={shade(run.color)}>{@render words(textAt(i))}</a>{:else if run.bold || run.italic || shade(run.color)}<svelte:element this={run.bold ? "strong" : run.italic ? "em" : "span"} class={{ bold: run.bold, italic: run.italic }} style:color={shade(run.color)}>{@render words(textAt(i))}</svelte:element>{:else}{@render words(textAt(i))}{/if}{/snippet}
 
 <!-- prettier-ignore -->
 {#each runs as run, i}{#if run.mark}<svelte:element this={run.mark === "added" ? "ins" : "del"}>{@render piece(run, i)}</svelte:element>{:else}{@render piece(run, i)}{/if}{/each}
@@ -49,6 +57,22 @@
 
     .italic {
         font-style: italic;
+    }
+
+    .named {
+        white-space: nowrap;
+    }
+
+    .sticker {
+        display: inline-block;
+        width: 0.7em;
+        height: 0.7em;
+        margin-left: 0.2em;
+        border: 1px solid var(--line-strong);
+        border-radius: 3px;
+
+        // The colour is what it says, also in a contrast theme.
+        forced-color-adjust: none;
     }
 
     a {

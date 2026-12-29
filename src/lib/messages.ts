@@ -211,6 +211,14 @@ const vi = {
     startLesson: "Bài đầu tiên",
     continueLesson: "Đọc tiếp",
 
+    /** The words that lessons use for the usual colours. */
+    colorU: "vàng",
+    colorD: "trắng",
+    colorL: "đỏ",
+    colorR: "cam",
+    colorF: "lục",
+    colorB: "lam",
+
     copyAlg: "Sao chép công thức",
     copied: "Đã sao chép",
     markLearned: "Đánh dấu đã thuộc",
@@ -329,6 +337,13 @@ const en: Record<MessageKey, string> = {
     learnedProgress: "{done}/{total} learned",
     startLesson: "First lesson",
     continueLesson: "Continue",
+
+    colorU: "yellow",
+    colorD: "white",
+    colorL: "red",
+    colorR: "orange",
+    colorF: "green",
+    colorB: "blue",
 
     copyAlg: "Copy algorithm",
     copied: "Copied",
