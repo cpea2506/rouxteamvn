@@ -247,6 +247,10 @@ const vi = {
 
     trainerQuestion: "Đây là trường hợp nào?",
     trainerSets: "Bộ câu hỏi",
+    trainerPool: "Luyện những trường hợp nào",
+    "pool-all": "Tất cả",
+    "pool-unlearned": "Chưa thuộc",
+    "pool-favourite": "Yêu thích",
     trainerCorrect: "Đúng rồi!",
     trainerWrong: "Chưa đúng. Đáp án là {answer}.",
     trainerNext: "Câu tiếp theo",
@@ -360,6 +364,10 @@ const en: Record<MessageKey, string> = {
 
     trainerQuestion: "Which case is this?",
     trainerSets: "Question set",
+    trainerPool: "Which cases to practise",
+    "pool-all": "All",
+    "pool-unlearned": "Not learned",
+    "pool-favourite": "Favourites",
     trainerCorrect: "Correct.",
     trainerWrong: "Incorrect. The answer is {answer}.",
     trainerNext: "Next question",

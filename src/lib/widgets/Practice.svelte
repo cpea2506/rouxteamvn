@@ -10,7 +10,8 @@
     import type { PracticeAnswer, PracticeSet, Widgets } from "../content/widgets.ts";
     import { said, t } from "../i18n.svelte.ts";
     import { lookOf } from "../cube/snapshot.ts";
-    import { Round, type TrainerCase } from "../content/trainer.ts";
+    import { Round, poolsOf, type Pool, type TrainerCase } from "../content/trainer.ts";
+    import { favourites, learned } from "../reader-marks.svelte.ts";
     import { href } from "../router.svelte.ts";
     import { readSaved, save } from "../storage.ts";
     import { widgetSite } from "./site.ts";
@@ -29,6 +30,13 @@
         return Number.isFinite(best) ? best : 0;
     }
 
+    const POOL_KEY = "trainer-pool";
+
+    let cases = $state.raw<readonly TrainerCase[]>([]);
+    const pools = $derived(poolsOf(cases, learned.has, favourites.has));
+    let wanted = $state((readSaved(POOL_KEY) ?? "all") as Pool);
+    const pool = $derived<Pool>(pools.has(wanted) ? wanted : "all");
+
     let round = $state.raw<Round<TrainerCase>>();
     let hasFailed = $state(false);
     let nextButton = $state<HTMLButtonElement>();
@@ -44,23 +52,34 @@
     /** What the questions are made from. The words around them can change without a new round. */
     const topic = $derived(set && JSON.stringify([set.source, set.groups.map(({ name }) => name)]));
 
+    function begin(): void {
+        streak = 0;
+        answer = "";
+        round = new Round(pools.get(pool) ?? cases);
+        current = round.next();
+    }
+
+    function choosePool(next: Pool): void {
+        wanted = next;
+        save(POOL_KEY, next);
+        begin();
+    }
+
     /** Starts a round, and returns what stops it from arriving after another one was chosen. */
     function start(of: PracticeSet | undefined): () => void {
         let isCurrent = true;
 
-        streak = 0;
         best = of ? bestOf(of) : 0;
         round = undefined;
         current = undefined;
-        answer = "";
         hasFailed = false;
 
         if (of) {
             casesOf(of).then(
                 (loaded) => {
                     if (isCurrent) {
-                        round = new Round(loaded);
-                        current = round.next();
+                        cases = loaded;
+                        begin();
                     }
                 },
                 () => (hasFailed = isCurrent),
@@ -139,7 +158,7 @@
         current = round?.next(current);
         answer = "";
 
-        // The answers stand below the cube on a phone, where the next case would start out of sight.
+        // A small phone may have scrolled past the cube to reach the answers.
         if (board && board.getBoundingClientRect().top < 0) {
             board.scrollIntoView({ behavior: isCalm() ? "auto" : "smooth" });
         }
@@ -177,13 +196,19 @@
             </div>
 
             <div class="quiz">
-                {#if showsScore}
-                    <p class="stats">
-                        <span>{t("trainerStreak", { count: streak })}</span>
-                        <span>{t("trainerBest", { count: best })}</span>
-                    </p>
-                {/if}
-                <p class="question">{question}</p>
+                <!-- The answer takes the place of the question, so the way on is in sight and nothing moves. -->
+                <div class="asked">
+                    {#if !isAnswered}<p class="question">{question}</p>{/if}
+                    <div class="verdict" aria-live="polite">
+                        {#if isAnswered}<p class={isCorrect ? "good" : "bad"}>{verdict}</p>{/if}
+                    </div>
+                    {#if isAnswered}
+                        <button type="button" class="button" bind:this={nextButton} onclick={next}>
+                            {said(nextText) || t("trainerNext")}
+                            <Icon name="arrow-right" size={18} />
+                        </button>
+                    {/if}
+                </div>
                 <div class="options" bind:this={options} role="group" aria-label={question}>
                     {#each set.groups as group (group.name)}
                         {const isRight = $derived(isAnswered && group.name === current.group)}
@@ -200,9 +225,15 @@
                     {/each}
                 </div>
 
+                {#if showsScore}
+                    <p class="stats">
+                        <span>{t("trainerStreak", { count: streak })}</span>
+                        <span>{t("trainerBest", { count: best })}</span>
+                    </p>
+                {/if}
+
                 <div class="feedback" aria-live="polite">
                     {#if isAnswered}
-                        <p class={isCorrect ? "good" : "bad"}>{verdict}</p>
                         {#if rightAnswer && said(rightAnswer.hint)}<p>{said(rightAnswer.hint)}</p>{/if}
                         {#if solution}
                             <p class="solution">
@@ -211,12 +242,19 @@
                                 <a href={href(set.source, current.figure.id)}>{t("trainerLesson")}</a>
                             </p>
                         {/if}
-                        <button type="button" class="button" bind:this={nextButton} onclick={next}>
-                            {said(nextText) || t("trainerNext")}
-                            <Icon name="arrow-right" size={18} />
-                        </button>
                     {/if}
                 </div>
+
+                {#if pools.size > 1}
+                    <div class="pools">
+                        <Segments
+                            options={[...pools.keys()].map((each) => ({ value: each, label: t(`pool-${each}`) }))}
+                            value={pool}
+                            label={t("trainerPool")}
+                            onpick={choosePool}
+                        />
+                    </div>
+                {/if}
             </div>
         </div>
     {:else if round || !set}
@@ -245,18 +283,62 @@
         margin-bottom: 24px;
     }
 
+    // Has room for the buttons that arrive with the solution, which are taller than the one before.
+    .case :global(.cube-view) {
+        --controls: 52px;
+        grid-template-rows: auto var(--controls);
+        grid-template-columns: minmax(0, 1fr);
+        align-items: center;
+
+        @include touch {
+            --controls: 56px;
+        }
+    }
+
+    // A small cube is narrower than its buttons, which stay in one row and stand out on both sides.
+    .case :global(.cube-view > .controls) {
+        flex-wrap: nowrap;
+        justify-self: center;
+        width: max-content;
+    }
+
     .stats {
         display: flex;
         gap: 16px;
-        margin: 0 0 8px;
+        margin: 12px 0 0;
         color: var(--muted);
         font-size: var(--size-small);
     }
 
-    .question {
-        margin: 0 0 12px;
+    // As tall as the button in it, so the answers stay where they are when it arrives.
+    .asked {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-height: $finger;
+        margin-bottom: 12px;
 
+        p {
+            margin: 0;
+        }
+
+        .button {
+            flex: none;
+        }
+    }
+
+    .question {
         @include section-heading;
+    }
+
+    .verdict {
+        flex: 1;
+        font-size: var(--size-control);
+        line-height: var(--leading-control);
+
+        &:empty {
+            display: none;
+        }
     }
 
     .options {
@@ -313,8 +395,8 @@
     }
 
     .feedback {
-        min-height: 170px;
-        margin-top: 16px;
+        min-height: 90px;
+        margin-top: 12px;
 
         > p {
             margin: 0 0 12px;
@@ -367,12 +449,13 @@
 
         .board {
             grid-template-columns: 1fr;
-            gap: 20px;
+            gap: 16px;
         }
 
-        // Leaves room for the question and its answers on the same screen.
+        // Leaves room for the question and eight answers on the same screen, down to the smallest cube
+        // whose view buttons cover no sticker for a finger.
         .case {
-            width: min(100%, 40dvh);
+            width: min(100%, clamp(190px, 100dvh - 470px, 320px));
             margin-inline: auto;
         }
     }

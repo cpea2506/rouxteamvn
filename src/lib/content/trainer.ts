@@ -31,6 +31,25 @@ export const trainerCasesOf = (page: Page, groups: readonly Pick<PracticeAnswer,
         return group ? [{ figure, group }] : [];
     });
 
+export type Pool = "all" | "unlearned" | "favourite";
+
+/** Lists what a reader can choose to practise, without a choice that would ask nothing or just as much. */
+export function poolsOf(
+    cases: readonly TrainerCase[],
+    isLearned: (id: string) => boolean,
+    isFavourite: (id: string) => boolean,
+): Map<Pool, readonly TrainerCase[]> {
+    const parts: [Pool, TrainerCase[]][] = [
+        ["unlearned", cases.filter(({ figure }) => !isLearned(figure.id))],
+        ["favourite", cases.filter(({ figure }) => isFavourite(figure.id))],
+    ];
+
+    return new Map<Pool, readonly TrainerCase[]>([
+        ["all", cases],
+        ...parts.filter(([, part]) => part.length && part.length < cases.length),
+    ]);
+}
+
 export interface Answers {
     /** What tells the headings with cubes apart, such as "As" for "CMLL As - AntiSune". */
     headings: string[];

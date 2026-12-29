@@ -207,8 +207,8 @@ const trials: Record<string, Trial> = {
         const options = page.locator(".options button");
 
         await options.first().click();
-        await page.locator(".feedback .good, .feedback .bad").waitFor();
-        await page.locator(".feedback .button").click();
+        await page.locator(".verdict .good, .verdict .bad").waitFor();
+        await page.locator(".asked .button").click();
         await page.locator(".options button:enabled").first().waitFor();
     },
     "a listed solution of a scramble plays": async (page, site) => {
