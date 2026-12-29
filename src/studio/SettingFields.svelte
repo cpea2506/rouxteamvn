@@ -221,7 +221,7 @@
     }
 
     // Only between the parts of a page, and not between the lists inside one.
-    .part {
+    .part:not(:first-child) {
         padding-top: 28px;
         border-top: 1px solid var(--line);
     }

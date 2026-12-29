@@ -142,7 +142,7 @@
                             {#if canRemove(item)}
                                 <button
                                     type="button"
-                                    class="chip risky"
+                                    class="chip"
                                     disabled={busy === item.id}
                                     onclick={() => change(item, () => onremove(item))}
                                 >
@@ -233,10 +233,6 @@
 
     .chip {
         @include chip;
-    }
-
-    .risky {
-        color: var(--bad);
     }
 
     .empty {

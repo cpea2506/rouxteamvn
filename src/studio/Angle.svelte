@@ -57,7 +57,6 @@
             <label>
                 <span class={{ bad: field === badAngle }}>
                     {say(field === badAngle ? "problemView" : field)}
-                    <span class="star" aria-hidden="true">*</span>
                 </span>
                 <input
                     type="number"

@@ -80,8 +80,6 @@
                 {say("openPage")}
             </a>
         {/if}
-        <div class="crowd">{@render crowd()}</div>
-        <Languages />
         {#if !isPlain}
             <button
                 type="button"
@@ -103,6 +101,9 @@
                 {say("publish")}
             </button>
         {/if}
+        <!-- Last, so they stay in place on a page without the buttons before them. -->
+        <div class="crowd">{@render crowd()}</div>
+        <Languages />
     </div>
 </header>
 

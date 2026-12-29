@@ -38,7 +38,7 @@
 >
     {#snippet about(report, hasLesson)}
         {#if hasLesson}
-            · <a href={addressOnSite(report)} target="_blank">{say(report.anchor ? "reportPlace" : "openPage")}</a>
+            {" "}· <a href={addressOnSite(report)} target="_blank">{say(report.anchor ? "reportPlace" : "openPage")}</a>
         {/if}
     {/snippet}
 </WaitingPage>
@@ -48,5 +48,9 @@
 
     a {
         @include text-link;
+
+        @include touch {
+            padding-block: 12px;
+        }
     }
 </style>
