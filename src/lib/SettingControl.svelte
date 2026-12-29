@@ -3,7 +3,9 @@
     import ColorPick from "./ColorPick.svelte";
     import Segments from "./Segments.svelte";
     import { exact, hueDrawnAs, type Hue } from "./content/palette.ts";
+    import { looksMasked } from "./cube/renderer.ts";
     import type { Setting } from "./fields.ts";
+    import { t } from "./i18n.svelte.ts";
 
     interface Props {
         setting: Setting<Key>;
@@ -40,7 +42,12 @@
     </div>
 {:else if setting.type === "hue" || setting.type === "color"}
     <div class="setting inline">
-        <span>{label}</span>
+        <span>
+            {label}
+            {#if setting.type === "color" && looksMasked(value as string)}
+                <small>{t("looksHidden")}</small>
+            {/if}
+        </span>
         {#if setting.type === "hue"}
             <ColorPick {label} value={value as Hue} none={undefined} hasOwn={false} isExact onpick={onchange} />
         {:else}
@@ -106,9 +113,16 @@
         align-items: center;
         justify-content: space-between;
 
+        // Two lines are no taller than the button beside them, so the rows below stay where they are.
         > span {
             margin: 0;
+            line-height: var(--leading-heading);
         }
+    }
+
+    small {
+        display: block;
+        font-size: inherit;
     }
 
     .help {

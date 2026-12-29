@@ -48,6 +48,13 @@ export const STICKER_COLORS: StickerColors = {
 };
 
 export const MASKED_COLOR = "#3a3a3a";
+/** Brightness below which a sticker looks like a masked one. */
+const MIN_BRIGHTNESS = 0x66;
+
+const channelOf = (hex: string, i: number): number => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+
+export const looksMasked = (color: string): boolean => [0, 1, 2].every((i) => channelOf(color, i) < MIN_BRIGHTNESS);
+
 const PLASTIC_COLOR = "#0d0d0d";
 /** How much darker plastic is than the colour it was made in, as the gaps between pieces show. */
 const BODY_SHADE = 0.34;
@@ -67,9 +74,7 @@ const SPAN = 2 * CORNER_REACH * (CAMERA_DISTANCE / (CAMERA_DISTANCE - CORNER_REA
 const CAMERA: Vec3 = [0, 0, CAMERA_DISTANCE];
 
 function mixColors(color: string, towards: string, amount: number): string {
-    const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
-
-    const mixed = [0, 1, 2].map((i) => Math.round(channel(color, i) * (1 - amount) + channel(towards, i) * amount));
+    const mixed = [0, 1, 2].map((i) => Math.round(channelOf(color, i) * (1 - amount) + channelOf(towards, i) * amount));
 
     return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
