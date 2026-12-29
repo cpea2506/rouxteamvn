@@ -139,12 +139,12 @@ export class LessonEditor {
         };
     }
 
-    private get isBlockSelected(): boolean {
+    get isBlockSelected(): boolean {
         return this.state.selection instanceof NodeSelection;
     }
 
     /** Sends letters typed on a selected cube to its algorithm. */
-    private typeMoves({ key, ctrlKey, metaKey, altKey }: KeyboardEvent): boolean {
+    typeMoves({ key, ctrlKey, metaKey, altKey }: KeyboardEvent): boolean {
         const isLetter = /^[a-z']$/i.test(key) && !ctrlKey && !metaKey && !altKey;
 
         if (!isLetter || this.current?.node.type !== nodes.cube || !this.isBlockSelected) {

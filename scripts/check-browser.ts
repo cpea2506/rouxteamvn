@@ -230,6 +230,25 @@ const trials: Record<string, Trial> = {
         await page.reload();
         await page.locator(".ProseMirror", { hasText: words }).waitFor();
     },
+    "moves typed after a press beside a cube do not scroll the page": async (page, _, studio) => {
+        await openStudio(page, studio, playedLesson());
+
+        const cube = page.locator(".document .stage > canvas:first-child").first();
+
+        await cube.click();
+        await page.locator("#alg").waitFor({ state: "attached" });
+
+        const before = await page.evaluate(() => scrollY);
+        const { x, y } = (await page.locator(".panel").boundingBox())!;
+
+        await page.mouse.click(x + 6, y + 300);
+        expect(await page.evaluate(() => document.activeElement === document.body), "The press kept the focus");
+        await page.keyboard.press("Space");
+        await page.keyboard.type("R U");
+        await page.waitForTimeout(400);
+        expect((await page.evaluate(() => scrollY)) === before, "The page scrolled");
+        expect((await page.locator("#alg").inputValue()).endsWith("R U"), "The moves did not reach the cube");
+    },
     "a lesson opens without a cursor in it": async (page, _, studio) => {
         const hasCursor = () =>
             page.evaluate(() => {
@@ -337,5 +356,6 @@ const results = await Promise.all(
 
 await browser.close();
 await Promise.all([site.stop(), studio.stop()]);
-rmSync(folder, { recursive: true, force: true });
+// Windows holds the database for a moment after Studio has ended.
+rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 process.exitCode = results.every(Boolean) ? 0 : 1;

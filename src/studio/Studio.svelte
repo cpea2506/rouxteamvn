@@ -545,6 +545,26 @@
         } else if (action === "save" || action === "cube") {
             event.preventDefault();
             answer(action);
+        } else {
+            leadBack(event);
+        }
+    }
+
+    /** Gives keys back to the chosen cube after a press beside it, or a space among its moves would scroll the page. */
+    function leadBack(event: KeyboardEvent): void {
+        const { activeElement } = document;
+        const isTyped = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
+        const isNowhere = activeElement === document.body || activeElement === main;
+
+        if (!isTyped || !isNowhere || !inSight?.isBlockSelected || document.querySelector("dialog[open]")) {
+            return;
+        }
+
+        inSight.view?.focus();
+        inSight.typeMoves(event);
+
+        if (event.key === " ") {
+            event.preventDefault();
         }
     }
 
