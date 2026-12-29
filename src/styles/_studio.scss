@@ -34,6 +34,11 @@ $panel: 900px;
     @include below($panel) {
         padding: 28px 16px 0 60px;
     }
+
+    // The two buttons of the handle stand below each other there.
+    @include narrow {
+        padding-left: 36px;
+    }
 }
 
 // Starts where a lesson does, which has the panel beside it. `$taken` is what this page has at its side.

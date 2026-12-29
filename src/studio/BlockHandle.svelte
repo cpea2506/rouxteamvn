@@ -229,6 +229,12 @@
             flex-direction: column;
         }
 
+        &:not(.cube) {
+            @include narrow {
+                flex-direction: column;
+            }
+        }
+
         // Over a cube the page shows through, so the buttons need a ground of their own.
         &.cube {
             border: 1px solid var(--line);
