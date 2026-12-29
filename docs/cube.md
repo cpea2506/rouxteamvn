@@ -109,6 +109,9 @@ page. A cube is a few hundred flat squares at most, which a 2D canvas draws with
   cube keeps its size in every view, and glides to the middle when the back view leaves.
 - **See-through** outlines the plastic, turns grey stickers to glass and shows coloured ones from behind.
 
+A cube starts with the view that the person chose in the settings, and its own buttons change only that cube. A still
+picture keeps the view its editor chose.
+
 ## Playing
 
 `CubePlayer` computes the state after every move at the start and keeps one number, `progress`. At 2.4 the

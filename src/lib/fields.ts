@@ -34,6 +34,8 @@ export type Setting<Key extends string = SharedKey> = Control<Key> & {
     help?: Key;
     /** Tells whether the setting makes sense beside what else is chosen. */
     when?: (content: Record<string, unknown>) => boolean;
+    /** Tells whether the setting changes nothing beside what else is chosen. It stays in sight, so nothing moves. */
+    isIdle?: (content: Record<string, unknown>) => boolean;
     /** Returns the one choice that goes with what else is chosen. The others stay in sight, so nothing moves. */
     only?: (content: Record<string, unknown>) => string | undefined;
 };

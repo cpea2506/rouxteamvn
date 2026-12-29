@@ -59,11 +59,12 @@ export class Chosen<All extends Preferences> {
     }
 
     protected apply(): void {
-        const { motion, contrast, textSize, volume, cubeStyle, cubeFinish } = this.kept;
+        const { motion, contrast, textSize, volume, cubeStyle, cubeFinish, cubeView } = this.kept;
 
         Object.assign(document.documentElement.dataset, { motion, contrast, text: textSize });
         sound.volume = volume / 100;
         stickers.own = colorsOf(this.kept);
         stickers.ownStyle = styleOf(cubeStyle, cubeFinish);
+        stickers.ownView = cubeView;
     }
 }

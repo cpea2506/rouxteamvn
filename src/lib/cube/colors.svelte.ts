@@ -1,15 +1,19 @@
+import type { ViewMode } from "../content/types.ts";
 import { STICKER_COLORS, type StickerColors } from "./renderer.ts";
 import { CUBE_STYLES, type CubeStyle } from "./styles.ts";
 
-/** The colours and the style every cube is drawn in. Others are shown only to the person who chose them. */
+/** The colours, the style and the view every cube is drawn in. Others are shown only to the person who chose them. */
 class Stickers {
     /** What the person chose. */
     own = $state.raw<StickerColors>(STICKER_COLORS);
     ownStyle = $state.raw<CubeStyle>(CUBE_STYLES.classic);
+    ownView = $state.raw<ViewMode>("back");
     /** Set where a cube is shown as readers will see it. */
     isUsual = $state(false);
     readonly colors = $derived(this.isUsual ? STICKER_COLORS : this.own);
     readonly style = $derived<CubeStyle>(this.isUsual ? CUBE_STYLES.classic : this.ownStyle);
+    /** Where no other view was chosen on the cube itself. */
+    readonly view = $derived<ViewMode>(this.isUsual ? "back" : this.ownView);
 }
 
 export const stickers = new Stickers();

@@ -10,12 +10,14 @@
         value: unknown;
         /** The one choice there is for now, which leaves the chosen one as it was. */
         only?: string;
+        /** Set while the setting changes nothing. */
+        isIdle?: boolean;
         /** Returns the text of a name, which the site and Studio keep in lists of their own. */
         say: (key: Key) => string;
         onchange: (value: unknown) => void;
     }
 
-    let { setting, value, only, say, onchange }: Props = $props();
+    let { setting, value, only, isIdle = false, say, onchange }: Props = $props();
 
     /** Most choices that stand side by side, where more of them open as a list. */
     const MAX_SEGMENTS = 4;
@@ -56,7 +58,7 @@
     <div class="setting">
         <span {id}>{label}</span>
         {#if setting.type === "number"}
-            <AmountField field={setting} value={value as number} {label} {onchange} />
+            <AmountField field={setting} value={value as number} {label} {isIdle} {onchange} />
         {:else if setting.options.length > MAX_SEGMENTS}
             <select aria-labelledby={id} {value} onchange={({ currentTarget }) => onchange(currentTarget.value)}>
                 {#each setting.options as option}

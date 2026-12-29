@@ -4,6 +4,7 @@
     import type { ArrowEnd, ViewMode } from "../lib/content/types.ts";
     import { isSameEnd } from "../lib/content/arrows.ts";
     import type { View } from "../lib/cube/view.ts";
+    import { stickers } from "../lib/cube/colors.svelte.ts";
     import { CUBE_SIZES } from "../lib/cube/model.ts";
     import Algorithm from "./Algorithm.svelte";
     import Angle from "./Angle.svelte";
@@ -57,7 +58,7 @@
     /** Where the arrow being drawn starts, until its other end is pressed. */
     let from = $state<ArrowEnd>();
     let view = $state<CubeView>();
-    let mode = $state<ViewMode>("back");
+    let mode = $state<ViewMode>();
     let isHeld = false;
     let settling: ReturnType<typeof setTimeout> | undefined;
 
@@ -176,7 +177,7 @@
         {label}
         showMoves={false}
         bind:camera={() => draft.camera, turn}
-        bind:mode={() => draft.still ?? mode, chooseMode}
+        bind:mode={() => draft.still ?? mode ?? stickers.view, chooseMode}
         editor={{
             onpick: pick,
             reach: (slot, movesDone) => (tool === "arrow" ? [slot] : reachOf(draft, scope, slot, movesDone)),
@@ -229,7 +230,7 @@
 </div>
 <div class="tab" hidden={panel.cube !== "display"}>
     {#if panel.cube === "display"}<Angle {draft} {initial} {faded} {problem} onchange={change} />{/if}
-    <Playback {draft} {mode} onchange={change} />
+    <Playback {draft} mode={mode ?? stickers.view} onchange={change} />
 </div>
 
 <style lang="scss">

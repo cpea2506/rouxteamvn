@@ -148,6 +148,7 @@
             setting={field}
             {value}
             only={field.only?.(content)}
+            isIdle={field.isIdle?.(content)}
             {say}
             onchange={(next) => set(key, next)}
         />

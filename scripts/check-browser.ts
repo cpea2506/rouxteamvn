@@ -230,6 +230,23 @@ const trials: Record<string, Trial> = {
         await page.reload();
         await page.locator(".ProseMirror", { hasText: words }).waitFor();
     },
+    "cubes start with the view that was chosen": async (page, site) => {
+        const address = `${site}/${playedLesson()}/`;
+
+        await page.goto(address);
+        await page.evaluate(() => localStorage.setItem("preferences", JSON.stringify({ cubeView: "see-through" })));
+        await page.goto(address);
+
+        const views = page.locator("main .views").first();
+
+        const pressed = () =>
+            views.locator("button").evaluateAll((all) => all.map((each) => each.getAttribute("aria-pressed")).join());
+
+        await views.waitFor();
+        expect((await pressed()) === "false,true", "The cube does not start with the chosen view");
+        await views.locator("button").first().click();
+        expect((await pressed()) === "true,false", "Another view cannot be chosen on the cube");
+    },
     "moves typed after a press beside a cube do not scroll the page": async (page, _, studio) => {
         await openStudio(page, studio, playedLesson());
 

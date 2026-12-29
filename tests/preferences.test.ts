@@ -55,6 +55,21 @@ describe("the settings", () => {
         expect(only?.({ cubeStyle: "round", cubeFinish: "stickerless" })).toBeUndefined();
     });
 
+    test("the volume stays in sight without sound, where it changes nothing", () => {
+        const { isIdle, when } = PREFERENCES.volume;
+
+        expect(when).toBeUndefined();
+        expect(isIdle?.({ sound: false })).toBe(true);
+        expect(isIdle?.({ sound: true })).toBe(false);
+    });
+
+    test("a cube starts with its back faces until somebody chooses another view", () => {
+        expect(USUAL.cubeView).toBe("back");
+        expect(preferencesFrom({ cubeView: "see-through" }).cubeView).toBe("see-through");
+        expect(preferencesFrom({ cubeView: "inside" }).cubeView).toBe("back");
+        expect(followingOf({ ...USUAL, cubeView: "cube" })).toEqual({ cubeView: "cube" });
+    });
+
     test("only one whose name and example cannot tell enough says more", () => {
         const explained = Object.entries(PREFERENCES).flatMap(([name, { help }]) => (help ? [name] : []));
 

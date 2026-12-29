@@ -81,6 +81,7 @@
         };
         /** The angle being edited, which dragging changes too. */
         camera?: View;
+        /** The view chosen on this cube, otherwise the one that the person starts with. */
         mode?: ViewMode;
         /** Shows a picture of the start, with nothing to press or to turn. */
         still?: boolean;
@@ -100,7 +101,7 @@
         stages = [],
         editor,
         camera = $bindable(),
-        mode = $bindable(size === "card" ? "back" : "cube"),
+        mode = $bindable(),
         still = false,
     }: Props = $props();
 
@@ -120,7 +121,7 @@
     let told = $state("");
 
     const hasViews = $derived(size === "card");
-    const activeMode = $derived<ViewMode>(hasViews ? mode : "cube");
+    const activeMode = $derived<ViewMode>(hasViews ? (mode ?? stickers.view) : "cube");
     /** The same in every view, so the cube never changes its size. */
     const share = $derived(hasViews ? FRONT_SHARE : 1);
     const hasMoves = $derived(player.length > 0);
@@ -407,7 +408,7 @@
     }
 
     function chooseView(next: ViewMode): void {
-        mode = mode === next ? "cube" : next;
+        mode = activeMode === next ? "cube" : next;
     }
 
     function onPointerDown(event: PointerEvent): void {

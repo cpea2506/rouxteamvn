@@ -38,6 +38,8 @@ interface Common {
     when?: (content: Record<string, unknown>) => boolean;
     /** Returns the one choice that goes with what else is chosen. */
     only?: (content: Record<string, unknown>) => string | undefined;
+    /** Tells whether the field changes nothing beside what else is chosen. */
+    isIdle?: (content: Record<string, unknown>) => boolean;
 }
 
 export type Field = Common &

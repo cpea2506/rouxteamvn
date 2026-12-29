@@ -32,15 +32,14 @@
 
 {#snippet setting(name: keyof Preferences)}
     {const setting = $derived(PREFERENCES[name])}
-    {#if !setting.when || setting.when({ ...choices.all })}
-        <SettingControl
-            {setting}
-            value={choices.all[name]}
-            only={setting.only?.({ ...choices.all })}
-            say={t}
-            onchange={(value) => choices.change({ ...choices.all, [name]: value })}
-        />
-    {/if}
+    <SettingControl
+        {setting}
+        value={choices.all[name]}
+        only={setting.only?.({ ...choices.all })}
+        isIdle={setting.isIdle?.({ ...choices.all })}
+        say={t}
+        onchange={(value) => choices.change({ ...choices.all, [name]: value })}
+    />
 {/snippet}
 
 <dialog
@@ -63,28 +62,32 @@
                 <h3 id="{id}-cubes">{t("prefs-cubes")}</h3>
                 {@render setting("cubeStyle")}
                 {@render setting("cubeFinish")}
+                {@render setting("cubeView")}
                 <div class="cubes">
                     <div class="faces">
                         {#each FACES as name (name)}{@render setting(name)}{/each}
                     </div>
                     <div class="sample" role="group" aria-label={t("sampleCube")}>
-                        <CubeView alg={ALG} label={t("sampleCube")} showMoves={false} size="card" />
+                        <!-- Starts anew, so a view chosen on it does not hide the one chosen here. -->
+                        {#key choices.all.cubeView}
+                            <CubeView alg={ALG} label={t("sampleCube")} showMoves={false} size="card" />
+                        {/key}
                     </div>
                 </div>
                 {#each SOUND as name (name)}{@render setting(name)}{/each}
             </section>
-            <footer>
-                <button
-                    type="button"
-                    class="chip"
-                    disabled={choices.isUsual}
-                    onclick={() => choices.reset(Object.keys(PREFERENCES) as (keyof Preferences)[])}
-                >
-                    {t("restore")}
-                </button>
-                <p class="note">{t("preferencesNote")}</p>
-            </footer>
         </div>
+        <footer>
+            <button
+                type="button"
+                class="chip"
+                disabled={choices.isUsual}
+                onclick={() => choices.reset(Object.keys(PREFERENCES) as (keyof Preferences)[])}
+            >
+                {t("restore")}
+            </button>
+            <p class="note">{t("preferencesNote")}</p>
+        </footer>
     {/if}
 </dialog>
 
@@ -110,6 +113,8 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
         gap: 28px 48px;
         padding: 0 28px 28px;
+        flex: 0 1 auto;
+        min-height: 0;
         overflow: auto;
         overscroll-behavior: contain;
 
@@ -155,12 +160,14 @@
         margin-inline: auto;
     }
 
+    // Below what scrolls, so it stays where it is whatever is chosen.
     footer {
-        grid-column: 1 / -1;
         display: flex;
         flex-wrap: wrap;
         gap: 8px 16px;
         align-items: center;
+        padding: 16px 28px;
+        border-top: 1px solid var(--line);
     }
 
     .chip {

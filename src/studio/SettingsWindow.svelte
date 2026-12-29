@@ -176,24 +176,23 @@
                                 content={{ ...own.all }}
                                 onchange={(next) => own.change(next)}
                             />
-                            <button
-                                type="button"
-                                class="chip restore"
-                                disabled={isUsual}
-                                onclick={() => own.reset(names)}
-                            >
-                                {say("restore")}
-                            </button>
                         </div>
                         {#if group === "cubes"}
                             <div class="sample" role="group" aria-label={say("sampleCube")}>
-                                <CubeCard cube={{ type: "cube", ...sample }} />
+                                {#key own.all.cubeView}<CubeCard cube={{ type: "cube", ...sample }} />{/key}
                             </div>
                         {/if}
                     </div>
                 {/if}
             {/if}
         </div>
+        {#if isShown && names.length}
+            <footer>
+                <button type="button" class="chip" disabled={isUsual} onclick={() => own.reset(names)}>
+                    {say("restore")}
+                </button>
+            </footer>
+        {/if}
     </div>
 </dialog>
 
@@ -214,21 +213,23 @@
     .window {
         position: relative;
         display: grid;
-        grid-template-columns: 216px minmax(0, 1fr);
+        grid-template: minmax(0, 1fr) auto / 216px minmax(0, 1fr);
         height: min(660px, calc(100dvh - 32px));
 
         @include below($beside) {
-            grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+            grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
         }
     }
 
     .side {
+        grid-row: 1 / -1;
         min-width: 0;
         padding: 20px 12px;
         border-right: 1px solid var(--line);
         overflow: auto;
 
         @include below($beside) {
+            grid-row: auto;
             padding: 14px 0 0;
             border-right: 0;
             border-bottom: 1px solid var(--line);
@@ -329,8 +330,14 @@
         }
     }
 
-    .restore {
-        margin-top: 28px;
+    // Below what scrolls, so it stays where it is in every group.
+    footer {
+        padding: 16px 32px;
+        border-top: 1px solid var(--line);
+
+        @include below($beside) {
+            padding-inline: 20px;
+        }
     }
 
     .sample {

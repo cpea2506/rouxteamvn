@@ -8,10 +8,12 @@
         value: number;
         /** What the value is of, for a screen reader. */
         label: string;
+        /** Set while the value changes nothing. */
+        isIdle?: boolean;
         onchange: (value: number) => void;
     }
 
-    let { field, value, label, onchange }: Props = $props();
+    let { field, value, label, isIdle = false, onchange }: Props = $props();
 
     let slider = $state<HTMLElement>();
     /** Whether the pointer that is down has the handle already, which then stays under it. */
@@ -44,13 +46,14 @@
     }
 </script>
 
-<div class="amount">
+<div class={["amount", { idle: isIdle }]}>
     <span class="slider" style:--share={shareOf(value)} bind:this={slider}>
         <input
             type="range"
             {...range}
             value={value / scale}
             aria-label={label}
+            disabled={isIdle}
             onpointerdown={() => (isHeld = false)}
             onpointerup={() => (isHeld = false)}
             oninput={({ currentTarget }) => slide(currentTarget.valueAsNumber)}
@@ -63,6 +66,7 @@
             step="any"
             value={value / scale}
             aria-label={label}
+            disabled={isIdle}
             onchange={({ currentTarget }) => {
                 set(currentTarget.valueAsNumber);
                 currentTarget.value = String(value / scale);
@@ -80,6 +84,11 @@
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 12px;
         align-items: center;
+        transition: opacity var(--fast);
+
+        &.idle {
+            opacity: 0.45;
+        }
     }
 
     .slider {

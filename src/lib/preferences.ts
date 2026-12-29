@@ -1,4 +1,5 @@
 // Lists what each person can set for themselves, on the site and in Studio. No lesson holds any of it.
+import type { ViewMode } from "./content/types.ts";
 import type { Face } from "./cube/model.ts";
 import { STICKER_COLORS, type StickerColors } from "./cube/renderer.ts";
 import { CUBE_FINISHES, CUBE_STYLE_NAMES, hasFinish, type CubeFinish, type CubeStyleName } from "./cube/styles.ts";
@@ -12,6 +13,7 @@ export interface Preferences extends FaceColors {
     theme: ThemeMode;
     cubeStyle: CubeStyleName;
     cubeFinish: CubeFinish;
+    cubeView: ViewMode;
     sound: boolean;
     volume: number;
     motion: "auto" | "calm";
@@ -21,7 +23,7 @@ export interface Preferences extends FaceColors {
 
 const face = (letter: Face): Setting => ({ type: "color", label: `face${letter}`, start: STICKER_COLORS[letter] });
 
-const withSound = ({ sound }: Record<string, unknown>): boolean => Boolean(sound);
+const VIEW_NAMES = { back: "viewBack", "see-through": "viewSeeThrough", cube: "viewFront" } as const;
 
 /** The form of the settings, which also says what each one is until somebody chooses. */
 export const PREFERENCES: { [Name in keyof Preferences]: Setting } = {
@@ -35,6 +37,7 @@ export const PREFERENCES: { [Name in keyof Preferences]: Setting } = {
         ...choice("cubeFinish", CUBE_FINISHES, (finish) => `cube-${finish}`),
         only: ({ cubeStyle }) => (hasFinish(cubeStyle as CubeStyleName) ? undefined : "stickers"),
     },
+    cubeView: choice("views", ["back", "see-through", "cube"], (view) => VIEW_NAMES[view]),
     faceU: face("U"),
     faceD: face("D"),
     faceF: face("F"),
@@ -51,7 +54,7 @@ export const PREFERENCES: { [Name in keyof Preferences]: Setting } = {
         step: 5,
         start: 100,
         unit: "percent",
-        when: withSound,
+        isIdle: ({ sound }) => !sound,
     },
 };
 
