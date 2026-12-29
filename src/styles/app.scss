@@ -65,6 +65,9 @@
     // For what answers a press, and for a surface that comes or goes.
     --quick: 0.25s;
     --slow: 0.4s;
+
+    // For what comes back to rest once it is let go.
+    --settle: 0.6s;
 }
 
 // Typed, so the handle of a slider and the thumb of a switch can glide.

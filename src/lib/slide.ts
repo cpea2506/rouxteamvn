@@ -26,6 +26,8 @@ const centreOf = (button: HTMLElement): number => button.offsetLeft + button.off
 
 /** Name of the animations that bring a thumb to its new place. */
 const GLIDE = "glide";
+/** Share of its time after which a thumb is nearly there and starts to come to rest. */
+const LANDING = 0.5;
 
 const glidesOf = (control: HTMLElement): Animation[] => control.getAnimations().filter(({ id }) => id === GLIDE);
 
@@ -44,17 +46,19 @@ function glide(control: HTMLElement, start: Keyframe, end: Keyframe): void {
     }
 }
 
-/** Keeps a thumb lifted until it has arrived, because a click is over long before that. */
+/** Keeps a thumb lifted until it has nearly arrived, because a click is over long before that. */
 async function liftUntilThere(control: HTMLElement): Promise<void> {
-    control.setAttribute("data-moving", "");
-    // What was clicked shows by the next frame, which is what starts the way there.
-    await new Promise(requestAnimationFrame);
-    await Promise.allSettled(glidesOf(control).map(({ finished }) => finished));
+    const landing = glideTime() * LANDING;
 
-    // Another click on the way sends it on from where it is.
-    if (!glidesOf(control).length) {
-        control.removeAttribute("data-moving");
-    }
+    control.setAttribute("data-moving", "");
+
+    // What was clicked shows by the next frame, which is what starts the way there. Another click sends
+    // the thumb on from where it is, and keeps it lifted for that as well.
+    do {
+        await new Promise(requestAnimationFrame);
+    } while (glidesOf(control).some(({ currentTime }) => Number(currentTime) < landing));
+
+    control.removeAttribute("data-moving");
 }
 
 /** Brings the handle of a slider from where it was, as a share of the track, to where it belongs now. */

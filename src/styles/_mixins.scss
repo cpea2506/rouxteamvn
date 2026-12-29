@@ -273,12 +273,13 @@ $finger: 44px;
     }
 }
 
-// What changes when a control is taken hold of, and settles once it is let go.
+// What changes when a control is taken hold of, and settles once it is let go. Its size and its glass
+// share one curve, or it would be large before it is clear.
 $lifting:
-    scale var(--quick) var(--spring),
-    opacity var(--quick),
-    background-color var(--quick),
-    box-shadow var(--quick);
+    scale var(--settle) var(--ease),
+    opacity var(--settle) var(--ease),
+    background-color var(--settle) var(--ease),
+    box-shadow var(--settle) var(--ease);
 
 // Flat at rest, so nothing asks for attention while nobody touches it.
 @mixin thumb {
@@ -301,6 +302,9 @@ $lifting:
 
 @mixin raised($wide, $high: $wide) {
     scale: $wide $high;
+
+    // Answers the hand sooner than it comes to rest.
+    transition-duration: var(--slow);
 
     @include calm {
         scale: none;
