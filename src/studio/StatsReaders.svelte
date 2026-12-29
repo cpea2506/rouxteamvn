@@ -12,11 +12,9 @@
         span: Span;
         nameOf: (path: string) => string;
         onspan: (span: Span) => void;
-        /** Runs as a lesson opens. */
-        onopen: () => void;
     }
 
-    let { readers, span, nameOf, onspan, onopen }: Props = $props();
+    let { readers, span, nameOf, onspan }: Props = $props();
 
     /** Pages that are listed before somebody asks for all of them. */
     const FIRST = 8;
@@ -77,7 +75,7 @@
 <p class="note">{say("statsOnce")}</p>
 
 <section aria-labelledby="{id}-days">
-    <h3 id="{id}-days">{say("statsByDay")}</h3>
+    <h2 id="{id}-days">{say("statsByDay")}</h2>
     <div class="chart">
         <span class="most" aria-hidden="true">{number.format(most)}</span>
         <ol class={{ dense: span > 30 }}>
@@ -115,7 +113,7 @@
     <tbody>
         {#each pages as page (page.path)}
             <tr>
-                <th scope="row"><a href={href(page.path)} onclick={onopen}>{nameOf(page.path)}</a></th>
+                <th scope="row"><a href={href(page.path)}>{nameOf(page.path)}</a></th>
                 <td class="count">{number.format(page.readers)}</td>
                 <td class="count">{number.format(page.opens)}</td>
                 <td class="wide">{firstOf(page.countries, countryOf)}</td>
@@ -192,7 +190,7 @@
         margin: 24px 0;
     }
 
-    h3 {
+    h2 {
         margin: 0 0 8px;
         font-size: var(--size-control);
         font-weight: 600;

@@ -1,12 +1,12 @@
 <script lang="ts">
     import type { ComponentProps } from "svelte";
-    import WaitingDialog from "./WaitingDialog.svelte";
+    import WaitingPage from "./WaitingPage.svelte";
     import { addressOf, type Report } from "./lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props extends Pick<
-        ComponentProps<typeof WaitingDialog<Report>>,
-        "lessons" | "problem" | "onretry" | "onopen" | "onsettle" | "onremove"
+        ComponentProps<typeof WaitingPage<Report>>,
+        "isOpen" | "lessons" | "waiting" | "onload" | "onsettle" | "onremove"
     > {
         /** What readers wrote, or nothing while it is on its way. */
         reports: Report[] | undefined;
@@ -18,17 +18,12 @@
 
     let { reports, site, canRemove, ...rest }: Props = $props();
 
-    let dialog = $state<{ show: () => void }>();
-
-    export const show = (): void => dialog?.show();
-
     const addressOnSite = ({ path, anchor }: Report): string =>
         site.replace(/\/$/, "") + addressOf(path) + (anchor && `#${encodeURIComponent(anchor)}`);
 </script>
 
-<WaitingDialog
+<WaitingPage
     {...rest}
-    bind:this={dialog}
     items={reports}
     name={say("reports")}
     note={say("reportsHelp")}
@@ -46,7 +41,7 @@
             · <a href={addressOnSite(report)} target="_blank">{say(report.anchor ? "reportPlace" : "openPage")}</a>
         {/if}
     {/snippet}
-</WaitingDialog>
+</WaitingPage>
 
 <style lang="scss">
     @use "mixins" as *;

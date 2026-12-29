@@ -1,12 +1,12 @@
 <script lang="ts">
     import type { ComponentProps } from "svelte";
-    import WaitingDialog from "./WaitingDialog.svelte";
+    import WaitingPage from "./WaitingPage.svelte";
     import { MAX_TASK, type Task } from "./lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props extends Pick<
-        ComponentProps<typeof WaitingDialog<Task>>,
-        "lessons" | "problem" | "onretry" | "onopen" | "onsettle" | "onremove"
+        ComponentProps<typeof WaitingPage<Task>>,
+        "isOpen" | "lessons" | "waiting" | "onload" | "onsettle" | "onremove"
     > {
         /** What is to be done, or nothing while it is on its way. */
         tasks: Task[] | undefined;
@@ -21,12 +21,9 @@
 
     let { tasks, canRemoveAny, path, title, onadd, ...rest }: Props = $props();
 
-    let dialog = $state<{ show: () => void }>();
     let text = $state("");
     let isAbout = $state(false);
     let isSending = $state(false);
-
-    export const show = (): void => dialog?.show();
 
     async function add(event: SubmitEvent): Promise<void> {
         event.preventDefault();
@@ -47,9 +44,8 @@
     }
 </script>
 
-<WaitingDialog
+<WaitingPage
     {...rest}
-    bind:this={dialog}
     items={tasks}
     name={say("tasks")}
     words={{
@@ -78,7 +74,7 @@
         </form>
     {/snippet}
     {#snippet about(task)}{" · "}{task.author}{/snippet}
-</WaitingDialog>
+</WaitingPage>
 
 <style lang="scss">
     @use "mixins" as *;
@@ -87,7 +83,6 @@
     form {
         display: grid;
         gap: 12px;
-        margin-top: 16px;
 
         div {
             display: flex;

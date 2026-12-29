@@ -1,31 +1,30 @@
 <!-- A list of what waits and of what is done, such as the reports of readers. -->
 <script lang="ts" generics="Item extends Waiting">
-    import { tick, type Snippet } from "svelte";
+    import { tick, untrack, type Snippet } from "svelte";
     import Icon from "../lib/Icon.svelte";
+    import StudioPage from "./StudioPage.svelte";
     import Tabs from "./Tabs.svelte";
     import Skeleton from "../lib/Skeleton.svelte";
     import { dayIn } from "../lib/content/values.ts";
-    import { dismissible } from "../lib/dismiss.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
-    import CloseButton from "../lib/CloseButton.svelte";
     import type { LessonLink, Waiting } from "./lessons.ts";
+    import { addressOf } from "./addresses.ts";
     import { say } from "./messages.ts";
 
     interface Props {
         name: string;
         note?: string;
+        isOpen: boolean;
         /** All of them, or nothing while they are on their way. */
         items: Item[] | undefined;
         words: { open: string; done: string; none: string; noneDone: string; settle: string };
         lessons: LessonLink[];
         /** Whether this person may delete one for good. */
         canRemove: (item: Item) => boolean;
-        /** What went wrong, shown in the dialog because it covers the page. */
-        problem: string;
-        onretry: () => void;
-        /** Runs as a lesson opens, which on a phone is behind the list. */
-        onopen: () => void;
+        /** How many the server last said are open, which changes as others work on them. */
+        waiting: number;
+        onload: () => Promise<unknown>;
         onsettle: (item: Item, isDone: boolean) => Promise<unknown>;
         /** Asks first, since it cannot be undone. */
         onremove: (item: Item) => Promise<unknown>;
@@ -38,34 +37,44 @@
     let {
         name,
         note,
+        isOpen,
         items,
         words,
         lessons,
         canRemove,
-        problem,
-        onretry,
-        onopen,
+        waiting,
+        onload,
         onsettle,
         onremove,
         top,
         about,
     }: Props = $props();
 
-    const id = $props.id();
-
-    let dialog = $state<HTMLDialogElement>();
-    let heading = $state<HTMLElement>();
+    let page = $state<StudioPage>();
+    let root = $state<HTMLElement>();
     let isDone = $state(false);
     /** The one whose change is on its way. */
     let busy = $state<number>();
+    /** Set when nothing came, so that it can be asked for again. */
+    let hasFailed = $state(false);
 
     const listed = $derived(items?.filter((item) => item.isDone === isDone));
     const open = $derived(items?.filter((item) => !item.isDone).length ?? 0);
 
-    export function show(): void {
-        isDone = false;
-        dialog?.showModal();
+    async function load(): Promise<void> {
+        hasFailed = false;
+        await onload();
+        hasFailed = !items;
     }
+
+    // Somebody else added or settled one while the list is in sight.
+    $effect(() => {
+        const isStale = isOpen && items && waiting !== open;
+
+        if (isStale && busy === undefined) {
+            untrack(() => void load());
+        }
+    });
 
     function titleOf(path: string): string | undefined {
         const title = lessons.find((lesson) => lesson.path === path)?.title;
@@ -85,21 +94,16 @@
         busy = undefined;
         await tick();
 
-        // The button goes away with its entry, and would take the keyboard out of the dialog.
-        if (dialog?.open && !dialog.contains(document.activeElement)) {
-            heading?.focus();
+        // The button goes away with its entry, and would take the keyboard along.
+        if (isOpen && !root?.contains(document.activeElement)) {
+            page?.focus();
         }
     }
 </script>
 
-<dialog bind:this={dialog} closedby="any" aria-labelledby={id} {@attach dismissible}>
-    <div class="head">
-        <h2 {id} bind:this={heading} tabindex="-1">{name}</h2>
-        {#if note}<p class="note">{note}</p>{/if}
-        {@render top?.()}
-    </div>
-    <CloseButton onclick={() => dialog?.close()} />
-    <div class="which">
+<StudioPage bind:this={page} title={name} {note} {isOpen} onopen={load}>
+    {@render top?.()}
+    <div class={{ which: top }}>
         <Tabs
             options={[
                 { value: 0, label: open ? `${words.open} (${open})` : words.open },
@@ -110,14 +114,14 @@
             onpick={(value) => (isDone = Boolean(value))}
         />
     </div>
-    <div class="view">
+    <div bind:this={root}>
         {#if listed?.length}
             <ul>
                 {#each listed as item (item.id)}
                     {const title = $derived(titleOf(item.path))}
                     <li>
                         {#if title}
-                            <a class="page" href={href(item.path)} onclick={() => (dialog?.close(), onopen())}>
+                            <a class="page" href={href(addressOf(item.path))}>
                                 {title}
                             </a>
                         {:else if item.path}
@@ -151,44 +155,24 @@
             </ul>
         {:else if listed}
             <p class="note empty">{isDone ? words.noneDone : words.none}</p>
-        {:else if problem}
-            <button type="button" class="button ghost" onclick={onretry}>{say("tryAgain")}</button>
+        {:else if hasFailed}
+            <button type="button" class="button ghost retry" onclick={load}>{say("tryAgain")}</button>
         {:else}
             <Skeleton kind="form" label={name} />
         {/if}
     </div>
-    {#if problem}<p class="note bad" role="alert">{problem}</p>{/if}
-</dialog>
+</StudioPage>
 
 <style lang="scss">
     @use "mixins" as *;
     @use "studio" as *;
 
-    dialog {
-        @include dialog(620px);
-    }
-
-    // The list scrolls and not the dialog, so the choice above it stays in reach.
-    dialog[open] {
-        display: grid;
-        grid-template-rows: auto auto minmax(0, 1fr) auto;
-        max-height: min(760px, #{"calc(100dvh - 32px)"});
-    }
-
-    h2:focus {
-        outline: none;
-    }
-
     .which {
-        margin-top: 16px;
+        margin-top: 32px;
     }
 
-    .view {
-        min-height: min(320px, 40dvh);
-        margin: 12px -24px 0;
-        padding: 0 24px;
-        overflow-y: auto;
-        overscroll-behavior: contain;
+    .retry {
+        margin-top: 24px;
     }
 
     ul {

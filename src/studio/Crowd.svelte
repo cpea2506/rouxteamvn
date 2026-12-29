@@ -6,7 +6,7 @@
     import Avatar from "./Avatar.svelte";
     import Menu from "../lib/Menu.svelte";
     import { toneOf } from "./company.ts";
-    import { OWN_PAGES, isOwnPage } from "./guide.ts";
+    import { addressOf, ownPageAt } from "./addresses.ts";
     import type { Colleague, Me } from "./lessons.ts";
     import { say } from "./messages.ts";
 
@@ -35,8 +35,10 @@
     const here = $derived(people.length ? say("company", { count: people.length + 1 }) : say("companyAlone"));
 
     function nameOf(page: string): string {
-        if (isOwnPage(page)) {
-            return say(OWN_PAGES[page]);
+        const own = ownPageAt(page);
+
+        if (own) {
+            return say(own);
         }
 
         // A lesson that is new or deleted is not in the list here yet.
@@ -84,7 +86,7 @@
                         <li>
                             <Avatar name={each.name} tone={toneOf(each.client)} isIdle={each.activity === "idle"} />
                             <a
-                                href={href(each.path)}
+                                href={href(addressOf(each.path))}
                                 onclick={() => {
                                     if (each.path === path) {
                                         onjump(each.place);

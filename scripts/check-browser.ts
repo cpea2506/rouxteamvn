@@ -113,8 +113,8 @@ async function openOther(page: Page): Promise<void> {
 }
 
 /** Goes back to the lesson before, and waits until it has taken its place. */
-async function goBack(page: Page, path: string): Promise<void> {
-    await page.goBack();
+async function goBack(page: Page, path: string, steps = 1): Promise<void> {
+    await page.evaluate((count) => history.go(-count), steps);
     await page.locator(`nav .scroller a[href="${encodeURI(path)}/"][aria-current]`).waitFor();
     await page.waitForTimeout(300);
 }
@@ -266,6 +266,30 @@ const trials: Record<string, Trial> = {
         expect((await page.evaluate(() => scrollY)) === before, "The page scrolled");
         expect((await page.locator("#alg").inputValue()).endsWith("R U"), "The moves did not reach the cube");
     },
+    "a page of Studio opens in place of the lesson and keeps what is half written": async (page, _, studio) => {
+        await openStudio(page, studio, playedLesson());
+
+        for (const name of ["~phan-hoi", "~thong-ke", "~thanh-vien", "~viec-can-lam"]) {
+            await page.locator(`a[href$="${name}/"]`).click();
+            await page.locator(`a[href$="${name}/"][aria-current]`).waitFor();
+            await page.locator("main h1:visible").waitFor();
+            expect(!(await page.locator("dialog[open]").count()), `${name} opens in a window`);
+        }
+
+        await page.locator(`a[href$="~menu-va-chan-trang/"]`).click();
+        await page.locator(`a[href$="~menu-va-chan-trang/"][aria-current]`).waitFor();
+        await page.locator(`a[href$="~viec-can-lam/"]`).click();
+
+        const note = page.locator("main textarea:visible");
+        const words = `Việc ${Date.now()}`;
+
+        await note.fill(words);
+        await goBack(page, playedLesson(), 6);
+        await page.locator('a[href$="~viec-can-lam/"]').click();
+        expect((await note.inputValue()) === words, "The note is gone");
+        await page.locator("main form button:visible").click();
+        await page.locator("main li", { hasText: words }).waitFor();
+    },
     "a lesson opens without a cursor in it": async (page, _, studio) => {
         const hasCursor = () =>
             page.evaluate(() => {
@@ -374,5 +398,5 @@ const results = await Promise.all(
 await browser.close();
 await Promise.all([site.stop(), studio.stop()]);
 // Windows holds the database for a moment after Studio has ended.
-rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+rmSync(folder, { recursive: true, force: true, maxRetries: 50, retryDelay: 100 });
 process.exitCode = results.every(Boolean) ? 0 : 1;

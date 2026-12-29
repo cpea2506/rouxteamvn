@@ -161,11 +161,20 @@ service beside the database.
 What others save shows up in the open lesson with the next answer, joined with what is being written. Letters do not
 travel while they are typed, which would need a Durable Object with a WebSocket for each lesson.
 
+## Pages of Studio itself
+
+The guide, `To-do`, `Reader reports`, `Statistics` and `People` are pages beside the lessons, with an address that
+starts with `~` and follows the Vietnamese name in plain letters, such as `~cach-dung/cot`.
+[`addresses.ts`](../src/studio/addresses.ts) lists them, and
+[`StudioPage.svelte`](../src/studio/StudioPage.svelte) is the frame around all but the guide. They stay on the page while
+they are hidden, so a note or a new person that is half written is still there afterwards. A window is only for the
+settings and for a question that has to be answered first.
+
 ## Reports from readers
 
 The link at the end of a lesson opens a short form on the site, and so does any link or button that leads to the
 report form. What a reader writes goes straight to Studio, with the page and the open cube, but without a name, an
-email or a network address. `Reader reports`, below the list of lessons, shows how many are open. Every editor can
+email or a network address. `Reader reports`, a page below the list of lessons, shows how many are open. Every editor can
 mark one as done, and administrators can delete one.
 
 `/api/report` is the one request that Studio takes from somebody it does not know, so
@@ -189,7 +198,7 @@ Studio on your own computer shows made-up numbers there and says so, and only th
 
 `To-do`, below the list of lessons, holds short notes that everybody in Studio sees, each with the name of who wrote
 it and, if wanted, the lesson it is about. Everybody can add one and tick it off. Only its writer and administrators
-can delete it. [`WaitingDialog.svelte`](../src/studio/WaitingDialog.svelte) draws this list and the one of reports.
+can delete it. [`WaitingPage.svelte`](../src/studio/WaitingPage.svelte) draws this list and the one of reports.
 
 ## Names under a lesson
 

@@ -13,7 +13,7 @@
     import SettingFields from "./SettingFields.svelte";
     import ShortcutList from "./ShortcutList.svelte";
     import { draftOf, fieldsOf, newCube } from "./draft.ts";
-    import { FIRST, GUIDE } from "./guide.ts";
+    import { guideAt } from "./guide.ts";
     import type { Me } from "./lessons.ts";
     import { say } from "./messages.ts";
     import { CATEGORIES, FOLLOWING, PREFERENCES, changedIn, type Category, type Preferences } from "./preferences.ts";
@@ -147,11 +147,11 @@
                             <span>{say("replayIntroNote")}</span>
                         </li>
                         <li>
-                            <a class="chip" href={href(`${GUIDE}/${FIRST}`)} onclick={close}>{say("firstLesson")}</a>
+                            <a class="chip" href={href(guideAt())} onclick={close}>{say("firstLesson")}</a>
                             <span>{say("firstLessonNote")}</span>
                         </li>
                         <li>
-                            <a class="chip" href={href(`${GUIDE}/text`)} onclick={close}>{say("allTools")}</a>
+                            <a class="chip" href={href(guideAt("text"))} onclick={close}>{say("allTools")}</a>
                             <span>{say("allToolsNote")}</span>
                         </li>
                         <li>

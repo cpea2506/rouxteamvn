@@ -2,7 +2,7 @@
     import { tick } from "svelte";
     import Icon from "../lib/Icon.svelte";
     import { href } from "../lib/router.svelte.ts";
-    import { FIRST, GUIDE } from "./guide.ts";
+    import { guideAt } from "./guide.ts";
     import { STOPS, closeIntro, intro, stopOf, type Stop } from "./intro.svelte.ts";
     import { say, type StudioKey } from "./messages.ts";
 
@@ -60,7 +60,7 @@
             <button type="button" class="button ghost" onclick={() => go(at - 1)}>{say("back")}</button>
         {/if}
         {#if isLast}
-            <a class="button" href={href(`${GUIDE}/${FIRST}`)} bind:this={forward} onclick={closeIntro}>
+            <a class="button" href={href(guideAt())} bind:this={forward} onclick={closeIntro}>
                 {say("firstLesson")}
             </a>
         {:else}

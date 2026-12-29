@@ -24,20 +24,13 @@ import {
     type Span,
 } from "./lessons.ts";
 import { placeIn } from "./company.ts";
-import { isOwnPage, type OwnPage } from "./guide.ts";
+import { OWN_PAGES, ownPageAt } from "./addresses.ts";
 import type { StudioKey } from "./messages.ts";
 import { own } from "./preferences.svelte.ts";
 import { Presence } from "./presence.svelte.ts";
 import { Release } from "./release.svelte.ts";
 import { SettingEditor } from "./setting.svelte.ts";
 import { today } from "./widgets.ts";
-
-/** Returns which page of Studio itself is open, which lies over the lesson that was open before. */
-export function ownPage(): OwnPage | undefined {
-    const [root = ""] = route.path.split("/");
-
-    return isOwnPage(root) ? root : undefined;
-}
 
 /** Longest a text can go unsaved while drafts save themselves, counted from the last change. */
 export const AUTOSAVE_MS = 10_000;
@@ -50,9 +43,10 @@ export class Session {
     readonly release = new Release();
     readonly presence = new Presence(
         () => {
-            const own = ownPage();
+            // A page of Studio itself lies over the lesson that was open before.
+            const own = ownPageAt(route.path);
 
-            return own ? { path: own, place: "" } : { path: this.path, place: this.place };
+            return own ? { path: OWN_PAGES[own], place: "" } : { path: this.path, place: this.place };
         },
         (path, page) => {
             this.reopen();
@@ -391,7 +385,6 @@ export class Session {
     }
 
     async loadPeople(): Promise<void> {
-        this.people = undefined;
         await this.isFree();
         await this.run(async () => (this.people = await store.people()));
     }
@@ -425,7 +418,6 @@ export class Session {
     removePerson = (email: string): Promise<boolean> => this.manage(() => store.removePerson(email));
 
     async loadStats(): Promise<void> {
-        this.stats = undefined;
         await this.isFree();
         await this.run(async () => (this.stats = await store.stats()));
     }
@@ -437,7 +429,6 @@ export class Session {
     }
 
     async loadReports(): Promise<void> {
-        this.reports = undefined;
         await this.handle(() => store.reports());
     }
 
@@ -456,7 +447,6 @@ export class Session {
     }
 
     async loadTasks(): Promise<void> {
-        this.tasks = undefined;
         await this.plan(() => store.tasks());
     }
 

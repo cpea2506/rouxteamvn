@@ -17,28 +17,21 @@ import {
     type PagePart,
     type Run,
 } from "../lib/content/types.ts";
+import { SOURCE, type Localized } from "../lib/types.ts";
+import { slug } from "../lib/text.ts";
 import { CUBE_SIZES } from "../lib/cube/model.ts";
 import { STILL } from "../lib/content/motion.ts";
 import { PLACEHOLDER } from "../lib/content/values.ts";
 import type { WidgetKind } from "../lib/content/widgets.ts";
-import type { Localized } from "../lib/types.ts";
+import { OWN_PAGES } from "./addresses.ts";
 import { BUTTON_FIELDS } from "./buttons.ts";
 import { CORNERS, SCOPES, draftOf, fieldsOf, type CubeDraft } from "./draft.ts";
 import type { CubeBlock, LessonBlock } from "./lessons.ts";
 import type { StudioKey } from "./messages.ts";
 import { ARROW, CREDITS, MOTION, SETTINGS, WIDGETS, tidiedAll, type Field, type Fields } from "./settings.ts";
 
-/** Pages of Studio itself by their address, with a sign that no lesson has in its own. */
-export const OWN_PAGES = { "~guide": "guide" } as const;
-
-export type OwnPage = keyof typeof OWN_PAGES;
-
-export const GUIDE = "~guide" satisfies OwnPage;
-
-export const isOwnPage = (path: string): path is OwnPage => Object.hasOwn(OWN_PAGES, path);
-
-/** The first page of the guide, which leads through a whole lesson. */
-export const FIRST = "first";
+/** The first page of the guide, which leads through a whole lesson, by its address. */
+export const FIRST = "lam-thu-bai-dau-tien";
 
 /** Pages of the guide, named after what they are about. */
 export type Topic =
@@ -1369,3 +1362,12 @@ export const CHAPTERS: { name: Localized<string>; topics: Topic[] }[] = [
     { name: w("Cả bài", "Whole lesson"), topics: ["page", "blocks", "languages", "publish"] },
     { name: w("Studio", "Studio"), topics: ["lessons", "tasks", "reports", "stats", "people", "account", "site"] },
 ];
+/** Returns the last part of the address of a topic, which follows its name. */
+export const slugOf = ({ name }: Pick<Entry, "name">): string => slug(name[SOURCE]);
+
+/** Returns where the guide explains something, or leads through the first lesson. */
+export function guideAt(topic?: Topic): string {
+    const entry = ENTRIES.find(({ id }) => id === topic);
+
+    return `${OWN_PAGES.guide}/${entry ? slugOf(entry) : FIRST}`;
+}

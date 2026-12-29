@@ -1,18 +1,19 @@
 <script lang="ts">
-    import CloseButton from "../lib/CloseButton.svelte";
+    import { tick } from "svelte";
     import Icon from "../lib/Icon.svelte";
     import Skeleton from "../lib/Skeleton.svelte";
     import { dayIn } from "../lib/content/values.ts";
-    import { dismissible } from "../lib/dismiss.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { calledBy } from "../lib/text.ts";
     import Avatar from "./Avatar.svelte";
+    import StudioPage from "./StudioPage.svelte";
     import Menu from "../lib/Menu.svelte";
     import { MAX_NAME, ROLES, type Member, type Person, type PersonChange, type Role } from "./lessons.ts";
     import { say } from "./messages.ts";
     import { MIN_PASSWORD, isWeak, newPassword } from "./shared/password.ts";
 
     interface Props {
+        isOpen: boolean;
         /** Everybody who is listed, or nothing while the list is on its way. */
         people: Member[] | undefined;
         /** Address of the person who is signed in. */
@@ -21,11 +22,9 @@
         studio: string;
         /** Set on the own computer, whose accounts have to be copied to the web first. */
         isLocal: boolean;
-        /** What went wrong, shown in the dialog because it covers the page. */
-        problem: string;
-        /** Clears what went wrong before, as another part of the dialog opens. */
+        /** Clears what went wrong before, as another part of the page opens. */
         onclear: () => void;
-        onretry: () => void;
+        onload: () => Promise<void>;
         /** Each of these tells whether it worked. */
         onadd: (person: Person, password: string) => Promise<boolean>;
         onchange: (change: PersonChange, password?: string) => Promise<boolean>;
@@ -33,7 +32,7 @@
         onremove: (person: Person) => Promise<boolean>;
     }
 
-    let { people, own, studio, isLocal, problem, onclear, onretry, onadd, onchange, onremove }: Props = $props();
+    let { isOpen, people, own, studio, isLocal, onclear, onload, onadd, onchange, onremove }: Props = $props();
 
     /** The person in the form, with the address they have now, which is empty for somebody new. */
     interface Form extends Person {
@@ -43,9 +42,7 @@
         isReset: boolean;
     }
 
-    const id = $props.id();
-
-    let dialog = $state<HTMLDialogElement>();
+    let page = $state<StudioPage>();
     let form = $state<Form>();
     /** The form as it was opened, to tell whether something is half written. */
     let opened = "";
@@ -55,6 +52,16 @@
     let letter = $state.raw<Person & { password: string; isNew: boolean }>();
     let isCopied = $state(false);
     let isBusy = $state(false);
+    /** Set when no list came, so that it can be asked for again. */
+    let hasFailed = $state(false);
+
+    const title = $derived.by(() => {
+        if (form) {
+            return say(form.isReset ? "resetPassword" : form.old ? "editPerson" : "invite");
+        }
+
+        return say(letter ? "invitation" : "people");
+    });
 
     const isWriting = $derived(Boolean(form && JSON.stringify(form) !== opened));
     /** A password only fits the address it was made for. */
@@ -125,15 +132,23 @@
         return day === now ? say("lastToday") : say("lastHere", { day: dayIn(i18n.locale, day) });
     }
 
-    export function show(): void {
-        list();
-        dialog?.showModal();
+    async function load(): Promise<void> {
+        hasFailed = false;
+        await onload();
+        hasFailed = !people;
+    }
+
+    /** Leads to the top of the part that opens, since the button that opened it is gone. */
+    async function lead(): Promise<void> {
+        await tick();
+        page?.focus();
     }
 
     function list(): void {
         form = letter = undefined;
         isGuessed = false;
         onclear();
+        void lead();
     }
 
     function edit(person?: Member, isReset = false): void {
@@ -142,6 +157,7 @@
         onclear();
         form = { email, name, role, old: email, password: newPassword(), isReset };
         opened = JSON.stringify(form);
+        void lead();
     }
 
     async function keep(event: SubmitEvent): Promise<void> {
@@ -187,137 +203,123 @@
     }
 </script>
 
-<!-- A press beside it must not lose what is half written, or a password that nobody has copied yet. -->
-<dialog
-    bind:this={dialog}
-    closedby={isWriting || (letter && !isCopied) ? "closerequest" : "any"}
-    aria-labelledby={id}
-    {@attach dismissible}
->
-    <div class="view">
-        {#if form}
-            <h2 {id}>{say(form.isReset ? "resetPassword" : form.old ? "editPerson" : "invite")}</h2>
-            <form id="person" onsubmit={keep}>
-                {#if form.isReset}
-                    <p class="note">{say("resetHelp", { name: nameOf(form) })}</p>
-                {:else}
-                    <label>
-                        <span>{say("email")} <span class="star" aria-hidden="true">*</span></span>
-                        <input
-                            type="email"
-                            required
-                            maxlength="200"
-                            disabled={form.old === own}
-                            aria-invalid={isTaken}
-                            aria-describedby="person-email"
-                            bind:value={form.email}
-                        />
-                    </label>
-                    <p class={["note", { bad: isTaken }]} id="person-email" role="status">
-                        {addressNote}
-                    </p>
-                    <label>
-                        <span>{say("personName")}</span>
-                        <input maxlength={MAX_NAME} bind:value={form.name} />
-                    </label>
-                    <label>
-                        <span>{say("role")}</span>
-                        <select bind:value={() => form!.role, (role: Role) => (form!.role = role)}>
-                            {#each ROLES as role}<option value={role}>{say(role)}</option>{/each}
-                        </select>
-                    </label>
-                    <p class="note">{say(form.role === "publisher" ? "publisherHelp" : "editorHelp")}</p>
-                {/if}
-                {#if needsPassword}
-                    <label>
-                        <span>{say("password")} <span class="star" aria-hidden="true">*</span></span>
-                        <input
-                            class="password"
-                            required
-                            minlength={MIN_PASSWORD}
-                            maxlength="200"
-                            autocomplete="off"
-                            autocapitalize="off"
-                            spellcheck="false"
-                            aria-invalid={isGuessed}
-                            aria-describedby="person-password"
-                            bind:value={form.password}
-                        />
-                    </label>
-                    <p class={["note", { bad: isGuessed }]} id="person-password" role="status">
-                        {say(isGuessed ? "passwordWeak" : "passwordMade")}
-                    </p>
-                {/if}
-            </form>
-        {:else if letter}
-            <h2 {id}>{say("invitation")}</h2>
-            <section role="status">
-                <p class="note">{say(letter.isNew ? "inviteReady" : "resetReady", { name: nameOf(letter) })}</p>
-                <p class="letter">{words}</p>
-                <p class="note">{say("passwordOnce")}</p>
-                {#if isLocal}<p class="note bad">{say("pushFirst")}</p>{/if}
-            </section>
-        {:else}
-            <h2 {id}>{say("people")}</h2>
-            <CloseButton onclick={() => dialog?.close()} />
-            <p class="note">{say("peopleHelp")}</p>
-            {#if people}
-                <ul>
-                    {#each people as person (person.email)}
-                        <li class={{ off: person.isOff }}>
-                            <Avatar name={nameOf(person)} isIdle={person.isOff} />
-                            <p>
-                                <strong>{nameOf(person)}</strong>
-                                <span>{person.email}</span>
-                                <span>{[say(person.role), stateOf(person)].filter(Boolean).join(" · ")}</span>
-                            </p>
-                            <Menu label={say("morePerson", { name: nameOf(person) })} icon="rest">
-                                {#snippet children(close)}
-                                    <button type="button" class="item" onclick={() => (close(), edit(person))}>
-                                        <Icon name="pencil" size={18} />{say("editPerson")}
-                                    </button>
-                                    {#if person.email !== own}
-                                        {#if !person.isOff}
-                                            <button
-                                                type="button"
-                                                class="item"
-                                                onclick={() => (close(), edit(person, true))}
-                                            >
-                                                <Icon name="key" size={18} />{say("resetPassword")}
-                                            </button>
-                                        {/if}
+<StudioPage bind:this={page} {title} note={form || letter ? undefined : say("peopleHelp")} {isOpen} onopen={load}>
+    {#if form}
+        <form id="person" onsubmit={keep}>
+            {#if form.isReset}
+                <p class="note">{say("resetHelp", { name: nameOf(form) })}</p>
+            {:else}
+                <label>
+                    <span>{say("email")} <span class="star" aria-hidden="true">*</span></span>
+                    <input
+                        type="email"
+                        required
+                        maxlength="200"
+                        disabled={form.old === own}
+                        aria-invalid={isTaken}
+                        aria-describedby="person-email"
+                        bind:value={form.email}
+                    />
+                </label>
+                <p class={["note", { bad: isTaken }]} id="person-email" role="status">
+                    {addressNote}
+                </p>
+                <label>
+                    <span>{say("personName")}</span>
+                    <input maxlength={MAX_NAME} bind:value={form.name} />
+                </label>
+                <label>
+                    <span>{say("role")}</span>
+                    <select bind:value={() => form!.role, (role: Role) => (form!.role = role)}>
+                        {#each ROLES as role}<option value={role}>{say(role)}</option>{/each}
+                    </select>
+                </label>
+                <p class="note">{say(form.role === "publisher" ? "publisherHelp" : "editorHelp")}</p>
+            {/if}
+            {#if needsPassword}
+                <label>
+                    <span>{say("password")} <span class="star" aria-hidden="true">*</span></span>
+                    <input
+                        class="password"
+                        required
+                        minlength={MIN_PASSWORD}
+                        maxlength="200"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        aria-invalid={isGuessed}
+                        aria-describedby="person-password"
+                        bind:value={form.password}
+                    />
+                </label>
+                <p class={["note", { bad: isGuessed }]} id="person-password" role="status">
+                    {say(isGuessed ? "passwordWeak" : "passwordMade")}
+                </p>
+            {/if}
+        </form>
+    {:else if letter}
+        <section role="status">
+            <p class="note">{say(letter.isNew ? "inviteReady" : "resetReady", { name: nameOf(letter) })}</p>
+            <p class="letter">{words}</p>
+            <p class="note">{say("passwordOnce")}</p>
+            {#if isLocal}<p class="note bad">{say("pushFirst")}</p>{/if}
+        </section>
+    {:else}
+        {#if people}
+            <ul>
+                {#each people as person (person.email)}
+                    <li class={{ off: person.isOff }}>
+                        <Avatar name={nameOf(person)} isIdle={person.isOff} />
+                        <p>
+                            <strong>{nameOf(person)}</strong>
+                            <span>{person.email}</span>
+                            <span>{[say(person.role), stateOf(person)].filter(Boolean).join(" · ")}</span>
+                        </p>
+                        <Menu label={say("morePerson", { name: nameOf(person) })} icon="rest">
+                            {#snippet children(close)}
+                                <button type="button" class="item" onclick={() => (close(), edit(person))}>
+                                    <Icon name="pencil" size={18} />{say("editPerson")}
+                                </button>
+                                {#if person.email !== own}
+                                    {#if !person.isOff}
                                         <button
                                             type="button"
                                             class="item"
-                                            onclick={() => {
-                                                close();
-                                                void onchange({ email: person.email, isOff: !person.isOff });
-                                            }}
+                                            onclick={() => (close(), edit(person, true))}
                                         >
-                                            <Icon name="switch-off" size={18} />
-                                            {say(person.isOff ? "switchOn" : "switchOff")}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            class="item risky"
-                                            onclick={() => (close(), void onremove(person))}
-                                        >
-                                            <Icon name="trash" size={18} />{say("deletePerson")}
+                                            <Icon name="key" size={18} />{say("resetPassword")}
                                         </button>
                                     {/if}
-                                {/snippet}
-                            </Menu>
-                        </li>
-                    {/each}
-                </ul>
-            {:else if problem}
-                <button type="button" class="button ghost retry" onclick={onretry}>{say("tryAgain")}</button>
-            {:else}
-                <div class="waiting"><Skeleton kind="form" label={say("people")} /></div>
-            {/if}
+                                    <button
+                                        type="button"
+                                        class="item"
+                                        onclick={() => {
+                                            close();
+                                            void onchange({ email: person.email, isOff: !person.isOff });
+                                        }}
+                                    >
+                                        <Icon name="switch-off" size={18} />
+                                        {say(person.isOff ? "switchOn" : "switchOff")}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="item risky"
+                                        onclick={() => (close(), void onremove(person))}
+                                    >
+                                        <Icon name="trash" size={18} />{say("deletePerson")}
+                                    </button>
+                                {/if}
+                            {/snippet}
+                        </Menu>
+                    </li>
+                {/each}
+            </ul>
+        {:else if hasFailed}
+            <button type="button" class="button ghost" onclick={load}>{say("tryAgain")}</button>
+        {:else}
+            <Skeleton kind="form" label={say("people")} />
         {/if}
-        {#if problem}<p class="note bad" role="alert">{problem}</p>{/if}
-    </div>
+    {/if}
     <div class="buttons">
         {#if form}
             <button type="button" class="button ghost" onclick={list}>{say("cancel")}</button>
@@ -340,26 +342,16 @@
             </button>
         {/if}
     </div>
-</dialog>
+</StudioPage>
 
 <style lang="scss">
     @use "mixins" as *;
     @use "studio" as *;
 
-    dialog {
-        @include dialog(520px);
-        overflow: auto;
-    }
-
-    // As high as the form, so the dialog stays where it is between its parts.
-    .view {
-        min-height: 390px;
-    }
-
     ul {
         display: grid;
         gap: 4px;
-        margin: 16px 0 0;
+        margin: 0;
         padding: 0;
         list-style: none;
     }
@@ -401,14 +393,6 @@
         color: var(--bad) !important;
     }
 
-    .waiting {
-        margin: 16px 0;
-    }
-
-    .retry {
-        margin-top: 16px;
-    }
-
     input {
         @include field;
     }
@@ -425,7 +409,7 @@
     section {
         display: grid;
         gap: 14px;
-        margin-top: 16px;
+        max-width: 520px;
     }
 
     form .note {
@@ -455,7 +439,9 @@
     }
 
     .buttons {
+        display: flex;
         flex-wrap: wrap;
+        gap: 8px;
         margin-top: 24px;
     }
 </style>

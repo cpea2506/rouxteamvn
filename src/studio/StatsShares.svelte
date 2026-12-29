@@ -20,7 +20,7 @@
 </script>
 
 <section aria-labelledby={id}>
-    <h3 {id}>{title}</h3>
+    <h2 {id}>{title}</h2>
     {#if shares.length}
         <ul>
             {#each shares as { name, count } (name)}
@@ -41,7 +41,7 @@
 </section>
 
 <style lang="scss">
-    h3 {
+    h2 {
         margin: 0 0 8px;
         font-size: var(--size-control);
         font-weight: 600;

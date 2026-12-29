@@ -6,6 +6,7 @@
     import { sectionColor } from "../lib/sections.ts";
     import { localized } from "../lib/types.ts";
     import type { WidgetSite } from "../lib/widgets/site.ts";
+    import { OWN_PAGES } from "./addresses.ts";
     import Bench from "./Bench.svelte";
     import FirstLesson from "./FirstLesson.svelte";
     import Properties from "./Properties.svelte";
@@ -14,7 +15,7 @@
     import Told from "./Told.svelte";
     import TopicNav from "./TopicNav.svelte";
     import type { LessonEditor } from "./editor.svelte.ts";
-    import { CHAPTERS, ENTRIES, FIRST, GUIDE, type Sample, type Topic } from "./guide.ts";
+    import { CHAPTERS, ENTRIES, FIRST, slugOf, type Sample, type Topic } from "./guide.ts";
     import { CASES } from "./guide-cases.ts";
     import { PART_ICONS } from "./icons.ts";
     import type { LessonLink } from "./lessons.ts";
@@ -27,7 +28,7 @@
         editor: LessonEditor;
         /** Another one for the first lesson, which stays while other topics are open. */
         trial: LessonEditor;
-        /** Which topic is shown. */
+        /** Which topic is shown, by the last part of its address. */
         id: string;
         lessons: LessonLink[];
         site: WidgetSite;
@@ -39,9 +40,8 @@
 
     let { editor, trial, id, lessons, site, isPublisher, onreal }: Props = $props();
 
-    const ICONS: Record<Topic | typeof FIRST, IconName> = {
+    const ICONS: Record<Topic, IconName> = {
         ...PART_ICONS,
-        first: "steps",
         text: "bold",
         link: "link",
         list: "bullets",
@@ -68,15 +68,15 @@
     const isTold = ({ isForAdmins }: { isForAdmins?: boolean }): boolean => isPublisher || !isForAdmins;
 
     const entries = $derived(ENTRIES.filter(isTold));
-    const entry = $derived(entries.find((each) => each.id === id));
+    const entry = $derived(entries.find((each) => slugOf(each) === id));
     const chapters = $derived([
-        { name: "", topics: [{ id: FIRST, name: say("firstLesson"), icon: ICONS.first }] },
+        { name: "", topics: [{ id: FIRST, name: say("firstLesson"), icon: "steps" as IconName }] },
         ...CHAPTERS.map(({ name, topics }) => ({
             name: said(name),
             topics: topics.flatMap((topic) =>
                 entries
                     .filter(({ id }) => id === topic)
-                    .map(({ id, name }) => ({ id, name: said(name), icon: ICONS[id] })),
+                    .map((each) => ({ id: slugOf(each), name: said(each.name), icon: ICONS[each.id] })),
             ),
         })),
     ]);
@@ -176,7 +176,7 @@
 </script>
 
 <div class="guide" style:--accent={sectionColor(undefined)}>
-    <TopicNav label={say("guide")} base={GUIDE} {chapters} current={entry?.id ?? FIRST} />
+    <TopicNav label={say("guide")} base={OWN_PAGES.guide} {chapters} current={entry ? slugOf(entry) : FIRST} />
 
     <div class="topic">
         {#if !entry}

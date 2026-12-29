@@ -9,11 +9,9 @@
         stats: LessonStats[];
         lessons: LessonLink[];
         nameOf: (path: string) => string;
-        /** Runs as a lesson opens. */
-        onopen: () => void;
     }
 
-    let { stats, lessons, nameOf, onopen }: Props = $props();
+    let { stats, lessons, nameOf }: Props = $props();
 
     type Row = LessonStats & { name: string; isDraft: boolean };
     type Column = "name" | "cubes" | "untranslated" | "reports" | "updated";
@@ -110,7 +108,7 @@
     <tbody>
         {#each shown as row (row.path)}
             <tr>
-                <th scope="row"><a href={href(row.path)} onclick={onopen}>{row.name}</a></th>
+                <th scope="row"><a href={href(row.path)}>{row.name}</a></th>
                 <td class="count wide">{row.cubes}</td>
                 <td class="count">{row.untranslated}</td>
                 <td class="count wide">{row.reports}</td>

@@ -12,7 +12,7 @@
     import { LessonPane } from "../lib/lesson-pane.svelte.ts";
     import Pane from "../lib/Pane.svelte";
     import { Swipe } from "../lib/swipe.svelte.ts";
-    import { href, navigate, route, startRouter } from "../lib/router.svelte.ts";
+    import { href, navigate, replace, route, startRouter } from "../lib/router.svelte.ts";
     import { scrollBack } from "../lib/scroll.ts";
     import type { Localized } from "../lib/types.ts";
     import BlockHandle from "./BlockHandle.svelte";
@@ -25,20 +25,21 @@
     import LessonTree from "./LessonTree.svelte";
     import Notice from "./Notice.svelte";
     import Panel from "./Panel.svelte";
-    import PeopleDialog from "./PeopleDialog.svelte";
-    import ReportsDialog from "./ReportsDialog.svelte";
-    import TasksDialog from "./TasksDialog.svelte";
+    import PeoplePage from "./PeoplePage.svelte";
+    import ReportsPage from "./ReportsPage.svelte";
+    import TasksPage from "./TasksPage.svelte";
     import ReviewDialog from "./ReviewDialog.svelte";
     import SettingForm from "./SettingForm.svelte";
     import SettingReview from "./SettingReview.svelte";
     import SettingsWindow from "./SettingsWindow.svelte";
     import SignIn from "./SignIn.svelte";
-    import StatsDialog from "./StatsDialog.svelte";
+    import StatsPage from "./StatsPage.svelte";
     import Toolbar from "./Toolbar.svelte";
     import { isDropped } from "./carry.ts";
     import { blockIn, showCompany } from "./company.ts";
     import { LessonEditor } from "./editor.svelte.ts";
-    import { FIRST, GUIDE, OWN_PAGES } from "./guide.ts";
+    import { addressOf, ownPageAt, pathAt, type OwnPage } from "./addresses.ts";
+    import { FIRST, guideAt } from "./guide.ts";
     import { isShut } from "./failures.ts";
     import { closeIntro, startIntro, stopOf } from "./intro.svelte.ts";
     import { HOME, store, type Person, type Report, type Task } from "./lessons.ts";
@@ -50,7 +51,7 @@
     import { firstUnfinished } from "./blocks.ts";
     import { panel } from "./panel.svelte.ts";
     import { creditsOf } from "./shared/pages.ts";
-    import { AUTOSAVE_MS, Session, ownPage } from "./session.svelte.ts";
+    import { AUTOSAVE_MS, Session } from "./session.svelte.ts";
     import { actionOf } from "./shortcuts.ts";
     import { widgetSiteOf } from "./widgets.ts";
 
@@ -66,11 +67,15 @@
     const trial = new LessonEditor();
 
     /** A page of Studio itself, which lies over the lesson. */
-    const apart = $derived(ownPage());
+    const apart = $derived(ownPageAt(route.path));
+    /** The lesson that the address leads to, or the page beside them. */
+    const target = $derived(pathAt(route.path));
     const topic = $derived(apart ? (route.path.split("/")[1] ?? "") : "");
+    /** Whether a page of Studio is open to somebody the server knows, before which it has nothing to show. */
+    const isShown = (page: OwnPage): boolean => apart === page && Boolean(session.me);
     /** The editor in sight, if there is one. */
     const inSight = $derived.by(() => {
-        if (apart === GUIDE) {
+        if (apart === "guide") {
             return !topic || topic === FIRST ? trial : bench;
         }
 
@@ -90,10 +95,6 @@
     let files = $state<HTMLInputElement>();
     let reviewDialog = $state<ReviewDialog>();
     let settingReview = $state<SettingReview>();
-    let peopleDialog = $state<PeopleDialog>();
-    let reportsDialog = $state<ReportsDialog>();
-    let statsDialog = $state<StatsDialog>();
-    let tasksDialog = $state<TasksDialog>();
     let confirmDialog = $state<ConfirmDialog>();
     let settingsWindow = $state<SettingsWindow>();
     let signIn = $state<SignIn>();
@@ -144,7 +145,7 @@
     /** Opens a page the menu has just changed, as part of work that is already running. */
     function follow(path: string): Promise<true> {
         requested = path;
-        navigate(path);
+        navigate(addressOf(path));
 
         return load(path);
     }
@@ -156,7 +157,7 @@
         const isOpen = await session.run(() => load(path));
 
         if (!isOpen && session.path) {
-            navigate(session.path);
+            navigate(addressOf(session.path));
         }
     }
 
@@ -199,11 +200,6 @@
         await (lesson ? reviewDialog?.show(lesson, opener) : settingReview?.show(link, opener));
     }
 
-    function showPeople(): void {
-        peopleDialog?.show();
-        void session.loadPeople();
-    }
-
     async function removePerson(person: Person): Promise<boolean> {
         const isSure = await confirmDialog?.ask({
             title: say("deletePersonTitle", { name: person.name || person.email }),
@@ -213,11 +209,6 @@
         });
 
         return Boolean(isSure) && session.removePerson(person.email);
-    }
-
-    function showReports(): void {
-        reportsDialog?.show();
-        void session.loadReports();
     }
 
     async function removeReport(report: Report): Promise<void> {
@@ -231,11 +222,6 @@
         if (isSure) {
             await session.removeReport(report);
         }
-    }
-
-    function showTasks(): void {
-        tasksDialog?.show();
-        void session.loadTasks();
     }
 
     async function removeTask(task: Task): Promise<void> {
@@ -389,9 +375,9 @@
             return;
         }
 
-        const asked = [...pages, ...lessons].find((each) => each.path === route.path);
+        const asked = [...pages, ...lessons].find((each) => each.path === target);
         // A page that others deleted stays on screen, for what was written in it to be copied.
-        const isLost = !asked && route.path !== "" && route.path === session.path;
+        const isLost = !asked && target !== "" && target === session.path;
         const known = isLost ? undefined : (asked ?? lessons[0]);
 
         if (isBusy || !known || known.path === requested) {
@@ -409,16 +395,23 @@
             }
 
             // The address stays with the page on screen while the question is open.
-            navigate(requested);
+            navigate(addressOf(requested));
 
             void mayLeave().then((isSure) => {
                 if (isSure) {
                     requested = known.path;
-                    navigate(known.path);
+                    navigate(addressOf(known.path));
                     void open(known.path);
                 }
             });
         });
+    });
+
+    // Only administrators decide on who may come in, so the address leads others to the lessons.
+    $effect(() => {
+        if (apart === "people" && session.me && !session.isPublisher) {
+            untrack(() => replace(""));
+        }
     });
 
     // A page of Studio opens from the list, which then makes room for it.
@@ -429,7 +422,7 @@
 
         // The lesson behind it is still open, so nothing else brings its place back.
         untrack(() => {
-            if (apart || route.path === session.path) {
+            if (apart || target === session.path) {
                 showPlace();
             }
         });
@@ -457,7 +450,7 @@
 
     $effect(() => {
         const title = apart
-            ? say(OWN_PAGES[apart])
+            ? say(apart)
             : form.path
               ? say(`page-${form.path}`)
               : editor.title[i18n.locale] || editor.title.vi;
@@ -482,7 +475,9 @@
 
     /** Undoes the last change of the page wherever the cursor is, such as in the cube panel. */
     async function travel(event: KeyboardEvent, isForward: boolean): Promise<void> {
-        if (event.target instanceof Element && event.target.closest(LOOSE)) {
+        const hasEditor = !apart || apart === "guide";
+
+        if (!hasEditor || (event.target instanceof Element && event.target.closest(LOOSE))) {
             return;
         }
 
@@ -604,7 +599,7 @@
         // The introduction points at the list first.
         pane.putAway(false);
         startIntro();
-        navigate(session.path);
+        navigate(addressOf(session.path));
     }
 
     async function restore(): Promise<void> {
@@ -707,18 +702,15 @@
             canReorder={session.isPublisher}
             onreorder={(paths) => session.reorder(paths)}
             oncreate={create}
-            onpeople={session.isPublisher ? showPeople : undefined}
+            hasPeople={session.isPublisher}
             reports={presence.reports}
-            onreports={showReports}
-            onstats={() => statsDialog?.show()}
             tasks={presence.tasks}
-            ontasks={showTasks}
             onsettings={() => settingsWindow?.show()}
         />
     </Pane>
 
     <main id="main" tabindex="-1" bind:this={main}>
-        {#if apart === GUIDE}
+        {#if apart === "guide"}
             <Guide
                 editor={bench}
                 {trial}
@@ -728,8 +720,54 @@
                 isPublisher={session.isPublisher}
                 onreal={() => tree?.ask()}
             />
-        {:else}
+        {:else if !apart}
             <SettingForm editor={form} lessons={session.lessons} />
+        {/if}
+        <TasksPage
+            isOpen={isShown("tasks")}
+            tasks={session.tasks}
+            waiting={presence.tasks}
+            lessons={session.lessons}
+            canRemoveAny={session.isPublisher}
+            path={session.path}
+            title={session.titleOf(session.path) ?? ""}
+            onadd={session.addTask}
+            onload={() => session.loadTasks()}
+            onsettle={session.settleTask}
+            onremove={removeTask}
+        />
+        <ReportsPage
+            isOpen={isShown("reports")}
+            reports={session.reports}
+            waiting={presence.reports}
+            lessons={session.lessons}
+            site={session.me?.site ?? "/"}
+            canRemove={session.isPublisher}
+            onload={() => session.loadReports()}
+            onsettle={session.settleReport}
+            onremove={removeReport}
+        />
+        <StatsPage
+            isOpen={isShown("stats")}
+            lessons={session.lessons}
+            stats={session.stats}
+            readers={session.readers}
+            onlessons={() => session.loadStats()}
+            onreaders={(span) => session.loadReaders(span)}
+        />
+        {#if session.isPublisher}
+            <PeoplePage
+                isOpen={isShown("people")}
+                people={session.people}
+                own={session.me?.email ?? ""}
+                studio={session.me?.studio ?? ""}
+                isLocal={!session.me?.canSignOut}
+                onclear={() => (session.alert = undefined)}
+                onload={() => session.loadPeople()}
+                onadd={session.addPerson}
+                onchange={session.changePerson}
+                onremove={removePerson}
+            />
         {/if}
         <!-- The lesson stays behind a form, because its editor needs its place. -->
         <div class={["tools", { scrolled: isScrolled }]}>
@@ -778,7 +816,7 @@
                 <div class="begin">
                     <p class="note">{say(hasLessonsInside ? "emptyGroup" : "emptyPage")}</p>
                     <button type="button" class="chip" onclick={() => addCube()}>{say("addCube")}</button>
-                    <a class="chip" href={href(`${GUIDE}/${FIRST}`)}>{say("seeSteps")}</a>
+                    <a class="chip" href={href(guideAt())}>{say("seeSteps")}</a>
                 </div>
             {/if}
             {#if credits && editor.layout?.hides?.includes("title")}<Credits {...credits} isLast />{/if}
@@ -860,55 +898,6 @@
     canPublish={session.isPublisher}
     onopen={(path, version) => session.run(() => store.openSetting(path, version))}
     onpublish={(path, version) => session.publish(path, version)}
-/>
-<PeopleDialog
-    bind:this={peopleDialog}
-    people={session.people}
-    own={session.me?.email ?? ""}
-    studio={session.me?.studio ?? ""}
-    isLocal={!session.me?.canSignOut}
-    problem={session.alertText}
-    onclear={() => (session.alert = undefined)}
-    onretry={() => session.loadPeople()}
-    onadd={session.addPerson}
-    onchange={session.changePerson}
-    onremove={removePerson}
-/>
-<ReportsDialog
-    bind:this={reportsDialog}
-    reports={session.reports}
-    lessons={session.lessons}
-    site={session.me?.site ?? "/"}
-    canRemove={session.isPublisher}
-    problem={session.alertText}
-    onretry={() => session.loadReports()}
-    onopen={() => (pane.isOpen = false)}
-    onsettle={session.settleReport}
-    onremove={removeReport}
-/>
-<StatsDialog
-    bind:this={statsDialog}
-    lessons={session.lessons}
-    stats={session.stats}
-    readers={session.readers}
-    problem={session.alertText}
-    onlessons={() => session.loadStats()}
-    onreaders={(span) => session.loadReaders(span)}
-    onopen={() => (pane.isOpen = false)}
-/>
-<TasksDialog
-    bind:this={tasksDialog}
-    tasks={session.tasks}
-    lessons={session.lessons}
-    canRemoveAny={session.isPublisher}
-    path={apart ? "" : session.path}
-    title={session.titleOf(session.path) ?? ""}
-    problem={session.alertText}
-    onadd={session.addTask}
-    onretry={() => session.loadTasks()}
-    onopen={() => (pane.isOpen = false)}
-    onsettle={session.settleTask}
-    onremove={removeTask}
 />
 <SettingsWindow
     bind:this={settingsWindow}

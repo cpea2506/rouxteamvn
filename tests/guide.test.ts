@@ -15,9 +15,11 @@ import {
 } from "../src/lib/content/types.ts";
 import { WIDGET_KINDS } from "../src/lib/content/widgets.ts";
 import { CUBE_SIZES } from "../src/lib/cube/model.ts";
+import { slug } from "../src/lib/text.ts";
 import { draftOf } from "../src/studio/draft.ts";
 import { STEPS } from "../src/studio/first.ts";
-import { CHAPTERS, ENTRIES, propertiesOf } from "../src/studio/guide.ts";
+import { OWN_PAGES, SETTING_PAGES, addressOf, pathAt } from "../src/studio/addresses.ts";
+import { CHAPTERS, ENTRIES, FIRST, guideAt, propertiesOf, slugOf } from "../src/studio/guide.ts";
 import { CASES } from "../src/studio/guide-cases.ts";
 import { checked } from "../src/studio/server/rules.ts";
 import { ARROW, CREDITS, MOTION, WIDGETS, type Fields } from "../src/studio/settings.ts";
@@ -226,4 +228,17 @@ test("the page has room for as many columns as Studio lets you add", () => {
     const styles = readFileSync(new URL("../src/styles/_page.scss", import.meta.url), "utf8");
 
     expect(Number(/\$most-columns: (\d+);/.exec(styles)?.[1])).toBe(MAX_COLUMNS);
+});
+
+test("addresses follow the Vietnamese names, in plain letters", () => {
+    const words = readFileSync(new URL("../src/studio/messages.ts", import.meta.url), "utf8");
+    const nameOf = (key: string): string => words.match(new RegExp(`^ {4}"?${key}"?: "(.+)",$`, "m"))?.[1] ?? "";
+    const own = Object.entries({ ...OWN_PAGES, "page-site": SETTING_PAGES.site });
+    const topics = ENTRIES.map(slugOf);
+
+    expect(own.map(([, address]) => address)).toEqual(own.map(([key]) => `~${slug(nameOf(key))}`));
+    expect(FIRST).toBe(slug(nameOf("firstLesson")));
+    expect(new Set([...topics, FIRST]).size).toBe(ENTRIES.length + 1);
+    expect(guideAt("columns")).toBe("~cach-dung/cot");
+    expect(pathAt(addressOf("site"))).toBe("site");
 });

@@ -988,17 +988,7 @@ $lifting:
 }
 
 // A question laid over the page, with its buttons in the last row.
-@mixin dialog($width, $display: block) {
-    width: min($width, calc(100vw - 32px));
-    padding: 24px;
-
-    @include floating-dialog($display);
-
-    h2 {
-        margin: 0;
-        font-size: var(--size-title);
-    }
-
+@mixin notes {
     :global(:where(.note)) {
         margin: 6px 0 0;
         color: var(--muted);
@@ -1010,6 +1000,20 @@ $lifting:
     :global(:where(.note.bad)) {
         color: var(--bad);
     }
+}
+
+@mixin dialog($width, $display: block) {
+    width: min($width, calc(100vw - 32px));
+    padding: 24px;
+
+    @include floating-dialog($display);
+
+    h2 {
+        margin: 0;
+        font-size: var(--size-title);
+    }
+
+    @include notes;
 
     :global(:where(.buttons)) {
         display: flex;

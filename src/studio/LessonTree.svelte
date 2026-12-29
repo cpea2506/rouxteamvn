@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
-    import Icon from "../lib/Icon.svelte";
+    import Icon, { type IconName } from "../lib/Icon.svelte";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
     import LessonList from "../lib/LessonList.svelte";
@@ -9,7 +9,7 @@
     import { toneOf } from "./company.ts";
     import { glide, moved, sortable } from "./drag.ts";
     import { inMenuOrder, parentOf, type Colleague, type LessonLink, type SettingLink } from "./lessons.ts";
-    import { GUIDE, type OwnPage } from "./guide.ts";
+    import { OWN_PAGES, addressOf, type OwnPage } from "./addresses.ts";
     import { say } from "./messages.ts";
     import NewLesson from "./NewLesson.svelte";
 
@@ -33,15 +33,12 @@
         onask: () => void;
         onreorder: (paths: string[]) => Promise<void>;
         oncreate: (title: Localized<string>, parent: string) => Promise<boolean>;
-        /** Shows who may come in, for those who decide on it. */
-        onpeople?: () => void;
+        /** Whether this person decides on who may come in. */
+        hasPeople: boolean;
         /** How many reports of readers wait. */
         reports: number;
-        onreports: () => void;
-        onstats: () => void;
         /** How many tasks are left. */
         tasks: number;
-        ontasks: () => void;
         onsettings: () => void;
     }
 
@@ -59,12 +56,9 @@
         onask,
         onreorder,
         oncreate,
-        onpeople,
+        hasPeople,
         reports,
-        onreports,
-        onstats,
         tasks,
-        ontasks,
         onsettings,
     }: Props = $props();
 
@@ -176,16 +170,16 @@
     <button type="button" class="icon-button" aria-label={say("newLesson")} data-tip={say("newLesson")} onclick={ask}>
         <Icon name="plus" />
     </button>
-    {#if onpeople}
-        <button
-            type="button"
-            class="icon-button"
+    {#if hasPeople}
+        <a
+            class={["icon-button", { current: ownPage === "people" }]}
+            href={href(OWN_PAGES.people)}
             aria-label={say("people")}
+            aria-current={ownPage === "people" ? "page" : undefined}
             data-tip={say("people")}
-            onclick={onpeople}
         >
             <Icon name="people" />
-        </button>
+        </a>
     {/if}
 </div>
 <LessonList
@@ -202,38 +196,31 @@
     {#each settings as { path: each } (each)}
         <a
             class={["item", { current: each === path }]}
-            href={href(each)}
+            href={href(addressOf(each))}
             aria-current={each === path ? "page" : undefined}
         >
             <Icon name="link" size={18} /><span>{say(`page-${each}`)} {@render marks(each, false)}</span>
         </a>
     {/each}
-    <button type="button" class="item" aria-haspopup="dialog" onclick={ontasks}>
-        <Icon name="check" size={18} />{say("tasks")}
-        {#if tasks}
-            <span class="count">{tasks}<span class="unseen">{say("tasksLeft")}</span></span>
-        {/if}
-    </button>
-    <button type="button" class="item" aria-haspopup="dialog" onclick={onreports}>
-        <Icon name="mail" size={18} />{say("reports")}
-        {#if reports}
-            <span class="count">{reports}<span class="unseen">{say("reportsWaiting")}</span></span>
-        {/if}
-    </button>
-    <button type="button" class="item" aria-haspopup="dialog" onclick={onstats}>
-        <Icon name="stats" size={18} />{say("stats")}
-    </button>
-    <a
-        class={["item", { current: ownPage === GUIDE }]}
-        href={href(GUIDE)}
-        aria-current={ownPage === GUIDE ? "page" : undefined}
-    >
-        <Icon name="help" size={18} />{say("guide")}
-    </a>
+    {@render own("tasks", "check", tasks, say("tasksLeft"))}
+    {@render own("reports", "mail", reports, say("reportsWaiting"))}
+    {@render own("stats", "stats")}
+    {@render own("guide", "help")}
     <button type="button" class="item" aria-haspopup="dialog" onclick={onsettings}>
         <Icon name="settings" size={18} />{say("preferences")}
     </button>
 </div>
+
+{#snippet own(page: OwnPage, icon: IconName, count = 0, unit = "")}
+    <a
+        class={["item", { current: ownPage === page }]}
+        href={href(OWN_PAGES[page])}
+        aria-current={ownPage === page ? "page" : undefined}
+    >
+        <Icon name={icon} size={18} />{say(page)}
+        {#if count}<span class="count">{count}<span class="unseen">{unit}</span></span>{/if}
+    </a>
+{/snippet}
 
 <!-- A press beside it must not lose a name that is half written. -->
 <NewLesson bind:this={dialog} {lessons} {problem} {oncreate} />
@@ -260,6 +247,10 @@
         &.current {
             @include current;
         }
+    }
+
+    .icon-button.current {
+        @include current;
     }
 
     .head {

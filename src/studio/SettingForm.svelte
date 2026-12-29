@@ -1,5 +1,6 @@
 <script lang="ts">
     import SettingFields from "./SettingFields.svelte";
+    import StudioPage from "./StudioPage.svelte";
     import type { LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
     import type { SettingEditor } from "./setting.svelte.ts";
@@ -14,25 +15,12 @@
 </script>
 
 {#if editor.path}
-    <div class="form">
-        <h1>{say(`page-${editor.path}`)}</h1>
+    <StudioPage title={say(`page-${editor.path}`)} isOpen>
         <SettingFields
             fields={SETTINGS[editor.path]}
             content={editor.content}
             {lessons}
             onchange={(content, place) => editor.change(content, place)}
         />
-    </div>
+    </StudioPage>
 {/if}
-
-<style lang="scss">
-    .form {
-        max-width: 820px;
-        margin: 0 auto;
-        padding: 36px 24px 0;
-    }
-
-    h1 {
-        margin: 0 0 28px;
-    }
-</style>

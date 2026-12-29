@@ -1,7 +1,8 @@
 <script lang="ts">
     import Icon from "../lib/Icon.svelte";
     import { href, route } from "../lib/router.svelte.ts";
-    import { GUIDE, type Topic } from "./guide.ts";
+    import { ownPageAt } from "./addresses.ts";
+    import { guideAt, type Topic } from "./guide.ts";
     import { say } from "./messages.ts";
 
     interface Props {
@@ -12,8 +13,8 @@
 </script>
 
 <!-- Beside the heading it explains. The guide shows the same headings and needs no way to itself. -->
-{#if !route.path.startsWith(GUIDE)}
-    <a href={href(`${GUIDE}/${topic}`)} aria-label={say("guide")} data-tip={say("guide")}>
+{#if ownPageAt(route.path) !== "guide"}
+    <a href={href(guideAt(topic))} aria-label={say("guide")} data-tip={say("guide")}>
         <Icon name="help" size={16} />
     </a>
 {/if}
