@@ -610,6 +610,28 @@ describe("columns", () => {
         expect(editor.blocks).toBe("columns11(p:a/x grid(t-c1) | p:b/y) columns111( |  | )");
     });
 
+    test("a step keeps its cubes together, below its text and above its buttons", () => {
+        const editor = new Editor([text("z", "z")]);
+
+        editor.select("z").run(insertAfter(newColumns(2, "steps")));
+
+        const step = 4 + "z".length;
+
+        editor.run(insertAfter(cubeNode("t-c1"), step));
+        editor.run(insertAfter(cubeNode("t-c2"), step));
+
+        const [first, second] = editor.state.doc.child(1).children;
+
+        expect(first?.children.map(({ type }) => type.name)).toEqual(["heading", "paragraph", "grid"]);
+        expect(first?.lastChild?.childCount).toBe(2);
+        expect(second?.children.map(({ type }) => type.name)).toEqual(["heading", "paragraph"]);
+
+        // What nobody filled in is no part of the lesson.
+        expect(editor.blocks).toBe("p:z/- columns11(grid(t-c1,t-c2) | )");
+        editor.run(addColumn);
+        expect(editor.state.doc.child(1).lastChild?.firstChild?.type.name).toBe("heading");
+    });
+
     test("give their blocks back when they are dissolved", () => {
         const editor = new Editor([columns([text("a", "x")], [text("b", "y")], [grid("q-1")])]);
 

@@ -290,6 +290,22 @@ const trials: Record<string, Trial> = {
         await page.locator("main form button:visible").click();
         await page.locator("main li", { hasText: words }).waitFor();
     },
+    "a new step gets a cube of its own": async (page, _, studio) => {
+        await openStudio(page, studio, playedLesson());
+        await page.locator(".document .ProseMirror > p").first().click();
+        await page.locator(".toolbar .inserts > button").last().click();
+        await page.locator(".menu:popover-open .item").nth(1).click();
+
+        const steps = page.locator(".document .steps .column", { has: page.locator(".hint") });
+
+        await page.locator(".document .room button").click();
+        await page.waitForFunction(() => document.activeElement?.id === "alg");
+        await page.keyboard.type("R U");
+        expect((await steps.nth(0).locator(".cell").count()) === 1, "The first step has no cube");
+        await steps.nth(1).locator("h3").click();
+        await page.locator(".document .room button").waitFor();
+        expect(await steps.nth(0).locator(".cell").isHidden(), "The cube of another step is still in sight");
+    },
     "a lesson opens without a cursor in it": async (page, _, studio) => {
         const hasCursor = () =>
             page.evaluate(() => {

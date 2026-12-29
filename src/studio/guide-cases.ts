@@ -198,15 +198,27 @@ export const CASES: Record<Topic, Case[]> = {
             ],
         ),
         on(
-            ["Các bước chưa có tên", "Tên bước lấy từ tiêu đề đầu tiên trong cột. Hãy thêm một tiêu đề."],
-            ["Steps have no names", "A step is named after the first heading in its column. Add one."],
-        ),
-        on(
             ["Muốn đặt cột trong cột", "Không được. Hãy dùng {@arranged-rows} hoặc thêm một nhóm cột khác bên dưới."],
             [
                 "You want columns inside columns",
                 "That is not possible. Use {@arranged-rows}, or add other columns below.",
             ],
+        ),
+    ],
+    steps: [
+        on(
+            [
+                "Muốn thêm nút dưới rubik",
+                "Bấm vào rubik của bước đó rồi chọn {@widget-buttons} trong menu {@partsShort}.",
+            ],
+            [
+                "You want a button below the cube",
+                "Click the cube of that step, then choose {@widget-buttons} in the {@partsShort} menu.",
+            ],
+        ),
+        on(
+            ["Đã có sẵn các cột", "Bấm vào cột rồi chọn {@arranged-steps} ở phần {@arrangement}."],
+            ["You already have columns", "Click them and choose {@arranged-steps} under {@arrangement}."],
         ),
     ],
     motion: [

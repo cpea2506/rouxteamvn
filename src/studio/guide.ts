@@ -42,6 +42,7 @@ export type Topic =
     | "cube"
     | "arrow"
     | "columns"
+    | "steps"
     | "motion"
     | "picture"
     | "embed"
@@ -153,6 +154,12 @@ const part = (n: number, ...more: LessonBlock[]): LessonBlock[] => [
     title(`Phần ${n}`, `Part ${n}`),
     text("Bấm vào chữ này để sửa.", "Click this text to edit it."),
     ...more,
+];
+
+const step = (name: Localized<string>, color: string, about: Localized<string>, alg: string): LessonBlock[] => [
+    { type: "heading", level: 3, id: "", vi: [run(name.vi, { color })], en: [run(name.en, { color })] },
+    text(about.vi, about.en),
+    grid(drawn(alg, { frame: "none" })),
 ];
 
 const value = (name: string): Named => ({ value: name });
@@ -649,8 +656,8 @@ export const ENTRIES: Entry[] = [
         id: "columns",
         name: w("Cột", "Columns"),
         purpose: w(
-            "Cột giúp xếp chữ và rubik cạnh nhau, thành từng hàng, hoặc thành các bước để bấm xem.",
-            "Columns arrange text and cubes side by side, in rows, or as steps to click through.",
+            "Cột giúp xếp chữ và rubik cạnh nhau hoặc thành từng hàng.",
+            "Columns arrange text and cubes side by side or in rows.",
         ),
         when: w(
             "Khi muốn so sánh hai trường hợp, hoặc đặt lời giải thích cạnh rubik.",
@@ -678,17 +685,6 @@ export const ENTRIES: Entry[] = [
                 blocks: [columns({ widths: [2, 1], places: ["center", "start"] }, part(1), [grid({ alg: "R U R'" })])],
             },
             { name: w("Thành hàng", "Rows"), blocks: [columns({ order: "rows" }, part(1), part(2), part(3))] },
-            {
-                name: w("Từng bước", "Steps"),
-                blocks: [
-                    columns(
-                        { order: "steps" },
-                        part(1, grid(drawn("R U R'", { frame: "ground" }))),
-                        part(2, grid(drawn("U2 F' U F", { frame: "ground" }))),
-                        part(3, grid(drawn("R2 U R2", { frame: "ground" }))),
-                    ),
-                ],
-            },
             {
                 name: w("Nhiều cột", "Many columns"),
                 blocks: [columns({ look: "card" }, ...[1, 2, 3, 4, 5, 6].map((n) => part(n)))],
@@ -724,6 +720,67 @@ export const ENTRIES: Entry[] = [
                 values: ["ground-none", ...COLUMN_LOOKS.map((look): StudioKey => `ground-${look}`)],
             },
         ],
+    },
+    {
+        id: "steps",
+        name: w("Các bước", "Steps"),
+        purpose: w(
+            "Một danh sách các bước, bấm vào bước nào thì hiện rubik của bước đó.",
+            "A list of steps, where clicking a step shows its cube.",
+        ),
+        when: w(
+            "Khi giới thiệu các bước của một cách giải mà không muốn bày hết rubik ra cùng lúc.",
+            "To introduce the steps of a solve without showing all of the cubes at once.",
+        ),
+        result: w(
+            "Rubik nằm bên phải danh sách. Trên màn hình hẹp, rubik mở ra ngay dưới bước được bấm.",
+            "The cube stands to the right of the list. On a narrow screen it opens right below the step.",
+        ),
+        steps: [
+            w(
+                "Mở menu {@partsShort} trên thanh công cụ rồi chọn {@stepList}.",
+                "Open the {@partsShort} menu in the toolbar and choose {@stepList}.",
+            ),
+            w("Viết tên và lời giải thích cho từng bước.", "Write a name and an explanation for each step."),
+            w(
+                "Bấm vào một bước, rồi bấm {@addCube} trong khung trống. Rubik đó thuộc về bước đang chọn.",
+                "Click a step, then {@addCube} in the empty frame. That cube belongs to the step you clicked.",
+            ),
+            w("Bấm {@addStep} trong bảng bên cạnh để thêm bước.", "Click {@addStep} in the panel for one more."),
+        ],
+        samples: [
+            {
+                name: w("Đã xong", "Finished"),
+                blocks: [
+                    columns(
+                        { order: "steps" },
+                        step(
+                            w("Bước đầu", "First"),
+                            "red",
+                            w("Bấm vào từng bước để đổi rubik.", "Click each step to change the cube."),
+                            "R U R'",
+                        ),
+                        step(
+                            w("Bước giữa", "Second"),
+                            "green",
+                            w("Mỗi bước có rubik riêng.", "Every step has a cube of its own."),
+                            "U2 F' U F",
+                        ),
+                        step(
+                            w("Bước cuối", "Last"),
+                            "blue",
+                            w("Màu của số lấy theo màu của tên.", "The number takes the colour of the name."),
+                            "R2 U R2",
+                        ),
+                    ),
+                ],
+            },
+            {
+                name: w("Mới thêm", "Just added"),
+                blocks: [columns({ order: "steps" }, ...[1, 2, 3].map(() => [title("", ""), text("", "")]))],
+            },
+        ],
+        properties: [],
     },
     {
         id: "motion",
@@ -1350,18 +1407,6 @@ export const ENTRIES: Entry[] = [
     },
 ];
 
-/** The topics by where their controls are, so what shares a panel or a bar stands together. */
-export const CHAPTERS: { name: Localized<string>; topics: Topic[] }[] = [
-    { name: w("Thanh công cụ", "Toolbar"), topics: ["text", "link", "list", "values"] },
-    { name: w("Bảng rubik", "Cube panel"), topics: ["cube", "arrow"] },
-    { name: w("Bảng cột", "Column panel"), topics: ["columns", "motion"] },
-    {
-        name: w("Thành phần khác", "Other parts"),
-        topics: ["picture", "embed", "buttons", "practice", "favourites"],
-    },
-    { name: w("Cả bài", "Whole lesson"), topics: ["page", "blocks", "languages", "publish"] },
-    { name: w("Studio", "Studio"), topics: ["lessons", "tasks", "reports", "stats", "people", "account", "site"] },
-];
 /** Returns the last part of the address of a topic, which follows its name. */
 export const slugOf = ({ name }: Pick<Entry, "name">): string => slug(name[SOURCE]);
 
@@ -1371,3 +1416,16 @@ export function guideAt(topic?: Topic): string {
 
     return `${OWN_PAGES.guide}/${entry ? slugOf(entry) : FIRST}`;
 }
+
+/** The topics by where their controls are, so what shares a panel or a bar stands together. */
+export const CHAPTERS: { name: Localized<string>; topics: Topic[] }[] = [
+    { name: w("Thanh công cụ", "Toolbar"), topics: ["text", "link", "list", "values"] },
+    { name: w("Bảng rubik", "Cube panel"), topics: ["cube", "arrow"] },
+    { name: w("Bảng cột", "Column panel"), topics: ["columns", "steps", "motion"] },
+    {
+        name: w("Thành phần khác", "Other parts"),
+        topics: ["picture", "embed", "buttons", "practice", "favourites"],
+    },
+    { name: w("Cả bài", "Whole lesson"), topics: ["page", "blocks", "languages", "publish"] },
+    { name: w("Studio", "Studio"), topics: ["lessons", "tasks", "reports", "stats", "people", "account", "site"] },
+];

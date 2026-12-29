@@ -76,6 +76,7 @@ const sharedVi = {
     "text-large": "Lớn",
     "text-largest": "Rất lớn",
     recommendedColors: "Đề xuất",
+    step: "Bước {n}",
 };
 
 const sharedEn: Record<SharedKey, string> = {
@@ -153,6 +154,7 @@ const sharedEn: Record<SharedKey, string> = {
     "text-large": "Large",
     "text-largest": "Extra large",
     recommendedColors: "Recommended",
+    step: "Step {n}",
 };
 
 export type SharedKey = keyof typeof sharedVi;
@@ -224,7 +226,6 @@ const vi = {
     reportFailed: "Chưa gửi được. Nội dung vẫn còn ở đây, hãy thử lại sau.",
     reportCancel: "Hủy",
     algChoice: "Công thức {n}",
-    step: "Bước {n}",
     recommendedAlg: "Công thức đề xuất",
 
     play: "Phát",
@@ -324,7 +325,6 @@ const en: Record<MessageKey, string> = {
     reportFailed: "Not sent. Your text is still here, so please try again later.",
     reportCancel: "Cancel",
     algChoice: "Algorithm {n}",
-    step: "Step {n}",
     recommendedAlg: "Recommended algorithm",
 
     play: "Play",

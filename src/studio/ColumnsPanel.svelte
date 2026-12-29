@@ -135,7 +135,7 @@
 {/snippet}
 
 <Tabs
-    label={say("columns")}
+    label={say(order === "steps" ? "stepList" : "columns")}
     options={COLUMN_TABS.map((value) => ({ value, label: say(value) }))}
     value={panel.columns}
     onpick={(tab) => (panel.columns = tab)}
@@ -157,7 +157,9 @@
 
     <EntryList
         bind:opened
-        names={inside(node).map((column, i) => nameOf(column) || say("column", { n: i + 1 }))}
+        names={inside(node).map(
+            (column, i) => nameOf(column) || say(order === "steps" ? "step" : "column", { n: i + 1 }),
+        )}
         min={1}
         max={MAX_COLUMNS}
         addLabel={order === "steps" ? "addStep" : order ? "addRow" : "addColumn"}

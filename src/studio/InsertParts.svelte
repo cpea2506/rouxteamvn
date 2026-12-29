@@ -36,14 +36,29 @@
     }
 </script>
 
-{#snippet item(icon: IconName, label: string, onclick: () => void)}
-    <button type="button" class="item" {onclick}><Icon name={icon} size={18} />{label}</button>
+{#snippet item(icon: IconName, label: string, onclick: () => void, about = "")}
+    <button type="button" class="item" {onclick}>
+        <Icon name={icon} size={18} />
+        <span>
+            {label}{#if about}<small>{about}</small>{/if}
+        </span>
+    </button>
 {/snippet}
 
-{@render item("columns", say("columns"), () => insert((to) => insertAfter(newColumns(2), to)))}
-{@render item("steps", say("stepList"), () => insert((to) => insertAfter(newColumns(3, "steps"), to)))}
+{@render item("columns", say("columns"), () => insert((to) => insertAfter(newColumns(2), to)), say("about-columns"))}
+{@render item(
+    "steps",
+    say("stepList"),
+    () => insert((to) => insertAfter(newColumns(3, "steps"), to)),
+    say("about-steps"),
+)}
 {#each WIDGET_KINDS as kind}
-    {@render item(PART_ICONS[kind], say(`widget-${kind}`), () => add(kind))}
+    {@render item(
+        PART_ICONS[kind],
+        say(`widget-${kind}`),
+        () => add(kind),
+        kind === "divider" ? "" : say(`about-${kind}`),
+    )}
 {/each}
 <div class="values" role="group" aria-labelledby="site-values">
     <p id="site-values">{say("siteValues")}</p>
@@ -59,6 +74,17 @@
         margin-top: 6px;
         padding-top: 6px;
         border-top: 1px solid var(--line);
+    }
+
+    // Keeps its size beside a long text.
+    .item > :global(svg) {
+        flex: none;
+    }
+
+    small {
+        display: block;
+        color: var(--muted);
+        font-size: var(--size-small);
     }
 
     p {

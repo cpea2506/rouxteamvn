@@ -48,6 +48,7 @@
         cube: "cube",
         arrow: "arrow-right",
         columns: "columns",
+        steps: "steps",
         motion: "play",
         picture: "picture",
         embed: "embed",

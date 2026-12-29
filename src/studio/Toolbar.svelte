@@ -45,7 +45,7 @@
     let { editor, lessons, oncube, onpicture, embedMenu }: Props = $props();
 
     /** Widths of the bar, in pixels, from which it can show more without a second row. */
-    const ROOM = { boxes: 760, full: 880, lists: 960, words: 1230 };
+    const ROOM = { small: 710, boxes: 760, full: 880, lists: 960, words: 1230 };
 
     const ALIGNMENTS = ["start", "center", "end"] as const;
 
@@ -107,7 +107,7 @@
 {/snippet}
 
 <div
-    class={["toolbar", { dense: width < ROOM.full }]}
+    class={["toolbar", { dense: width < ROOM.full, tight: width < ROOM.small }]}
     role="toolbar"
     aria-label={say("format")}
     bind:clientWidth={width}
@@ -285,7 +285,7 @@
         <Menu label={say("embed")} icon="embed" word={hasWords ? say("embedShort") : undefined}>
             {#snippet children(close)}{@render embedMenu(close)}{/snippet}
         </Menu>
-        <Menu label={say("parts")} icon="part" word={hasWords ? say("partsShort") : undefined}>
+        <Menu label={say("parts")} icon={width < ROOM.full ? undefined : "part"} word={say("partsShort")}>
             {#snippet children(close)}<InsertParts {editor} {close} />{/snippet}
         </Menu>
     </div>
@@ -319,6 +319,15 @@
             @include below($tree) {
                 --button: 30px;
             }
+
+            &.tight {
+                --button: 30px;
+            }
+
+            // Its padding goes first, so that the word stays.
+            :global(> .group > .worded) {
+                padding-inline: 6px;
+            }
         }
 
         @include touch {
@@ -338,6 +347,10 @@
         .kinds.kinds :global(> button) {
             width: 7rem;
         }
+    }
+
+    .toolbar.tight .kinds :global(> button) {
+        width: 6.75rem;
     }
 
     @include below($tree) {

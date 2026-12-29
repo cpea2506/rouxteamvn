@@ -443,7 +443,7 @@ export function cornerNear({ yaw, pitch }: CubeDraft["camera"]): CubeDraft["came
 }
 
 /** Makes a cube that looks like the one before it in the lesson, or shows every colour as the first. */
-export const newCube = (id: string, before?: CubeDraft): Omit<CubeBlock, "type"> => ({
+export const newCube = (id: string, before?: CubeDraft, frame: CubeDraft["frame"] = null): Omit<CubeBlock, "type"> => ({
     id,
     fields: fieldsOf({
         size: before?.size ?? 3,
@@ -460,7 +460,7 @@ export const newCube = (id: string, before?: CubeDraft): Omit<CubeBlock, "type">
         still: null,
         plays: false,
         loops: false,
-        frame: null,
+        frame,
     }),
     titles: {},
 });

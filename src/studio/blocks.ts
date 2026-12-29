@@ -267,6 +267,30 @@ export const joinGrid =
 export const isAwaitingText = (doc: Node, node: Node): boolean =>
     doc.attrs.locale !== SOURCE && !node.content.size && Boolean(node.attrs.other);
 
+/** Tells a place in a step, which shows its cube beside the whole list. */
+export function isInStep($pos: ResolvedPos): boolean {
+    const frame = frameDepth($pos);
+
+    return frame > 0 && $pos.node(frame - 1).attrs.order === "steps";
+}
+
+/** Adds a cube to a step, whose cubes stand together below its text and above its buttons. */
+function cubeInStep(tr: Transaction, cube: Node, step: Node, start: number): Transaction {
+    const blocks = children(step);
+    const end = blocks.findIndex(({ type }) => type === nodes.grid || type === nodes.widget);
+    const above = end < 0 ? blocks : blocks.slice(0, end);
+    const pos = above.reduce((sum, { nodeSize }) => sum + nodeSize, start);
+    const grid = end < 0 ? undefined : blocks[end];
+
+    if (grid?.type === nodes.grid) {
+        const last = pos + grid.nodeSize - 1;
+
+        return selected(tr.insert(last, cube), last);
+    }
+
+    return selected(tr.insert(pos, nodes.grid.create(null, cube)), pos + 1);
+}
+
 /** Adds a block after the one at a position, or in place of an empty line. */
 export const insertAfter =
     (node: Node, at?: number): Command =>
@@ -281,7 +305,9 @@ export const insertAfter =
 
         const tr = state.tr;
 
-        if (!near) {
+        if (node.type === nodes.cube && !isInGrid && isInStep($at)) {
+            dispatch?.(cubeInStep(tr, node, $at.node(frame), $at.start(frame)));
+        } else if (!near) {
             const block = node.type === nodes.cube ? nodes.grid.create(null, node) : node;
             const end = $at.end(frame);
 
@@ -343,6 +369,10 @@ export function findCube(doc: Node, id: string): { cube: CubeBlock; pos: number 
 
 export const isEmptyLine = (node: Node): boolean =>
     node.type === nodes.paragraph && !node.content.size && !node.attrs.other;
+
+/** Tells a heading that nobody has written yet, in any language. */
+export const isUnnamed = (node: Node): boolean =>
+    node.type === nodes.heading && !node.content.size && !node.attrs.other;
 
 /** Leaves out an empty last line. It is never kept, so having one is no change. */
 export function withoutLastLine(doc: Node): Node {

@@ -8,11 +8,12 @@ import { keepInPlace } from "../lib/scroll.ts";
 import type { Credits, CreditsChoice, PageLayout } from "../lib/content/types.ts";
 import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../lib/types.ts";
 import type { WidgetSite } from "../lib/widgets/site.ts";
-import { blockAt, findCube, insertAfter, withoutLastLine } from "./blocks.ts";
+import { blockAt, findCube, insertAfter, isInStep, withoutLastLine } from "./blocks.ts";
 import { insertButton, removeButton, rowOf } from "./buttons.ts";
 import { TRANSLATED } from "./commands.ts";
 import { blocksOf, cubeOf, documentOf } from "./document.ts";
 import { draftOf, newCube, type CubeDraft } from "./draft.ts";
+import { hints } from "./hints.ts";
 import { keepOriginals, nameHeadings, showBlocks, writtenIn } from "./incoming.ts";
 import { extrasOf, type Lesson, type SaveResult } from "./lessons.ts";
 import { say } from "./messages.ts";
@@ -127,11 +128,22 @@ export class LessonEditor {
 
         const visit = () => (this.visits += 1);
 
+        const fill = ({ target: pressed }: Event) => {
+            const step = pressed instanceof Element && pressed.closest(".room button") && pressed.closest(".column");
+
+            if (step) {
+                this.addCube(view.posAtDOM(step, 0));
+            }
+        };
+
+        target.addEventListener("click", fill);
+
         // Heard before the cube or the text, which keep some presses and keys to themselves.
         target.addEventListener("pointerdown", visit, true);
         target.addEventListener("keydown", visit, true);
 
         return () => {
+            target.removeEventListener("click", fill);
             target.removeEventListener("pointerdown", visit, true);
             target.removeEventListener("keydown", visit, true);
             view.destroy();
@@ -167,7 +179,7 @@ export class LessonEditor {
         this.version = version;
         this.history = lesson.history;
         this.leaveText();
-        this.state = EditorState.create({ doc, plugins: pluginsOf(cubePrefixOf(path), doc) });
+        this.state = EditorState.create({ doc, plugins: [...pluginsOf(cubePrefixOf(path), doc), hints] });
         this.view?.updateState(this.state);
         this.remember(doc);
     }
@@ -311,7 +323,10 @@ export class LessonEditor {
 
     /** Adds a cube after a place, or after what is selected, and opens it for typing. */
     addCube(at = this.placeForNew): void {
-        const cube = nodes.cube.create(newCube(this.newCubeId(), this.cubeBefore(at)));
+        const { doc, selection } = this.state;
+        // A card would stand taller than a short list of steps.
+        const frame = isInStep(doc.resolve(at ?? selection.from)) ? "none" : null;
+        const cube = nodes.cube.create(newCube(this.newCubeId(), this.cubeBefore(at), frame));
 
         this.run(insertAfter(cube, at), false);
         requestAnimationFrame(() => {

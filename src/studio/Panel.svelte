@@ -67,7 +67,13 @@
 
         return [
             ...(hasPage ? [{ id: "page", name: say("level-page"), topic: "page" } as const] : []),
-            ...(columns ? [{ id: "columns", name: say("columns"), topic: "columns" } as const] : []),
+            ...(columns
+                ? [
+                      columns.node.attrs.order === "steps"
+                          ? ({ id: "columns", name: say("stepList"), topic: "steps" } as const)
+                          : ({ id: "columns", name: say("columns"), topic: "columns" } as const),
+                  ]
+                : []),
             ...(own ? [{ id: "block", name: say(own), topic } as const] : []),
         ];
     });

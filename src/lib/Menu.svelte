@@ -11,7 +11,7 @@
         chosen?: string;
         /** What stands on the button instead of an icon or words. */
         face?: Snippet;
-        /** Name beside the icon, where there is room for it. */
+        /** Name beside the icon, or in place of it. */
         word?: string;
         /** Colour inside the icon or before the words, for a menu that chooses one. */
         fill?: string;
@@ -152,7 +152,8 @@
         <Icon name="chevron" size={16} />
     {/if}
     {@render face?.()}
-    {#if icon}<Icon name={icon} {fill} size={isNarrow ? 16 : 20} />{word}{/if}
+    {#if icon}<Icon name={icon} {fill} size={isNarrow ? 16 : 20} />{/if}
+    {word}
 </button>
 <div {id} popover="auto" class="menu" style:position-anchor={`--${id}`} bind:this={panel} onbeforetoggle={prepare}>
     {#if openings}{#key openings}{@render children(close)}{/key}{/if}

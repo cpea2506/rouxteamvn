@@ -3,7 +3,7 @@ import type { Node } from "prosemirror-model";
 import { type Command, type EditorState, NodeSelection, Plugin, PluginKey, TextSelection } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
 import { MAX_COLUMNS, type ColumnOrder, type Place } from "../lib/content/types.ts";
-import { isEmptyLine } from "./blocks.ts";
+import { isEmptyLine, isUnnamed } from "./blocks.ts";
 import { children } from "./document.ts";
 import { nodes } from "./schema.ts";
 
@@ -33,12 +33,17 @@ export function columnsOf({ selection }: EditorState): Found | undefined {
     return undefined;
 }
 
-const emptyColumn = (): Node => nodes.column.create(null, nodes.paragraph.create());
+/** An empty column to write in, where a step starts with the name that the list of steps shows. */
+const emptyColumn = (order?: ColumnOrder | null): Node =>
+    nodes.column.create(null, [
+        ...(order === "steps" ? [nodes.heading.create({ level: 3 })] : []),
+        nodes.paragraph.create(),
+    ]);
 
 export const newColumns = (count: number, order?: ColumnOrder): Node =>
     nodes.columns.create(
         { widths: Array.from({ length: count }, () => 1), order: order ?? null },
-        Array.from({ length: count }, emptyColumn),
+        Array.from({ length: count }, () => emptyColumn(order)),
     );
 
 /** A column with what the frame around it keeps about it. */
@@ -63,10 +68,13 @@ export const placeOf = ({ node, pos }: Pick<Found, "node" | "pos">, at: number):
 
 /** Changes which columns there are. A column that stays is the same node, so its cubes are not drawn anew. */
 const change =
-    (changed: (parts: Part[]) => Part[] | undefined, cursorAt?: (count: number) => number): Command =>
+    (
+        changed: (parts: Part[], order: ColumnOrder | null) => Part[] | undefined,
+        cursorAt?: (count: number) => number,
+    ): Command =>
     (state, dispatch) => {
         const found = columnsOf(state);
-        const parts = found && changed(partsOf(found.node));
+        const parts = found && changed(partsOf(found.node), found.node.attrs.order);
 
         if (!found || !parts?.length || parts.length > MAX_COLUMNS) {
             return false;
@@ -99,7 +107,7 @@ const change =
 
 /** Adds an empty column at the end and goes there, as wide as the one before it. */
 export const addColumn: Command = change(
-    (parts) => [...parts, { column: emptyColumn(), width: parts.at(-1)?.width ?? 1, place: "start" }],
+    (parts, order) => [...parts, { column: emptyColumn(order), width: parts.at(-1)?.width ?? 1, place: "start" }],
     (count) => count - 1,
 );
 
@@ -141,7 +149,7 @@ export const dissolveColumns: Command = (state, dispatch) => {
 
     const inner = children(node)
         .flatMap(children)
-        .filter((each) => !isEmptyLine(each));
+        .filter((each) => !isEmptyLine(each) && !isUnnamed(each));
 
     const tr = state.tr.replaceWith(pos, pos + node.nodeSize, inner.length ? inner : nodes.paragraph.create());
 

@@ -2,6 +2,10 @@
 @use "../styles/mixins" as *;
 @use "../styles/page" as *;
 
+// Narrowest list of steps with the picture beside it, and the width of that picture.
+$step-list: 640px;
+$step-picture: 280px;
+
 // Only Studio offers to place things closer together.
 :root {
     --room: 1;
@@ -19,7 +23,14 @@
     @include page-text;
 
     // The text is narrower than on the site, and what is chosen for columns has to show here as well.
-    @include page-columns($beside: 480px, $many: 640px, $cover: 560px, $list: 640px, $picture: 280px, $gap: 16px);
+    @include page-columns(
+        $beside: 480px,
+        $many: 640px,
+        $cover: 560px,
+        $list: $step-list,
+        $picture: $step-picture,
+        $gap: 16px
+    );
 
     @include narrow {
         font-size: 1rem;
@@ -154,6 +165,43 @@
     // Leaves room between the number of a step and its text for the handle of a block.
     .columns.steps > .row > .column {
         column-gap: 32px;
+    }
+
+    // Says what belongs into an empty line, and takes no room from the cursor in it.
+    .hint::before {
+        content: attr(data-hint);
+        float: left;
+        height: 0;
+        color: var(--muted);
+        font-weight: 400;
+        pointer-events: none;
+    }
+
+    // Stands where the cube of the open step will be.
+    .columns.steps .column > .room {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: grid;
+        place-items: center;
+        width: $step-picture;
+        max-width: none;
+        aspect-ratio: 1;
+        margin: 0;
+        border: 1px dashed var(--line-strong);
+        border-radius: var(--radius);
+
+        @container (max-width: #{$step-list}) {
+            position: static;
+            grid-column: 1 / -1;
+            width: 100%;
+            max-width: $step-picture;
+            margin: 16px auto 0;
+        }
+    }
+
+    .room .chip {
+        @include chip;
     }
 
     .columns {
