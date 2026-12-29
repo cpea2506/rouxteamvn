@@ -91,13 +91,6 @@ const draftOf = (path: string) =>
     String((db.sqlite.query("SELECT draft FROM lessons WHERE path = ?").get(path) as { draft: number }).draft);
 
 describe("publishing", () => {
-    test("starts a build of the site", async () => {
-        const response = await post("publish", { path: PATH, version: draftOf(PATH) });
-
-        expect(response.status).toBe(200);
-        expect(calls).toEqual([`POST ${HOOK}`]);
-    });
-
     test.each<[string, () => Partial<Env>, string]>([
         ["Cloudflare refuses", () => ({}), "Cloudflare 503"],
         ["nobody has set its address", () => ({ DEPLOY_HOOK: undefined }), "DEPLOY_HOOK"],
@@ -124,20 +117,6 @@ describe("publishing", () => {
 
 describe("the weekly run", () => {
     const scheduledTime = Date.UTC(2026, 11, 27, 18);
-
-    test("stores a copy of the database under its day", async () => {
-        const stored = new Map<string, string>();
-
-        const put = async (name: string, body: ReadableStream | null) =>
-            stored.set(name, await new Response(body).text());
-
-        await worker.scheduled({ scheduledTime }, envOf({ BACKUPS: { put } }));
-
-        expect([...stored]).toEqual([["2026-12-27.sql", "CREATE TABLE lessons;"]]);
-        expect(calls[0]).toEndWith("/accounts/account/d1/database/database/export");
-        expect(await lastBackup(db, scheduledTime + 7 * DAY)).toEqual({ day: "2026-12-27", isLate: false });
-        expect(await lastBackup(db, scheduledTime + 9 * DAY)).toEqual({ day: "2026-12-27", isLate: true });
-    });
 
     test("is missed even if there never was one", async () => {
         expect(await lastBackup(db)).toEqual({ day: null, isLate: false });

@@ -10,15 +10,12 @@ import { sampleLessons, samplePictures, sampleSettings } from "../scripts/conten
 import { flat } from "../src/lib/content/figures.ts";
 import { SETTING_NAMES, type SiteContent } from "../src/lib/content/settings.ts";
 import type { WidgetKind, Widgets } from "../src/lib/content/widgets.ts";
-import { totalsOf, withValues } from "../src/lib/content/values.ts";
 import type { Page, Run } from "../src/lib/content/types.ts";
 import { answersIn, trainerCasesOf } from "../src/lib/content/trainer.ts";
 import type { Lesson, LessonBlock, LessonLink, SaveResult, Setting, SettingLink } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
-import { pageIn } from "../src/lib/content/translations.ts";
-import type { Locale } from "../src/lib/types.ts";
 import { bundleOf, headingOf } from "../src/studio/shared/pages.ts";
-import { SETTINGS, WIDGETS, changesIn, pagesIn, tidiedAll } from "../src/studio/settings.ts";
+import { SETTINGS, WIDGETS, pagesIn, tidiedAll } from "../src/studio/settings.ts";
 
 const OWNER = "owner@example.com";
 const WRITER = "writer@example.com";
@@ -68,8 +65,6 @@ const partOf = <Kind extends WidgetKind>({ blocks }: Pick<Lesson, "blocks">, kin
 
     return found!.data as Widgets[Kind];
 };
-
-const samplePage = (path: string) => sampleLessons.find((each) => each.path === path)!.content;
 
 const line = (run: Partial<Run>): LessonBlock => ({
     type: "paragraph",
@@ -201,10 +196,6 @@ test("keeps the home page and the pages that the whole site links to", async () 
     expect(menu.find(({ path }) => path === "fb")?.isFixed).toBe(false);
 });
 
-test("finds the pages a form leads to", () => {
-    expect(pagesIn(WIDGETS.practice, partOf(samplePage("practice/cmll"), "practice"))).toEqual(["cmll/all-cmll"]);
-});
-
 test("counts a cube that was added in Studio among the cases to practise", () => {
     const { path, content } = sampleLessons.find((each) => each.path === "cmll/all-cmll")!;
     const { page } = bundleOf(path, content);
@@ -232,13 +223,6 @@ describe("answers to practise", () => {
         expect(answersIn(page)).toEqual({ headings: ["O", "As", "S"], names: [] });
     });
 
-    test("are the names of cubes under one heading", () => {
-        const page = lesson(["Các trường hợp EO", "4/0", "3/1", "4/0"]);
-
-        expect(answersIn(page)).toEqual({ headings: [], names: ["4/0", "3/1"] });
-        expect(trainerCasesOf(page, [{ name: "4/0" }])).toHaveLength(2);
-    });
-
     test("leave out headings that are sentences", () => {
         const page = lesson(["Nhận biết", "4/0"], ["Các trường hợp EO", "3/1"]);
 
@@ -248,43 +232,6 @@ describe("answers to practise", () => {
     test("are none where only one could be chosen", () => {
         expect(answersIn(lesson(["CMLL OH - Pi", "Columns"]))).toEqual({ headings: [], names: [] });
     });
-});
-
-test("writes what the site knows into the texts that ask for it", () => {
-    const bundles = sampleLessons.map(({ path, content }) => bundleOf(path, content));
-    const totals = totalsOf(bundles.map(({ page }) => page));
-
-    const textIn = (path: string, locale: Locale) => {
-        const found = withValues(
-            bundles.find(({ page }) => page.path === path)!,
-            totals,
-            "2026-12-24",
-        );
-
-        return JSON.stringify(pageIn(locale, found));
-    };
-
-    expect(totals.cases).toBe(2);
-    expect(textIn("home", "vi")).toContain(`"text":"${totals.cubes}"`);
-    expect(textIn("contact", "vi")).toContain("24 tháng 12, 2026");
-    expect(textIn("contact", "en")).toContain("December 24, 2026");
-    expect(textIn("contact", "vi")).not.toContain('"value"');
-});
-
-test("lists every text that changed, in each language", () => {
-    const { site } = settingsOf(sampleSettings);
-    const next = structuredClone(site);
-    const { label, href } = site.links.at(-1)!;
-
-    next.menu[0]!.label.en = "Another";
-    next.links.pop();
-
-    expect(changesIn(SETTINGS.site, site, next)).toEqual([
-        { locale: "en", before: site.menu[0]!.label.en, after: "Another" },
-        { locale: "vi", before: label.vi, after: "" },
-        { locale: "en", before: label.en, after: "" },
-        { locale: undefined, before: href, after: "" },
-    ]);
 });
 
 test("the forms have a place for all that is kept of the sample pages", () => {

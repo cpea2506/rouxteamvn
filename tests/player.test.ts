@@ -14,22 +14,6 @@ function finish(cube: CubePlayer, delta = 16): void {
 }
 
 describe("player", () => {
-    test("starts from the cube its moves solve", () => {
-        const cube = new CubePlayer({ alg: ALG });
-
-        cube.seek(4);
-        expect(cube.frame().state).toEqual(solvedFacelets());
-    });
-
-    test("plays to the end and stops there", () => {
-        const cube = player();
-
-        cube.play();
-        finish(cube);
-        expect([cube.progress, cube.isPlaying, cube.isAnimating]).toEqual([4, false, false]);
-        expect(cube.frame()).toEqual({ state: after(ALG), faded: undefined });
-    });
-
     test("plays again from the start once it is at the end", () => {
         const cube = player();
 

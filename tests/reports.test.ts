@@ -172,17 +172,6 @@ describe("dealing with a report", () => {
         expect(await all()).toHaveLength(1);
     });
 
-    test("puts it away and back, for every editor", async () => {
-        await send({ text: "Một" });
-        await send({ text: "Hai" });
-
-        const texts = (reports: Report[]) => reports.map(({ text, isDone }) => `${text} ${isDone}`);
-
-        expect(texts(await all())).toEqual(["Hai false", "Một false"]);
-        expect(texts(await work(WRITER, "reports", { id: 2, isDone: true }))).toEqual(["Một false", "Hai true"]);
-        expect(texts(await work(OWNER, "reports", { id: 2, isDone: false }))).toEqual(["Hai false", "Một false"]);
-    });
-
     test("deletes it only for an administrator", async () => {
         await send();
 

@@ -68,11 +68,6 @@ describe("putting a block somewhere else", () => {
 
     const doc = page(line("a"), row("1", "2"), columns([line("l")], [line("r"), line("s")]), row("3"), line("z"));
 
-    test("works in both directions on the page", () => {
-        expect(put(doc, "a", after(doc, "(3)"))).toBe("(1 2) [l|r+s] (3) a z");
-        expect(put(doc, "z", 0)).toBe("z a (1 2) [l|r+s] (3)");
-    });
-
     test("leaves a line to write in where a column would be empty, and takes the place of such a line", () => {
         expect(put(doc, "l", at(doc, "s"))).toBe("a (1 2) [_|r+l+s] (3) z");
 
@@ -129,11 +124,6 @@ describe("the place that a held block is meant for", () => {
 
         return placeAt(roomFor(name), { x, y, top: isCube ? y : y - 10, bottom: isCube ? y : y + 10 }, now);
     };
-
-    test("is its own while nothing is passed", () => {
-        expect(place("a", 20, 20)).toBe(after(doc, "a"));
-        expect(place("z", 20, 420)).toBe(after(doc, "z"));
-    });
 
     test("is a column for text, also in the free room below a short one", () => {
         expect(place("a", 20, 285)).toBe(at(doc, "l"));

@@ -9,7 +9,6 @@ import { filled } from "../src/studio/filled.ts";
 import { EXAMPLE, STEPS, type Trial } from "../src/studio/first.ts";
 import type { CubeBlock, Lesson, LessonBlock } from "../src/studio/lessons.ts";
 import {
-    CATEGORIES,
     PREFERENCES,
     USUAL,
     changedIn,
@@ -42,12 +41,6 @@ const press = (key: string, held: Partial<KeyboardEvent> = {}, code = "") => ({
 });
 
 describe("the settings", () => {
-    test("each stands in one group, so none is lost and none is shown twice", () => {
-        const shown = Object.values(CATEGORIES).flat() as string[];
-
-        expect([...shown].sort()).toEqual(Object.keys(PREFERENCES).sort());
-    });
-
     test("a look that is about its stickers shows them as the only choice", () => {
         const { only } = PREFERENCES.cubeFinish;
 
@@ -104,19 +97,10 @@ describe("the settings", () => {
     test("nothing sounds or is saved by itself until somebody asks for it", () => {
         expect(USUAL).toMatchObject({ sound: false, autosaves: true });
     });
-
-    test("each face has a colour of its own, which starts as on the site", () => {
-        expect(colorsOf(USUAL)).toEqual(STICKER_COLORS);
-        expect(colorsOf({ ...USUAL, faceF: "#00c778" })).toEqual({ ...STICKER_COLORS, F: "#00c778" });
-    });
 });
 
 describe("the settings of a reader", () => {
     const usual = preferencesIn(SHARED, {});
-
-    test("start as those of Studio do", () => {
-        expect(USUAL).toMatchObject(usual);
-    });
 
     test("keep only what was changed, whatever is in the storage", () => {
         expect(

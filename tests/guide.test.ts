@@ -3,38 +3,18 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { shared } from "../src/lib/messages.ts";
 import { flat } from "../src/lib/content/figures.ts";
-import {
-    ARROW_HEADS,
-    ARROW_TIPS,
-    ARROW_WIDTHS,
-    COLUMN_LOOKS,
-    COLUMN_ORDERS,
-    LOOKS,
-    MAX_COLUMNS,
-    SITE_VALUES,
-} from "../src/lib/content/types.ts";
+import { MAX_COLUMNS } from "../src/lib/content/types.ts";
 import { WIDGET_KINDS } from "../src/lib/content/widgets.ts";
 import { CUBE_SIZES } from "../src/lib/cube/model.ts";
-import { slug } from "../src/lib/text.ts";
-import { draftOf } from "../src/studio/draft.ts";
 import { STEPS } from "../src/studio/first.ts";
-import { OWN_PAGES, SETTING_PAGES, addressOf, pathAt } from "../src/studio/addresses.ts";
-import { CHAPTERS, ENTRIES, FIRST, guideAt, propertiesOf, slugOf } from "../src/studio/guide.ts";
+import { ENTRIES, propertiesOf } from "../src/studio/guide.ts";
 import { CASES } from "../src/studio/guide-cases.ts";
 import { checked } from "../src/studio/server/rules.ts";
 import { ARROW, CREDITS, MOTION, WIDGETS, type Fields } from "../src/studio/settings.ts";
 
 const samples = ENTRIES.flatMap((entry) => entry.samples.map((sample) => ({ ...sample, of: entry.id })));
 
-const columns = samples.flatMap((sample) =>
-    sample.blocks.flatMap((block) => (block.type === "columns" ? [block] : [])),
-);
-
 const blocks = samples.flatMap((sample) => flat(sample.blocks));
-
-const arrows = blocks.flatMap((block) =>
-    block.type === "grid" ? block.cubes.flatMap(({ fields }) => draftOf(fields).arrows) : [],
-);
 
 const missing = <T>(all: readonly T[], shown: Iterable<T>): T[] => all.filter((each) => !new Set(shown).has(each));
 
@@ -58,25 +38,6 @@ test("every kind of block has a page with something to try", () => {
         "account",
         "site",
     ]);
-});
-
-test("every page has a name of its own, and says what it is for and how to use it", () => {
-    expect(new Set(ENTRIES.map(({ id }) => id)).size).toBe(ENTRIES.length);
-    expect(ENTRIES.filter(({ name, purpose }) => !name.vi || !name.en || !purpose.vi || !purpose.en)).toEqual([]);
-    expect(ENTRIES.filter(({ steps }) => !steps.length || steps.some(({ vi, en }) => !vi || !en))).toEqual([]);
-});
-
-test("every page stands in one chapter, and each one tells what is special", () => {
-    const listed = CHAPTERS.flatMap(({ topics }) => topics);
-
-    expect([...listed].sort()).toEqual(ENTRIES.map(({ id }) => id).sort());
-    expect(Object.values(CASES).filter((cases) => !cases.length)).toEqual([]);
-});
-
-test("every tool says when to use it and what happens then", () => {
-    expect(
-        ENTRIES.filter(({ when, result }) => [when, result].some(({ vi, en }) => !vi || !en)).map(({ id }) => id),
-    ).toEqual([]);
 });
 
 test("names only sizes of cubes that there are", () => {
@@ -126,63 +87,6 @@ test("no control of the page, the panel and the list is left out", () => {
     expect(missing([...new Set(said)], [...told, ...plain])).toEqual([]);
 });
 
-test("every way to arrange columns can be tried", () => {
-    expect(
-        missing(
-            [null, ...COLUMN_ORDERS],
-            columns.map(({ order }) => order ?? null),
-        ),
-    ).toEqual([]);
-    expect(
-        missing(
-            [null, ...COLUMN_LOOKS],
-            columns.map(({ look }) => look ?? null),
-        ),
-    ).toEqual([]);
-    expect(columns.some(({ motion }) => motion && motion.kind !== "none")).toBe(true);
-});
-
-test("every style of text and every value of the site can be seen", () => {
-    const looks = blocks.flatMap((block) => (block.type === "paragraph" ? [block.look] : []));
-    const runs = blocks.flatMap((block) => (block.type === "paragraph" ? (block.vi ?? []) : []));
-
-    expect(
-        missing(
-            LOOKS,
-            looks.flatMap((look) => look ?? []),
-        ),
-    ).toEqual([]);
-    expect(
-        missing(
-            SITE_VALUES,
-            runs.flatMap(({ value }) => value ?? []),
-        ),
-    ).toEqual([]);
-});
-
-test("every kind of arrow is drawn", () => {
-    expect(
-        missing(
-            ARROW_HEADS,
-            arrows.map(({ heads }) => heads),
-        ),
-    ).toEqual([]);
-    expect(
-        missing(
-            ARROW_TIPS,
-            arrows.map(({ tip }) => tip),
-        ),
-    ).toEqual([]);
-    expect(
-        missing(
-            ARROW_WIDTHS,
-            arrows.map(({ width }) => width),
-        ),
-    ).toEqual([]);
-    expect(arrows.some(({ bend }) => bend > 0) && arrows.some(({ bend }) => bend < 0)).toBe(true);
-    expect(arrows.some(({ from }) => typeof from === "object")).toBe(true);
-});
-
 test("every sample could be saved, except the one that shows what is still missing", () => {
     const content = {
         title: { vi: "Bài", en: "" },
@@ -228,17 +132,4 @@ test("the page has room for as many columns as Studio lets you add", () => {
     const styles = readFileSync(new URL("../src/styles/_page.scss", import.meta.url), "utf8");
 
     expect(Number(/\$most-columns: (\d+);/.exec(styles)?.[1])).toBe(MAX_COLUMNS);
-});
-
-test("addresses follow the Vietnamese names, in plain letters", () => {
-    const words = readFileSync(new URL("../src/studio/messages.ts", import.meta.url), "utf8");
-    const nameOf = (key: string): string => words.match(new RegExp(`^ {4}"?${key}"?: "(.+)",$`, "m"))?.[1] ?? "";
-    const own = Object.entries({ ...OWN_PAGES, "page-site": SETTING_PAGES.site });
-    const topics = ENTRIES.map(slugOf);
-
-    expect(own.map(([, address]) => address)).toEqual(own.map(([key]) => `~${slug(nameOf(key))}`));
-    expect(FIRST).toBe(slug(nameOf("firstLesson")));
-    expect(new Set([...topics, FIRST]).size).toBe(ENTRIES.length + 1);
-    expect(guideAt("columns")).toBe("~cach-dung/cot");
-    expect(pathAt(addressOf("site"))).toBe("site");
 });

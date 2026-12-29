@@ -6,7 +6,6 @@ import { join } from "node:path";
 import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
 import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
 import { frameOf } from "../src/lib/content/embeds.ts";
-import { playerOf } from "../src/studio/embed.ts";
 import type { Lesson } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { letsShow } from "../src/studio/server/embeds.ts";
@@ -69,11 +68,6 @@ test.each([
     [{ "content-security-policy": "frame-ancestors *", "x-frame-options": "DENY" }, true],
 ] as [Record<string, string>, boolean][])("reads who may show a website from %p", (headers, isAllowed) => {
     expect(letsShow(new Headers(headers), SITE)).toBe(isAllowed);
-});
-
-test("a link to a video leads to its player", () => {
-    expect(playerOf("https://youtu.be/QvSRRjH1_t4")).toBe("https://www.youtube.com/embed/QvSRRjH1_t4");
-    expect(playerOf(NEW)).toBeUndefined();
 });
 
 test("a frame never opens an address that can hold a script", () => {

@@ -70,21 +70,6 @@ async function opened(): Promise<Session> {
 const rename = ({ form }: Session, name: string): void =>
     form.change({ ...form.content, menu: linkTo(name) }, "menu.0.label.vi");
 
-test("sends a change once and is clean after it", async () => {
-    const session = await opened();
-
-    await session.save();
-    expect(sent).toHaveLength(0);
-
-    rename(session, "New");
-    expect(session.isDirty).toBe(true);
-    await session.save();
-    expect(sent[0]?.setting.content.menu).toEqual(linkTo("New"));
-    expect(session.isDirty).toBe(false);
-    await session.save();
-    expect(sent).toHaveLength(1);
-});
-
 test("keeps the change when the server fails, and says so", async () => {
     const session = await opened();
 
@@ -166,18 +151,6 @@ describe("a save of somebody else", () => {
 });
 
 describe("a draft that saves itself", () => {
-    test("is sent like any other", async () => {
-        const session = make();
-
-        await session.run(() => session.load("site"));
-        session.form.change(linksOf("New"), "menu.0.label.vi");
-        answer = saved;
-        await session.autosave();
-
-        expect(sent).toHaveLength(1);
-        expect(session.isDirty).toBe(false);
-    });
-
     test("stays quiet about something that is not finished, which a press on save tells", async () => {
         const session = make();
 

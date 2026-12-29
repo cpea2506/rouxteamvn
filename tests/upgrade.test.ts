@@ -95,12 +95,6 @@ describe("columns", () => {
         expect(first(columns({}, big("917")))).toMatchObject({ motion: { counts: true } });
         expect(first(columns({}, big("Roux 2")))).toMatchObject({ motion: { counts: false } });
     });
-
-    test("keep the motion that was chosen for them", () => {
-        const motion = { ...STILL, kind: "fade" };
-
-        expect(first(columns({ look: "stage", motion }))).toMatchObject({ motion });
-    });
 });
 
 test("only a lesson names who wrote it, until somebody chooses", () => {

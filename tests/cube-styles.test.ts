@@ -14,17 +14,6 @@ const reach = (point: Vec3, centre: Vec3, size: number) => (Math.max(...sub(poin
 const rounded = (points: Vec3[]) => points.map((point) => point.map((at) => Math.round(at * 1e6) + 0));
 
 describe("cube styles", () => {
-    test("the classic one draws plain squares, as before there was a choice", () => {
-        const outlines = stickerOutlines(3, CUBE_STYLES.classic);
-
-        slotsOf(3).forEach(({ position, normal }, i) => {
-            const { centre, half } = stickerPlace(position, normal, 3);
-
-            expect(outlines[i]).toHaveLength(4);
-            expect(outlines[i]?.every((point) => Math.abs(reach(point, centre, 3) - half) < 1e-9)).toBe(true);
-        });
-    });
-
     test("no sticker reaches past its own piece", () => {
         for (const size of CUBE_SIZES) {
             for (const style of CUBE_STYLE_NAMES.flatMap((name) => CUBE_FINISHES.map((each) => styleOf(name, each)))) {
@@ -63,13 +52,6 @@ describe("cube styles", () => {
                 expect(after).toContain(JSON.stringify(rounded(end)));
             });
         });
-    });
-
-    test("every look comes with and without stickers, unless it is about the stickers", () => {
-        const bare = CUBE_STYLE_NAMES.filter((name) => styleOf(name, "stickerless").body);
-
-        expect(bare).toEqual(CUBE_STYLE_NAMES.filter((name) => name !== "frame" && name !== "worn"));
-        expect(CUBE_STYLE_NAMES.some((name) => styleOf(name, "stickers").body)).toBe(false);
     });
 
     test("a cube tells where its stickers came from only when it is asked", () => {

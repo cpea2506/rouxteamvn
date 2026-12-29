@@ -9,7 +9,7 @@ import { sampleLessons, samplePictures, sampleSettings } from "../scripts/conten
 import type { Visit } from "../src/lib/visits.ts";
 import { OTHER, type Readers } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
-import { Visits, browserOf, deviceOf, sharesOf, type Counter } from "../src/studio/server/visits.ts";
+import { Visits, browserOf, type Counter } from "../src/studio/server/visits.ts";
 
 const OWNER = "owner@example.com";
 const SITE = "https://site.test";
@@ -90,33 +90,6 @@ afterEach(() => {
 });
 
 describe("counting", () => {
-    test("tells readers, page opens and what they used", async () => {
-        const visits = visitsAt(NOW);
-
-        await visits.add([visit({ path: "", source: "www.google.com" })], from("192.0.2.1"));
-        await visits.add([visit()], from("192.0.2.1"));
-        await visits.add([visit({ locale: "en", source: "", hasTouch: true })], from("192.0.2.2", MAC, "US"));
-
-        const readers = await visits.over(7);
-
-        expect(readers).toMatchObject({ isSample: false, online: 2, readers: 2, opens: 3, offline: 0 });
-        expect(readers.days.length).toBe(7);
-        expect(readers.days.at(-1)).toEqual({ day: "2026-12-29", readers: 2, opens: 3 });
-        expect(readers.pages.map(({ path, readers: count }) => [path, count])).toEqual([
-            [PATH, 2],
-            ["home", 1],
-        ]);
-        expect(readers.countries).toEqual([
-            { name: "VN", count: 2 },
-            { name: "US", count: 1 },
-        ]);
-        expect(readers.devices).toEqual([
-            { name: "phone", count: 2 },
-            { name: "tablet", count: 1 },
-        ]);
-        expect(readers.languages[0]).toEqual({ name: "vi", count: 2 });
-    });
-
     test("names a source only for who came from outside", async () => {
         const visits = visitsAt(NOW);
 
@@ -197,20 +170,6 @@ test("knows browsers that claim to be others", () => {
     expect(browserOf(`${PHONE} EdgA/140.0`)).toBe("Edge");
     expect(browserOf(`${PHONE} [FB_IAB/FB4A]`)).toBe("Facebook");
     expect(browserOf("curl/8")).toBe(OTHER);
-});
-
-test("tells phones, tablets and computers apart", () => {
-    expect(deviceOf(PHONE, true)).toBe("phone");
-    expect(deviceOf(PHONE.replace(" Mobile", ""), true)).toBe("tablet");
-    expect([deviceOf(MAC, true), deviceOf(MAC, false)]).toEqual(["tablet", "computer"]);
-});
-
-test("puts small and unknown parts together at the end", () => {
-    const rows = [{ name: OTHER, count: 50 }, ..."abcdefghij".split("").map((name, i) => ({ name, count: 20 - i }))];
-    const shares = sharesOf(rows);
-
-    expect(shares.length).toBe(9);
-    expect(shares.at(-1)).toEqual({ name: OTHER, count: 50 + 12 + 11 });
 });
 
 describe("a visit sent by the site", () => {

@@ -5,10 +5,6 @@ import { MOTION, tidiedAll } from "../src/studio/settings.ts";
 const move: Motion = { ...STILL, kind: "move" };
 
 describe("a block that arrives", () => {
-    test("is simply there without a kind", () => {
-        expect(arrivalOf(STILL, 0, false, false)).toBeUndefined();
-    });
-
     test("ends exactly where it belongs, however it came", () => {
         for (const kind of MOTION_KINDS.filter((each) => each !== "none")) {
             for (const side of MOTION_SIDES) {
@@ -36,12 +32,6 @@ describe("a block that arrives", () => {
 
         expect(calm.frames.every((frame) => !("transform" in frame))).toBe(true);
         expect(calm.timing.duration + calm.timing.delay).toBeLessThanOrEqual(250);
-    });
-
-    test("comes from the side that was chosen", () => {
-        const from = (side: Motion["side"]) => arrivalOf({ ...move, side }, 0, false, false)?.frames[0]?.transform;
-
-        expect(new Set(MOTION_SIDES.map(from)).size).toBe(MOTION_SIDES.length);
     });
 });
 

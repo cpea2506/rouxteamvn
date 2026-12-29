@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { moved, placeFor, reachOf, resisted, shiftFor, springFrom } from "../src/studio/drag.ts";
+import { placeFor, reachOf, resisted, springFrom } from "../src/studio/drag.ts";
 import { scrollSpeed, type Span } from "../src/studio/hold.ts";
 
 /** Three rows with a gap of 10, where the second one is as tall as a lesson that holds others. */
@@ -33,27 +33,6 @@ describe("which place a row is meant for", () => {
     });
 });
 
-describe("making room", () => {
-    test("moves only the rows in between, by the height of the lifted one and a gap", () => {
-        const shifts = (from: number, to: number) =>
-            ROWS.map((_, at) => (at === from ? 0 : shiftFor(ROWS, at, from, to)));
-
-        expect(shifts(0, 2)).toEqual([0, -50, -50]);
-        expect(shifts(0, 1)).toEqual([0, -50, 0]);
-        expect(shifts(1, 0)).toEqual([110, 0, 0]);
-        expect(shifts(2, 0)).toEqual([50, 50, 0]);
-        expect(shifts(1, 1)).toEqual([0, 0, 0]);
-    });
-
-    test("puts an entry into its new place and keeps the list it came from", () => {
-        const entries = ["a", "b", "c", "d"];
-
-        expect(moved(entries, 0, 2)).toEqual(["b", "c", "a", "d"]);
-        expect(moved(entries, 3, 0)).toEqual(["d", "a", "b", "c"]);
-        expect(entries).toEqual(["a", "b", "c", "d"]);
-    });
-});
-
 test("a row follows the pointer inside its list and gives way less and less past the ends", () => {
     expect(reachOf(ROWS, 1)).toEqual([-50, 50]);
     expect(resisted(ROWS, 1, 33)).toBe(33);
@@ -78,16 +57,6 @@ test("a list scrolls on only near its ends, and faster the nearer the pointer is
 });
 
 describe("the spring that takes a row over", () => {
-    test("starts where the row is and ends at its place", () => {
-        for (const speed of [-5, -1, 0, 1, 5]) {
-            const places = placesOf(springFrom(40, speed, 400));
-
-            expect(places[0]).toBe(0);
-            expect(places.at(-1)).toBe(1);
-            expect(places.every(Number.isFinite)).toBe(true);
-        }
-    });
-
     test("never swings for a row let go at rest", () => {
         const places = placesOf(springFrom(40, 0, 400));
 

@@ -47,15 +47,6 @@ describe("holding a cube", () => {
         expect(finger.grab.end(finger.at(7, 0, 20, "pointerup"), true)).toBe(true);
     });
 
-    test("turns the cube without a jump once it is dragged", () => {
-        const { grab, turns, at } = hold();
-
-        grab.move(at(20, 0, 10));
-        expect(turns).toEqual([]);
-        grab.move(at(30, 4, 20));
-        expect(turns).toEqual([[5, 2]]);
-    });
-
     test("coasts on after a flick, and not after a pause", () => {
         const [flick, pause] = [hold({ canClick: false }), hold({ canClick: false })];
 

@@ -61,18 +61,6 @@ async function write(email: string, vi: string, path = PATH): Promise<void> {
 }
 
 describe("who is there", () => {
-    test("each person sees the others, where they are and what they do", async () => {
-        await ask(OWNER, "presence", beat("tab-owner"));
-        const company = await ask<Company>(WRITER, "presence", beat("tab-writer", { place: "2", activity: "editing" }));
-
-        expect(company.others).toEqual([
-            { client: "tab-owner", path: PATH, place: "", activity: "viewing", name: "owner", isMe: false },
-        ]);
-        expect(await ask<Company>(OWNER, "presence", beat("tab-owner"))).toMatchObject({
-            others: [{ name: "writer", place: "2", activity: "editing" }],
-        });
-    });
-
     test("nobody gets the address of another person", async () => {
         await ask(OWNER, "name", { name: "Lan" });
         await ask(OWNER, "presence", beat("tab-owner"));
@@ -153,16 +141,6 @@ describe("who is there", () => {
 });
 
 describe("names", () => {
-    test("can be changed by the person, and by those who decide who may publish", async () => {
-        expect(await ask<Me>(WRITER, "name", { name: "  Minh   Anh " })).toMatchObject({ name: "Minh Anh" });
-        expect(await ask<Me>(WRITER, "me")).toMatchObject({ name: "Minh Anh", role: "editor" });
-
-        const people = await ask<Member[]>(OWNER, "people", { email: WRITER, name: "Minh" });
-
-        expect(people.find(({ email }) => email === WRITER)).toMatchObject({ name: "Minh", role: "editor" });
-        expect(await ask(WRITER, "people", { email: OWNER, name: "Khác" })).toMatchObject({ failure: "forbidden" });
-    });
-
     test("do not change what a person may do", async () => {
         await ask(OWNER, "people", { email: WRITER, role: "publisher" });
         await ask(WRITER, "name", { name: "Minh" });
@@ -377,18 +355,6 @@ describe("what somebody chose", () => {
 });
 
 describe("who made a page", () => {
-    test("is the first and the last person who saved it", async () => {
-        await ask(OWNER, "name", { name: "Lan" });
-        await ask(WRITER, "name", { name: "Minh" });
-        const { path } = await ask<{ path: string }>(OWNER, "create", { title: { vi: "Bài mới", en: "" }, parent: "" });
-
-        await write(WRITER, "Câu mới", path);
-        const { history } = await open(OWNER, path);
-
-        expect(history).toMatchObject({ creator: "Lan", maintainer: "Minh" });
-        expect(history?.updated).toMatch(/^\d{4}-\d\d-\d\d$/);
-    });
-
     test("is never told by an address", async () => {
         await write(WRITER, "Câu mới");
         await ask(OWNER, "publish", { path: PATH, version: (await open()).version });

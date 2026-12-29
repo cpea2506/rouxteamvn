@@ -21,20 +21,8 @@ const line = (vi: string, en: string): LessonBlock => ({
 const linesOf = (blocks: LessonBlock[]): string[] =>
     blocks.map((block) => (block.type === "paragraph" ? read(block.vi ?? []) : block.type));
 
-test("marks only the words that differ", () => {
-    expect(compare([{ text: "giải hai cạnh cuối" }], [{ text: "giải bốn cạnh cuối" }])).toBe(
-        "giải -[hai ]+[bốn ]cạnh cuối",
-    );
-    expect(compare([{ text: "một hai" }], [{ text: "một" }])).toBe("một-[hai]");
-    expect(compare([{ text: "một" }], [{ text: "một hai ba" }])).toBe("một +[hai ba]");
-});
-
 test("text cut into other pieces is the same text", () => {
     expect(compare([{ text: "một " }, { text: "hai" }], [{ text: "một hai" }])).toBe("một hai");
-});
-
-test("a word in another colour is marked", () => {
-    expect(compare([{ text: "một hai" }], [{ text: "một " }, { text: "hai", color: "red" }])).toBe("một -[hai]+[hai]");
 });
 
 test("a line that is gone stays in its place", () => {

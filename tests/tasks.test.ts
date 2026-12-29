@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
 import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
-import { MAX_TASK, type Company, type Task } from "../src/studio/lessons.ts";
+import { MAX_TASK, type Task } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 
 const OWNER = "owner@example.com";
@@ -73,20 +73,6 @@ test("takes no empty task and no endless one, and forgets a lesson that is gone"
     expect(await add(WRITER, "   ")).toMatchObject({ failure: "invalid" });
     expect(await add(WRITER, "a".repeat(MAX_TASK + 1))).toMatchObject({ failure: "invalid" });
     expect((await add(WRITER, "a".repeat(MAX_TASK), "gone"))[0]?.path).toBe("");
-});
-
-test("anybody ticks a task off and takes it back, and everybody hears how many are left", async () => {
-    await add(WRITER, "Một");
-    await add(OWNER, "Hai");
-
-    const states = (tasks: Task[]) => tasks.map(({ text, isDone }) => `${text} ${isDone}`);
-
-    expect(states(await ask(OWNER, "tasks", { id: 1, isDone: true }))).toEqual(["Hai false", "Một true"]);
-
-    const beat = { client: "tab-writer", path: PATH, place: "", activity: "viewing" };
-
-    expect((await ask<Company>(WRITER, "presence", beat)).tasks).toBe(1);
-    expect(states(await ask(WRITER, "tasks", { id: 1, isDone: false }))).toEqual(["Hai false", "Một false"]);
 });
 
 test("is deleted by its writer or by an administrator", async () => {

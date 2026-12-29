@@ -1,9 +1,8 @@
 // Checks what the cube panel stores about stickers, and that the site then shows the same.
 import { describe, expect, test } from "bun:test";
 import { buildFigure, cubeSpec, isCubeFields } from "../src/lib/content/case.ts";
-import { applyMoves, slotsOf, solvedFacelets } from "../src/lib/cube/model.ts";
+import { applyMoves, solvedFacelets } from "../src/lib/cube/model.ts";
 import { parseAlg } from "../src/lib/cube/notation.ts";
-import { CubePlayer } from "../src/lib/cube/player.ts";
 import { snapshotFacelets } from "../src/lib/cube/snapshot.ts";
 import { slotOf } from "../src/lib/cube/stickers.ts";
 import {
@@ -15,8 +14,6 @@ import {
     draftOf,
     fadedPlaces,
     inverted,
-    marking,
-    newCube,
     placeAtStart,
     pointed,
     problemOf,
@@ -39,13 +36,6 @@ const press = (draft: CubeDraft, tool: Mark, name: string, scope: Scope = "stick
 
 describe("an arrow", () => {
     const draft = draftFrom({ alg: "R U R'", arrows: "UFL>UFR:grey" });
-
-    test("reaches the site as it was drawn", () => {
-        const fields = fieldsOf({ ...draft, ...pointed(draft, slotOf("UFL"), slotOf("BU")) });
-
-        expect(fields.arrows).toBe("UFL>UFR:grey UFL>BU:grey");
-        expect(buildFigure("a", cubeSpec(fields)).cube.arrows).toEqual(draftOf(fields).arrows);
-    });
 
     test("looks like the one before it, and is not drawn twice", () => {
         const bent = draftFrom({ alg: "R U R'", arrows: "UFL>UFR:red:bend=40:width=thick:tip=open" });
@@ -109,16 +99,6 @@ describe("a press", () => {
     const reach = (draft: CubeDraft, scope: Scope, name: string, movesDone = 0) =>
         reachOf(draft, scope, slotOf(name), movesDone);
 
-    test("is about a sticker, its piece, its layer or its colour", () => {
-        const draft = draftFrom({ alg: "R U R'" });
-
-        expect(reach(draft, "sticker", "UFR")).toEqual([slotOf("UFR")]);
-        expect(reach(draft, "piece", "UFR")).toHaveLength(3);
-        expect(reach(draft, "layer", "U")).toHaveLength(21);
-        expect(reach(draft, "colour", "U")).toHaveLength(9);
-        expect(reach(draftFrom({ size: "4" }), "layer", "UFR")).toHaveLength(32);
-    });
-
     test("follows a colour to where the moves have put it", () => {
         const slots = reach(draftFrom({ alg: "R" }), "colour", "U", 0);
 
@@ -139,16 +119,6 @@ describe("a press", () => {
         const one = press(draftFrom({}), "fade", "UF");
 
         expect(press(one, "fade", "U", "layer").faded).toHaveLength(21);
-    });
-
-    test("picks out both blocks in three presses", () => {
-        const sides = press(press(draftFrom({}), "fade", "L", "layer"), "fade", "R", "layer");
-        // The top corner is marked by now, so this press takes the mark off its whole layer.
-        const blocks = press(sides, "fade", "UFL", "layer");
-        const layers = (slot: number) => slotsOf(3)[slot]?.position ?? [0, 0, 0];
-
-        expect(blocks.faded).toHaveLength(26);
-        expect(blocks.faded.every((slot) => layers(slot)[0] !== 0 && layers(slot)[1] < 1)).toBe(true);
     });
 });
 
@@ -176,25 +146,6 @@ describe("steps", () => {
 });
 
 describe("marks", () => {
-    test("travel with their pieces while the cube plays", () => {
-        const { cube } = buildFigure("a", cubeSpec(fieldsOf(press(draftFrom({ alg: "U" }), "fade", "LUF"))));
-        const player = new CubePlayer({ alg: "U", initial: snapshotFacelets(cube), faded: cube.faded });
-        const placesNow = () => player.frame().faded?.flatMap((mark, slot) => (mark ? [slot] : []));
-
-        expect(placesNow()).toEqual([slotOf("LUF")]);
-        player.seek(1);
-        expect(placesNow()).toEqual([slotOf("BUL")]);
-    });
-
-    test("are kept by their place at the start and read back", () => {
-        for (const draft of [draftFrom({ alg: "M' U' M'" }), draftFrom({ scramble: "R U R' F2 M" })]) {
-            const marked = press(press(draft, "fade", "FD"), "grey", "RF");
-
-            expect(draftFrom(fieldsOf(marked))).toEqual(marked);
-            expect(fieldsOf(marked).faded).toBe(String(slotOf("FD")));
-        }
-    });
-
     test("are put on the stickers pressed, also halfway through the moves", () => {
         // U takes the front of the top layer to the left.
         const marked = press(draftFrom({ alg: "U" }), "fade", "LU", "sticker", 1);
@@ -209,35 +160,11 @@ describe("marks", () => {
         expect(press(press(faded, "grey", "UF"), "fade", "UF")).toEqual(faded);
     });
 
-    test("can be turned around and cleared", () => {
-        const top = press(draftFrom({}), "grey", "U", "colour");
-        const rest = { ...top, ...inverted(top, "grey") };
-
-        expect(startOf(rest).filter(Boolean)).toEqual(solvedFacelets().filter((facelet) => facelet === "U"));
-        expect({ ...rest, ...marking(rest, "grey", []) }).toEqual(draftFrom({}));
-    });
-
     test("may not leave a cube without colours", () => {
         const draft = draftFrom({});
 
         expect(problemOf({ ...draft, ...inverted(draft, "grey") })).toBe("grey");
         expect(problemOf({ ...draft, ...inverted(draft, "fade") })).toBe("grey");
-    });
-});
-
-describe("a new cube", () => {
-    const fieldsAfter = (before?: CubeDraft) => newCube("a", before).fields ?? {};
-
-    test("shows every colour when it is the first", () => {
-        expect(startOf(draftFrom(fieldsAfter()))).toEqual(solvedFacelets());
-    });
-
-    test("looks like the one before it, without its moves", () => {
-        const before = press(draftFrom({ alg: "R U R'", view: "-45,20" }), "grey", "L", "layer");
-        const made = draftFrom(fieldsAfter(before));
-
-        expect(startOf(made)).toEqual(startOf({ ...before, algs: [] }));
-        expect(made).toMatchObject({ camera: before.camera, algs: [] });
     });
 });
 

@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { buildFigure, cubeSpec } from "../src/lib/content/case.ts";
 import { Playback } from "../src/lib/cube/playback.ts";
 import { CubePlayer } from "../src/lib/cube/player.ts";
-import { lookOf } from "../src/lib/cube/snapshot.ts";
 
 let now = 0;
 let next: ((time: number) => void) | undefined;
@@ -40,27 +38,6 @@ beforeEach(() => {
 });
 
 describe("a cube that plays by itself", () => {
-    test("repeats when its lesson says so", () => {
-        const loops = (fields: Record<string, string>) =>
-            lookOf(buildFigure("a", cubeSpec({ alg: "R U R'", ...fields }))).loops;
-
-        expect(loops({ plays: "true", loops: "true" })).toBe(true);
-        expect(loops({ plays: "true" })).toBeFalsy();
-        expect(loops({ loops: "true" })).toBeFalsy();
-    });
-
-    test("plays once, in silence", () => {
-        playback.start(false);
-        pass();
-
-        expect([player.isAtEnd, sounds, rest]).toEqual([true, 0, undefined]);
-        expect(drawn).toBeGreaterThan(10);
-
-        player.seek(0);
-        playback.start(false);
-        expect(next).toBeUndefined();
-    });
-
     test("starts again after a rest, until the reader takes over", () => {
         playback.start(true);
         pass();

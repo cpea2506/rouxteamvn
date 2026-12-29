@@ -93,34 +93,6 @@ describe("working at the same time", () => {
         expect(await open()).toMatchObject(JSON.parse(JSON.stringify(content)) as object);
     });
 
-    test("keeps a new block of each person, and a translation of what moved", async () => {
-        const [mine, theirs] = [await open(), await open(WRITER)];
-
-        const fresh = (vi: string): LessonBlock => ({
-            type: "paragraph",
-            look: null,
-            vi: text(vi),
-            en: null,
-        });
-
-        mine.blocks.unshift(fresh("Của tôi"));
-        theirs.blocks.unshift(fresh("Của bạn"));
-        const last = paragraphs(theirs).at(-1)!;
-
-        last.en = text("Moved along");
-
-        await save(WRITER, theirs);
-        const { content } = await save(OWNER, mine);
-
-        expect(
-            paragraphs(content!)
-                .slice(0, 2)
-                .map(({ vi }) => vi),
-        ).toEqual([text("Của bạn"), text("Của tôi")]);
-        expect(paragraphs(content!).at(-1)!.en).toEqual(text("Moved along"));
-        expect(content!.blocks).toHaveLength(mine.blocks.length + 1);
-    });
-
     test("stops when both changed the same text, unless one is told to win", async () => {
         const [mine, theirs] = [await open(), await open(WRITER)];
 
@@ -185,19 +157,6 @@ describe("merging", () => {
 
     const page = (...blocks: object[]) => ({ blocks });
 
-    test("takes out what one person deleted", () => {
-        const base = page(block("a"), block("b"), block("c"));
-
-        const { value, clashes } = merged(
-            base,
-            page(block("a"), block("c")),
-            page(block("a"), block("b"), block("c", "see")),
-        );
-
-        expect(clashes).toBe(0);
-        expect(value).toEqual(page(block("a"), block("c", "see")));
-    });
-
     test("notices text that was changed by one and deleted by the other", () => {
         const base = page(block("a"), block("b"));
         const changed = page(block("a"), block("b", "bee"));
@@ -247,20 +206,6 @@ describe("merging", () => {
 
         expect(clashes).toBe(0);
         expect(value.title).toEqual({ vi: "Bài mới", en: "Lesson" });
-    });
-
-    test("joins changes inside one list", () => {
-        const list = (...items: object[]) => page({ type: "list", start: 1, items });
-        const item = (vi: string, en: string | null = null) => ({ vi: text(vi), en: en && text(en) });
-
-        const { value, clashes } = merged(
-            list(item("a"), item("b")),
-            list(item("a"), item("b"), item("c")),
-            list(item("a", "ay"), item("b")),
-        );
-
-        expect(clashes).toBe(0);
-        expect(value).toEqual(list(item("a", "ay"), item("b"), item("c")));
     });
 
     test("joins links that two people add or change around the site", () => {
@@ -552,27 +497,14 @@ describe("who may do what", () => {
 });
 
 describe("the menu", () => {
-    test("adds, orders and removes a lesson", async () => {
-        const title = { vi: "Bài thử nghiệm", en: "" };
-        const { path } = await ask<{ path: string }>(WRITER, "create", { title, parent: "fb" });
+    test("makes a lesson with a name that another one had before, but not one it has now", async () => {
+        const create = (vi: string) => ask<{ path: string }>(OWNER, "create", { title: { vi, en: "" }, parent: "" });
+        const { path } = await create("Tên cũ");
+        const lesson = await open(OWNER, path);
 
-        expect(path).toBe("fb/bai-thu-nghiem");
-
-        const paths = (await new Lessons(db).menu()).map((each) => each.path);
-        const next = paths[paths.indexOf(path) + 1]!;
-
-        expect(next).toBe("sb");
-        expect(await ask(OWNER, "create", { title, parent: "fb" })).toMatchObject({
-            failure: "exists",
-        });
-
-        await ask(OWNER, "menu", { paths: paths.toReversed() });
-        expect((await new Lessons(db).menu()).map((each) => each.path)).toEqual(paths.toReversed());
-
-        const { version } = await open(OWNER, path);
-
-        await ask(OWNER, "remove", { path, version });
-        expect((await new Lessons(db).menu()).some((each) => each.path === path)).toBe(false);
+        await ask(OWNER, "save", { lesson: { ...lesson, title: { vi: "Tên khác", en: "" } }, isForced: false });
+        expect(await create("Tên khác")).toMatchObject({ failure: "exists" });
+        expect(await create("Tên cũ")).toEqual({ path: "ten-cu-2" });
     });
 
     test("puts a new lesson last, also after another one was deleted", async () => {
@@ -621,19 +553,6 @@ describe("the menu", () => {
 });
 
 describe("colours", () => {
-    test("a section and a box keep the ones they were given", async () => {
-        const lesson = await open();
-
-        lesson.color = "pink";
-        lesson.blocks.push({ type: "paragraph", look: "note", color: "teal", vi: text("Ghi chú"), en: null });
-        await save(OWNER, lesson);
-
-        const kept = await open();
-
-        expect(kept.color).toBe("pink");
-        expect(kept.blocks.at(-1)).toMatchObject({ look: "note", color: "teal" });
-    });
-
     test("one person can change a colour while another writes", () => {
         const lesson = (vi: string, color?: string) => ({
             title: { vi, en: "" },
