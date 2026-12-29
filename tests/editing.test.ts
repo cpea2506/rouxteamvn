@@ -93,11 +93,11 @@ class Editor {
     }
 
     /** Presses a key as the browser would, telling whether the editor answers it. */
-    press(key: string, shiftKey = false, ctrlKey = false): boolean {
+    press(key: string, shiftKey = false, held: "ctrlKey" | "metaKey" | "" = ""): boolean {
         const event = {
             key,
             shiftKey,
-            ctrlKey,
+            ...(held && { [held]: true }),
             keyCode: 0,
             preventDefault() {},
         } as unknown as KeyboardEvent;
@@ -191,7 +191,8 @@ describe("translations follow their text", () => {
     test("typing over one selected English text keeps its Vietnamese", () => {
         const editor = new Editor([text("một", "one")], "en").cursor(2);
 
-        expect(editor.press("a", false, true)).toBe(true);
+        // A Mac has a use of its own for Ctrl and A, so its key comes first.
+        expect(editor.press("a", false, "metaKey") || editor.press("a", false, "ctrlKey")).toBe(true);
         editor.dispatch(editor.state.tr.insertText("two"));
         expect(editor.blocks).toBe("p:một/two");
     });
