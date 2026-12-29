@@ -988,7 +988,14 @@
         display: grid;
 
         // The panel only widens with room to spare, so the toolbar keeps its one row.
-        --side: clamp(350px, 100vw - 930px, 400px);
+        --side: clamp(350px, 100vw - 1114px, 400px);
+        --list: #{$list};
+        grid-template-columns: var(--list) minmax(0, 1fr) var(--side);
+        transition: grid-template-columns var(--slow) var(--ease);
+
+        @include below(1365px) {
+            --side: 316px;
+        }
         --list: #{$list};
         grid-template-columns: var(--list) minmax(0, 1fr) var(--side);
         transition: grid-template-columns var(--slow) var(--ease);

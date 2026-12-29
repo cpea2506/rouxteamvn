@@ -169,7 +169,7 @@ describe("what is refused", () => {
     });
 
     test("drops what a form has no place for", async () => {
-        const [site, practice] = [await open(), await openPage("practice")];
+        const [site, practice] = [await open(), await openPage("practice/cmll")];
 
         Object.assign(site.content, { script: "alert(1)" });
         Object.assign(partOf(practice, "practice"), { script: "alert(1)" });
@@ -177,7 +177,7 @@ describe("what is refused", () => {
         await saveHome(practice);
 
         expect((await open()).content).not.toHaveProperty("script");
-        expect(partOf(await openPage("practice"), "practice")).not.toHaveProperty("script");
+        expect(partOf(await openPage("practice/cmll"), "practice")).not.toHaveProperty("script");
     });
 
     test("a link to a lesson that is not on the site", async () => {
@@ -202,7 +202,7 @@ test("keeps the home page and the pages that the whole site links to", async () 
 });
 
 test("finds the pages a form leads to", () => {
-    expect(pagesIn(WIDGETS.practice, partOf(samplePage("practice"), "practice"))).toEqual(["cmll/all-cmll"]);
+    expect(pagesIn(WIDGETS.practice, partOf(samplePage("practice/cmll"), "practice"))).toEqual(["cmll/all-cmll"]);
 });
 
 test("counts a cube that was added in Studio among the cases to practise", () => {

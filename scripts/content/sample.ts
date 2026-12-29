@@ -311,15 +311,6 @@ const solving: LessonBlock[] = [
                     least: 1,
                     most: 10,
                 },
-                {
-                    name: both("F2B", "F2B"),
-                    part: BLOCK,
-                    pieces: `${LEFT} ${RIGHT}`,
-                    placed: "",
-                    moves: EVERY_TURN,
-                    least: 1,
-                    most: 10,
-                },
             ],
         },
     }),
@@ -327,6 +318,9 @@ const solving: LessonBlock[] = [
 
 /** Leaves only the page itself, without the menus and lists of a lesson. */
 const ALONE: PageLayout = { width: "medium", hides: [...PAGE_PARTS] };
+
+/** Keeps the list of lessons beside an exercise, which is no step on the way through them. */
+const EXERCISE: PageLayout = { width: "narrow", hides: ["crumbs", "outline", "report", "pager"] };
 
 const LESSONS: [path: string, vi: string, en: string, blocks: LessonBlock[], layout?: PageLayout][] = [
     [HOME, "Trang chủ", "Home", home, ALONE],
@@ -356,8 +350,9 @@ const LESSONS: [path: string, vi: string, en: string, blocks: LessonBlock[], lay
     ["oh", "OH", "OH", intro("OH")],
     ["nangcao", "Nâng cao", "Advanced", intro("Advanced")],
     ["contact", "Liên hệ", "Contact", contact, ALONE],
-    ["practice", "Luyện tập", "Practice", practice, { hides: PAGE_PARTS.filter((part) => part !== "title") }],
-    ["solving", "Luyện giải khối", "Block trainer", solving, { hides: PAGE_PARTS.filter((part) => part !== "title") }],
+    ["practice", "Luyện tập", "Practice", []],
+    ["practice/cmll", "Nhận biết CMLL", "CMLL recognition", practice, EXERCISE],
+    ["practice/blocks", "Luyện giải khối", "Block trainer", solving, EXERCISE],
     ["favourites", "Yêu thích", "Favourites", [widget({ kind: "favourites", data: {} })], { hides: ["menu"] }],
 ];
 
@@ -370,11 +365,11 @@ export const sampleLessons: PublishedLesson[] = LESSONS.map(([path, vi, en, bloc
 
 const SETTINGS: Settings = {
     site: {
-        menu: [
-            { label: both("Luyện tập", "Practice"), href: "/practice" },
+        menu: [{ label: both("Diễn đàn", "Forum"), href: "https://example.com/forum" }],
+        links: [
+            { label: both("Xem bản lưu trữ", "View the archive"), href: "https://example.com/" },
             { label: both("Liên hệ", "Contact"), href: "/contact" },
         ],
-        links: [{ label: both("Xem bản lưu trữ", "View the archive"), href: "https://example.com/" }],
     },
 };
 

@@ -2,6 +2,7 @@
     import { onMount, tick, untrack } from "svelte";
     import LoadFailed from "./lib/LoadFailed.svelte";
     import Footer from "./lib/Footer.svelte";
+    import Icon from "./lib/Icon.svelte";
     import LessonList from "./lib/LessonList.svelte";
     import LearnedCount from "./lib/LearnedCount.svelte";
     import Pane from "./lib/Pane.svelte";
@@ -26,6 +27,7 @@
     import type { PageBundle } from "./lib/content/translations.ts";
     import {
         accentOf,
+        favouritesPath,
         hasPage,
         loadBundle,
         loadCubes,
@@ -211,6 +213,16 @@
 
 <div class={["shell", { listed: shows("lists") }]}>
     <Pane {pane} isOver={!shows("lists")}>
+        {#if favouritesPath}
+            <a
+                class={["favourites", { current: route.path === favouritesPath }]}
+                href={href(favouritesPath)}
+                aria-current={route.path === favouritesPath ? "page" : undefined}
+                onclick={() => (pane.isOpen = false)}
+            >
+                <Icon name="favourite" size={18} />{titleOf(favouritesPath)}
+            </a>
+        {/if}
         <LessonList
             nodes={nav()}
             path={route.path}
@@ -327,6 +339,25 @@
 
     .home {
         @include text-link;
+    }
+
+    // Only where the bar on top has no room for its star.
+    .favourites {
+        display: none;
+
+        @include below($phone) {
+            @include menu-item;
+
+            flex: none;
+            width: auto;
+            margin: 8px 12px 0;
+            font-weight: 600;
+            text-decoration: none;
+
+            &.current {
+                @include current;
+            }
+        }
     }
     @include below($parts) {
         .page.outlined {

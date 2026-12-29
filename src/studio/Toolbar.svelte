@@ -47,7 +47,7 @@
     let { editor, lessons, oncube, onpicture, embedMenu }: Props = $props();
 
     /** Widths of the bar, in pixels, from which it can show more without a second row. */
-    const ROOM = { small: 710, full: 880, lists: 960, words: 1230 };
+    const ROOM = { small: 750, full: 920, lists: 995, words: 1230 };
 
     const ALIGNMENTS = ["start", "center", "end"] as const;
 

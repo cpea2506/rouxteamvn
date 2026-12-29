@@ -98,6 +98,26 @@ test("English pages show the English names of cubes, in the search as well", () 
     });
 });
 
+test("an exercise is in the menu and not on the way through the lessons, and favourites are found", () => {
+    const layout = { hides: ["pager" as const] };
+    const favourites: LessonBlock = { type: "widget", kind: "favourites", data: {} };
+
+    const pages = Object.fromEntries(
+        [
+            bundle("bai", "Bài", "Lesson", heading("Có chữ", null, "co-chu")),
+            bundle("luyen", "Luyện", "Practice", heading("Có chữ", null, "co-chu-2")),
+            bundle("dau-sao", "Yêu thích", "Favourites", favourites),
+        ].map(({ page }) => [page.path, page.path === "bai" ? page : { ...page, layout }]),
+    );
+
+    const own = { ...buildNav(pages, ["bai", "luyen"]), pages, search: [] };
+    const index = JSON.parse(appDataOf(own, [], settingsOf(sampleSettings))["index.json"]!) as SiteIndex;
+
+    expect(shapeOf(index.nav)).toBe("bai luyen");
+    expect(index.order).toEqual(["bai"]);
+    expect(index.favourites).toBe("dau-sao");
+});
+
 test("a page without content leads to the first lesson under it that has some", () => {
     const blank: LessonBlock = { type: "paragraph", look: null, vi: [{ text: " " }], en: null };
     const filled = heading("Có chữ", null, "co-chu");

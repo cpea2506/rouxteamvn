@@ -250,6 +250,8 @@ export interface SiteIndex {
     titles: Localized<Record<string, string>>;
     /** Colours chosen for sections, by the path of their main item. */
     colors: Record<string, string>;
+    /** The page that shows what a reader marked, if there is one. */
+    favourites?: string;
     settings: Settings;
     /** Ids of the cubes with an algorithm, which the progress count of a menu entry reads. */
     learnable: Record<string, string[]>;

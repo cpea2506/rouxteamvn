@@ -4,7 +4,7 @@
 $tree: 1180px;
 
 // Grows with enlarged text, or the names would break inside a word.
-$list: max(230px, min(14.375rem, 22vw));
+$list: max(264px, min(16.5rem, 22vw));
 
 // Below this the parts of a page are behind a button, so the text beside the list keeps its room.
 $parts: 1400px;
@@ -12,6 +12,7 @@ $parts: 1400px;
 // Below this the bar on top has room only for what matters most.
 $bar: 780px;
 $narrow: 640px;
+$phone: 480px;
 
 // Covers the page behind a drawer or a window, dark in both themes.
 $cover: #{"rgb(10 10 14 / 0.4)"};
@@ -770,10 +771,10 @@ $at-once: linear(0.01, 1);
     align-items: baseline;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 10px;
+    padding: 7px 10px;
     border-radius: var(--radius-small);
     color: var(--muted);
-    font-size: var(--size-small);
+    font-size: var(--size-control);
     line-height: var(--leading-control);
     text-decoration: none;
     transition:
@@ -787,7 +788,6 @@ $at-once: linear(0.01, 1);
     &:global(.top) {
         padding: 8px 10px 8px 22px;
         color: var(--ink);
-        font-size: var(--size-control);
         font-weight: 600;
         position: relative;
 
@@ -827,11 +827,9 @@ $at-once: linear(0.01, 1);
     }
 }
 
-// The rail that ties the lessons of one section together.
-@mixin lesson-rail {
-    margin: 2px 0 8px 15px;
-    padding-left: 10px;
-    border-left: 1px solid var(--line-strong);
+// The lessons of one section start below its name, which ties them together without a line.
+@mixin lesson-indent {
+    margin-left: 12px;
 }
 
 // A list whose rows can be picked up by their grip, moved by `sortable` in `src/studio/drag.ts`.

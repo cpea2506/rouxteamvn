@@ -7,7 +7,8 @@
     import { t } from "./i18n.svelte.ts";
     import { SITE } from "./identity.ts";
     import type { LessonPane } from "./lesson-pane.svelte.ts";
-    import { href } from "./router.svelte.ts";
+    import { href, route } from "./router.svelte.ts";
+    import { favouritesPath, titleOf } from "./site.ts";
     import { isMac } from "./system.ts";
 
     interface Props {
@@ -47,6 +48,18 @@
         </button>
 
         <Languages />
+
+        {#if favouritesPath}
+            <a
+                class={["icon-button favourites", { active: route.path === favouritesPath }]}
+                href={href(favouritesPath)}
+                aria-current={route.path === favouritesPath ? "page" : undefined}
+                aria-label={titleOf(favouritesPath)}
+                data-tip={titleOf(favouritesPath)}
+            >
+                <Icon name="favourite" />
+            </a>
+        {/if}
 
         <button
             type="button"
@@ -132,7 +145,12 @@
     }
 
     // The name stands in two lines before it gives way to the controls, which a phone needs more.
-    @include below(480px) {
+    // The favourites are in the list of lessons there.
+    @include below($phone) {
+        .favourites {
+            display: none;
+        }
+
         .name {
             display: inline-grid;
             font-size: var(--size-small);

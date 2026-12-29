@@ -1,7 +1,7 @@
-import { figuresIn } from "../../src/lib/content/figures.ts";
+import { figuresIn, flat } from "../../src/lib/content/figures.ts";
 import type { Settings } from "../../src/lib/content/settings.ts";
 import type { PageBundle, TranslatedSite } from "../../src/lib/content/translations.ts";
-import type { SearchEntry, Site, SiteIndex } from "../../src/lib/content/types.ts";
+import type { Page, SearchEntry, Site, SiteIndex } from "../../src/lib/content/types.ts";
 import { LOCALES, SOURCE, TRANSLATIONS, localized, type Localized } from "../../src/lib/types.ts";
 import { HOME } from "../../src/studio/lessons.ts";
 import { leadsOf } from "./site-index.ts";
@@ -37,16 +37,21 @@ function searchIn(site: Site, translated: TranslatedSite | undefined): SearchEnt
     ];
 }
 
+const showsFavourites = ({ blocks }: Page): boolean =>
+    flat(blocks).some((block) => block.type === "widget" && block.kind === "favourites");
+
 function buildIndex(site: Site, translated: Translated, settings: Settings): SiteIndex {
     const pages = Object.values(site.pages);
     const leads = leadsOf(site.nav, site.pages);
 
     return {
         nav: site.nav,
-        order: site.order.filter((path) => !(path in leads)),
+        // A page without the way to the next one is no step on the way through the lessons.
+        order: site.order.filter((path) => !(path in leads) && !site.pages[path]?.layout?.hides?.includes("pager")),
         leads,
         titles: localized((locale) => titlesOf((locale === SOURCE ? site.pages : translated[locale]?.pages) ?? {})),
         colors: Object.fromEntries(pages.flatMap(({ path, color }) => (color ? [[path, color]] : []))),
+        favourites: pages.find(showsFavourites)?.path,
         settings,
         learnable: Object.fromEntries(
             pages.map((page) => [

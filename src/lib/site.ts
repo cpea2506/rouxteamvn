@@ -27,7 +27,7 @@ const titled = (locale: Locale, nodes: NavNode[]): NavNode[] =>
 
 const NAVS = localized((locale) => titled(locale, index.nav));
 
-export const { settings } = index;
+export const { settings, favourites: favouritesPath } = index;
 export const nav = (): NavNode[] => NAVS[i18n.locale];
 /** Paths of all pages, where the home page has none and the ones outside the menu come last. */
 export const pagePaths: readonly string[] = [...new Set([...index.order, ...Object.keys(index.titles[SOURCE])])];

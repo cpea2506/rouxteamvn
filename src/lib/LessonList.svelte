@@ -158,7 +158,7 @@
         @include sortable(".row");
 
         ul {
-            @include lesson-rail;
+            @include lesson-indent;
         }
     }
 
@@ -176,7 +176,7 @@
     }
 
     .scroller > ul > li {
-        margin-bottom: 4px;
+        margin-bottom: 10px;
     }
 
     // Only the lessons scroll, so what stands above and below them stays in view.
@@ -199,7 +199,7 @@
         overflow-wrap: anywhere;
 
         @media (pointer: fine) {
-            padding-block: calc(6px * var(--room, 1));
+            padding-block: calc(7px * var(--room, 1));
 
             &:global(.top) {
                 padding-block: calc(8px * var(--room, 1));
