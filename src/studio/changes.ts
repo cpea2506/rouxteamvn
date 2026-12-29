@@ -1,11 +1,11 @@
 // Lists what differs between two copies of a lesson beside what the marked page shows.
 import { plain } from "../lib/content/runs.ts";
-import { LOCALES, type Locale, type Localized } from "../lib/types.ts";
+import { LOCALES, SOURCE, TRANSLATIONS, type Locale, type Localized } from "../lib/types.ts";
 import { flat } from "../lib/content/figures.ts";
 import type { CubeBlock, LessonBlock, WidgetBlock, Words } from "./lessons.ts";
 import { WIDGETS, leavesOf } from "./settings.ts";
 import { placesIn, stable } from "./shared/merge.ts";
-import type { Stored } from "./shared/pages.ts";
+import { wordsIn as textsIn, type Stored } from "./shared/pages.ts";
 
 interface Change {
     /** Set for words of one language. */
@@ -144,4 +144,24 @@ export function changesBetween(shown: Locale, before: Stored, after: Stored): Ch
             return block.type === "grid" ? cubesOf(shown, was, block) : changesOf(shown, was, block);
         }),
     ];
+}
+
+/** Lists translations that stayed as they were while their original was rewritten. */
+export function outdatedBetween(before: Stored, after: Stored): Change[] {
+    const [old, now] = [textsIn(before.blocks), textsIn(after.blocks)];
+    const places = placesIn(old, now);
+
+    return now.flatMap((words, i) => {
+        const was = old[places.indexOf(i)];
+
+        if (!was || wordsIn(SOURCE, was) === wordsIn(SOURCE, words)) {
+            return [];
+        }
+
+        return TRANSLATIONS.flatMap((locale) => {
+            const text = wordsIn(locale, words);
+
+            return text && text === wordsIn(locale, was) ? [{ locale, before: text, after: text }] : [];
+        });
+    });
 }

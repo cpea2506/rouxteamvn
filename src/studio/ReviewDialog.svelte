@@ -9,7 +9,7 @@
     import { sectionColor } from "../lib/sections.ts";
     import ChangeList from "./ChangeList.svelte";
     import PreviewDialog from "./PreviewDialog.svelte";
-    import { changesBetween } from "./changes.ts";
+    import { changesBetween, outdatedBetween } from "./changes.ts";
     import { copiesOf } from "./copies.ts";
     import { store, type Lesson, type LessonLink } from "./lessons.ts";
     import { markedBlocks } from "./marks.ts";
@@ -74,8 +74,9 @@
     const changes = $derived(
         lesson && live ? [...sharedChange, ...layoutChange, ...changesBetween(i18n.locale, live, lesson)] : [],
     );
+    const outdated = $derived(lesson && live ? outdatedBetween(live, lesson) : []);
     const isRecoloured = $derived(Boolean(live) && live?.color !== lesson?.color);
-    const hasSummary = $derived(changes.length > 0 || isRecoloured);
+    const hasSummary = $derived(changes.length > 0 || outdated.length > 0 || isRecoloured);
     const isSame = $derived(!changes.length && !isRecoloured && stable(live?.blocks) === stable(lesson?.blocks));
 
     /** The page as the site builds it from the same copy. */
@@ -179,6 +180,10 @@
                     </p>
                 {/if}
                 <ChangeList {changes} />
+                {#if outdated.length}
+                    <p class="outdated"><Icon name="info" size={16} />{say("outdated")}</p>
+                    <ChangeList changes={outdated} />
+                {/if}
             </div>
         {/if}
         {#key isMarking}
@@ -208,6 +213,14 @@
         margin-bottom: 32px;
         padding-bottom: 20px;
         border-bottom: 1px solid var(--line);
+    }
+
+    .outdated {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin: 0;
+        font-weight: 600;
     }
 
     .colors {

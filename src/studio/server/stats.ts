@@ -1,25 +1,11 @@
 // Counts what is in the lessons, so an editor sees where work is left.
-import { flat } from "../../lib/content/figures.ts";
 import { plain } from "../../lib/content/runs.ts";
 import { hasVietnamese } from "../../lib/text.ts";
 import { SOURCE, TRANSLATIONS } from "../../lib/types.ts";
-import type { LessonBlock, LessonStats, Words } from "../lessons.ts";
-import { cubesIn } from "../shared/pages.ts";
+import type { LessonStats, Words } from "../lessons.ts";
+import { cubesIn, wordsIn } from "../shared/pages.ts";
 import { storedFrom } from "../shared/upgrade.ts";
 import type { Database } from "./drafts.ts";
-
-const wordsIn = (blocks: LessonBlock[]): Words[] =>
-    flat(blocks).flatMap((block): Words[] => {
-        switch (block.type) {
-            case "heading":
-            case "paragraph":
-                return [block];
-            case "list":
-                return block.items.flatMap((item) => [item, ...(item.children?.items ?? [])]);
-            default:
-                return [];
-        }
-    });
 
 /** Tells whether a text still needs a translator, which moves and names in plain letters do not. */
 const isUntranslated = (words: Words): boolean =>

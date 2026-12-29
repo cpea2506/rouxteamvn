@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { sampleLessons } from "../scripts/content/sample.ts";
 import type { Run } from "../src/lib/content/types.ts";
-import { changesBetween } from "../src/studio/changes.ts";
+import { changesBetween, outdatedBetween } from "../src/studio/changes.ts";
 import type { LessonBlock } from "../src/studio/lessons.ts";
 import { markedBlocks, markedRuns } from "../src/studio/marks.ts";
 
@@ -104,4 +104,31 @@ test("what took the place of another kind of block leaves nothing out", () => {
 
     expect(textsOf(markedBlocks("vi", [list], [line("q", "q")]))).toEqual(["-[q]", "-[w]", "+[q]"]);
     expect(textsOf(markedBlocks("vi", [list], [{ ...list, start: 5 }]))).toEqual(["+[q]", "+[w]"]);
+});
+
+test("a translation is listed while only its original was rewritten", () => {
+    const names = { title: { vi: "t", en: "t" }, banner: { vi: "", en: "" } };
+    const item = (vi: string, en: string | null) => ({ vi: [{ text: vi }], en: en === null ? null : [{ text: en }] });
+
+    const list = (vi: string): LessonBlock => ({
+        type: "list",
+        ordered: false,
+        start: 1,
+        items: [item(vi, "x"), item("b", "y")],
+    });
+
+    const outdated = (before: LessonBlock[], after: LessonBlock[]) =>
+        outdatedBetween({ ...names, blocks: before }, { ...names, blocks: after }).map(({ after: text }) => text);
+
+    expect(outdated([line("a", "x")], [line("a2", "x")])).toEqual(["x"]);
+    expect(outdated([list("a")], [line("new", "n"), list("a2")])).toEqual(["x"]);
+    // Both rewritten, only the translation rewritten, and never translated.
+    expect(outdated([line("a", "x")], [line("a2", "x2")])).toEqual([]);
+    expect(outdated([line("a", "x")], [line("a", "x2")])).toEqual([]);
+    expect(
+        outdated(
+            [{ type: "paragraph", look: null, ...item("a", null) }],
+            [{ type: "paragraph", look: null, ...item("a2", null) }],
+        ),
+    ).toEqual([]);
 });

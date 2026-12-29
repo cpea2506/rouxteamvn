@@ -1203,6 +1203,10 @@ export const ENTRIES: Entry[] = [
                 "Click VI or EN at the top. The lesson and Studio itself both change.",
             ),
             w("Gõ bản dịch thay cho chữ đang được đánh dấu.", "Type the translation over the text that is marked."),
+            w(
+                "Đặt con trỏ vào một đoạn. Cuối bảng bên cạnh hiện đoạn đó ở ngôn ngữ kia để bạn đối chiếu.",
+                "Place the cursor in a passage. The bottom of the panel shows it in the other language, so you can compare.",
+            ),
         ],
         samples: [],
         properties: [],

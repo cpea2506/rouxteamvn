@@ -28,6 +28,20 @@ export const textIn = (locale: Locale, words: Words): Run[] =>
 export const cubesIn = (blocks: LessonBlock[]): CubeBlock[] =>
     flat(blocks).flatMap((block) => (block.type === "grid" ? block.cubes : []));
 
+/** Lists every text that is written apart for each language, in the order of the page. */
+export const wordsIn = (blocks: LessonBlock[]): Words[] =>
+    flat(blocks).flatMap((block): Words[] => {
+        switch (block.type) {
+            case "heading":
+            case "paragraph":
+                return [block];
+            case "list":
+                return block.items.flatMap((item) => [item, ...(item.children?.items ?? [])]);
+            default:
+                return [];
+        }
+    });
+
 const markOf = ({ mark }: { mark?: Mark }) => (mark ? { mark } : {});
 
 const cubeOf = ({ id, fields }: CubeBlock): Cube => ({ type: "figure", ...buildFigure(id, cubeSpec(fields)) });

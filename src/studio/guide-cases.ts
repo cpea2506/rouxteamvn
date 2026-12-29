@@ -421,6 +421,16 @@ export const CASES: Record<Topic, Case[]> = {
             ["A paragraph has no English yet", "English readers see the Vietnamese one. Studio marks it for you."],
         ),
         on(
+            [
+                "Sửa bản tiếng Việt mà quên bản tiếng Anh",
+                "Cửa sổ {@review} liệt kê những đoạn tiếng Anh vẫn như cũ. Bạn vẫn đăng được, vì sửa lỗi chính tả thì không cần dịch lại.",
+            ],
+            [
+                "You change the Vietnamese and forget the English",
+                "{@review} lists the English passages that stayed the same. You can still publish, since fixing a typo needs no new translation.",
+            ],
+        ),
+        on(
             ["Tách một dòng làm hai", "Bản dịch ở lại với một nửa. Nửa kia cần dịch lại."],
             ["You split a line in two", "The translation stays with one half. The other needs a new one."],
         ),
