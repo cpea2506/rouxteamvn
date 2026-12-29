@@ -2,7 +2,7 @@
     import { onMount, tick, untrack } from "svelte";
     import LoadFailed from "./lib/LoadFailed.svelte";
     import Footer from "./lib/Footer.svelte";
-    import Icon from "./lib/Icon.svelte";
+    import Languages from "./lib/Languages.svelte";
     import LessonList from "./lib/LessonList.svelte";
     import LearnedCount from "./lib/LearnedCount.svelte";
     import Pane from "./lib/Pane.svelte";
@@ -28,7 +28,6 @@
     import type { PageBundle } from "./lib/content/translations.ts";
     import {
         accentOf,
-        favouritesPath,
         hasPage,
         lessonPaths,
         loadBundle,
@@ -230,16 +229,7 @@
 
 <div class={["shell", { listed: shows("lists") }]}>
     <Pane {pane} isOver={!shows("lists")}>
-        {#if favouritesPath}
-            <a
-                class={["favourites", { current: route.path === favouritesPath }]}
-                href={href(favouritesPath)}
-                aria-current={route.path === favouritesPath ? "page" : undefined}
-                onclick={() => (pane.isOpen = false)}
-            >
-                <Icon name="favourite" size={18} />{titleOf(favouritesPath)}
-            </a>
-        {/if}
+        <div class="languages"><Languages /></div>
         <LessonList
             nodes={nav()}
             path={route.path}
@@ -358,24 +348,17 @@
         @include text-link;
     }
 
-    // Only where the bar on top has no room for its star.
-    .favourites {
+    // Only where the bar on top has no room for it.
+    .languages {
         display: none;
 
         @include below($phone) {
-            @include menu-item;
-
+            display: block;
             flex: none;
-            width: auto;
-            margin: 8px 12px 0;
-            font-weight: 600;
-            text-decoration: none;
-
-            &.current {
-                @include current;
-            }
+            margin: 12px 16px 0;
         }
     }
+
     @include below($parts) {
         .page.outlined {
             grid-template-columns: minmax(0, 1fr);

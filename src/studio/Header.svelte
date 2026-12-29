@@ -206,12 +206,6 @@
         }
     }
 
-    @include cramped(11rem) {
-        header :global(sup) {
-            display: none;
-        }
-    }
-
     @include below(360px) {
         header,
         .actions {

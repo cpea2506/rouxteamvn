@@ -47,7 +47,7 @@
             <kbd>{keys}</kbd>
         </button>
 
-        <Languages />
+        <div class="languages"><Languages /></div>
 
         {#if favouritesPath}
             <a
@@ -145,9 +145,9 @@
     }
 
     // The name stands in two lines before it gives way to the controls, which a phone needs more.
-    // The favourites are in the list of lessons there.
+    // The language is chosen once, so its switch is in the list of lessons there.
     @include below($phone) {
-        .favourites {
+        .languages {
             display: none;
         }
 
@@ -156,13 +156,6 @@
             font-size: var(--size-small);
             line-height: var(--leading-title);
             vertical-align: middle;
-        }
-    }
-
-    // The switch beside it still tells the language.
-    @include below(375px) {
-        .topbar :global(sup) {
-            display: none;
         }
     }
 
