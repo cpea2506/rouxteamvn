@@ -29,6 +29,17 @@ const PAUSE = 500;
 
 type Name = "title" | "banner";
 
+/**
+ * Tells the view what the lesson is called now. It draws a document with other attributes from scratch, which
+ * makes every cube flicker at every letter of a name, and it has no public way around that.
+ */
+function renamed(view: EditorView, { attrs }: Node): void {
+    const { docView } = view as unknown as { docView: { node: Node } };
+    const { type, content, marks } = docView.node;
+
+    docView.node = type.create(attrs, content, marks);
+}
+
 /** The lesson being edited, whose text shows in one language at a time. */
 export class LessonEditor {
     path = $state("");
@@ -91,12 +102,18 @@ export class LessonEditor {
             // Typing over a selected block would replace it, which is never what a letter means.
             handleTextInput: () => this.isBlockSelected,
             dispatchTransaction: (tr) => {
+                const old = view.state.doc;
+
                 this.state = view.state.apply(tr);
                 // Undo can lead back to the other language, which the rest of the page then follows.
                 const { locale } = this.state.doc.attrs;
 
                 if (this.path && locale !== i18n.locale) {
                     setLocale(locale);
+                }
+
+                if (locale === old.attrs.locale) {
+                    renamed(view, this.state.doc);
                 }
 
                 view.updateState(this.state);

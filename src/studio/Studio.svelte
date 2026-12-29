@@ -725,7 +725,7 @@
         <LessonTree
             bind:this={tree}
             settings={session.pages}
-            lessons={session.lessons}
+            lessons={session.menu}
             accentOf={session.accentOf}
             problem={session.alertText}
             onask={() => (session.alert = undefined)}
@@ -749,7 +749,7 @@
                 editor={bench}
                 {trial}
                 id={topic}
-                lessons={session.lessons}
+                lessons={session.menu}
                 {site}
                 isPublisher={session.isPublisher}
                 onreal={() => tree?.ask()}
@@ -760,13 +760,13 @@
                 <a class="chip home" href={href("")}>{t("notFoundHome")}</a>
             </StudioPage>
         {:else if !apart}
-            <SettingForm editor={form} lessons={session.lessons} />
+            <SettingForm editor={form} lessons={session.menu} />
         {/if}
         <TasksPage
             isOpen={isShown("tasks")}
             tasks={session.tasks}
             waiting={presence.tasks}
-            lessons={session.lessons}
+            lessons={session.menu}
             canRemoveAny={session.isPublisher}
             path={session.path}
             title={session.titleOf(session.path) ?? ""}
@@ -779,7 +779,7 @@
             isOpen={isShown("reports")}
             reports={session.reports}
             waiting={presence.reports}
-            lessons={session.lessons}
+            lessons={session.menu}
             site={session.me?.site ?? "/"}
             canRemove={session.isPublisher}
             onload={() => session.loadReports()}
@@ -788,7 +788,7 @@
         />
         <StatsPage
             isOpen={isShown("stats")}
-            lessons={session.lessons}
+            lessons={session.menu}
             stats={session.stats}
             readers={session.readers}
             onlessons={() => session.loadStats()}
@@ -798,7 +798,7 @@
         <div class={["tools", { scrolled: isScrolled }]}>
             <Toolbar
                 {editor}
-                lessons={session.lessons}
+                lessons={session.menu}
                 oncube={() => addCube()}
                 onpicture={() => choosePicture()}
                 {embedMenu}
@@ -878,7 +878,7 @@
         {#if editor.path && !isAside}
             <Panel
                 {editor}
-                lessons={session.lessons}
+                lessons={session.menu}
                 isFixed={session.lesson?.isFixed ?? true}
                 canRemove={session.canRemove}
                 onreplace={(at) => choosePicture({ at, isReplacing: true })}

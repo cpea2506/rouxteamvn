@@ -3,7 +3,7 @@ import { i18n } from "../lib/i18n.svelte.ts";
 import { route } from "../lib/router.svelte.ts";
 import { sectionColor, sectionOf } from "../lib/sections.ts";
 import { wakeSound } from "../lib/sound.svelte.ts";
-import type { Localized } from "../lib/types.ts";
+import { SOURCE, localized, type Localized } from "../lib/types.ts";
 import { LessonEditor } from "./editor.svelte.ts";
 import { type Alert, alertOf, isHalfWritten, isShut, isUnsettling, textOf } from "./failures.ts";
 import {
@@ -93,6 +93,17 @@ export class Session {
 
     readonly path = $derived(this.form.path ?? this.editor.path);
     readonly isDirty = $derived(this.form.path ? this.form.isDirty : this.editor.isDirty);
+    /** The lessons as the menu shows them, where the open one has its new name before it is saved. */
+    readonly menu = $derived.by((): LessonLink[] => {
+        const { path, title } = this.editor;
+
+        return this.lessons.map((each) =>
+            each.path === path
+                ? { ...each, title: localized((locale) => title[locale] || title[SOURCE] || each.title[locale]) }
+                : each,
+        );
+    });
+
     readonly lesson = $derived(this.lessons.find((each) => each.path === this.path));
     readonly link = $derived(this.lesson ?? this.pages.find((each) => each.path === this.path));
     readonly site = $derived(this.me?.site ?? "/");
@@ -134,7 +145,7 @@ export class Session {
     }
 
     readonly titleOf = (path: string): string | undefined =>
-        this.lessons.find((each) => each.path === path)?.title[i18n.locale];
+        this.menu.find((each) => each.path === path)?.title[i18n.locale];
 
     /** Reads the colour of the open lesson from the editor, where a new one shows before it is saved. */
     readonly accentOf = (path: string): string => {
