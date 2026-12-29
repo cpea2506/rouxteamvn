@@ -1,7 +1,6 @@
 <script lang="ts">
     import Icon from "../lib/Icon.svelte";
-    import { href, route } from "../lib/router.svelte.ts";
-    import { ownPageAt } from "./addresses.ts";
+    import { href } from "../lib/router.svelte.ts";
     import { guideAt, type Topic } from "./guide.ts";
     import { say } from "./messages.ts";
 
@@ -13,11 +12,9 @@
 </script>
 
 <!-- Beside the heading it explains. The guide shows the same headings and needs no way to itself. -->
-{#if ownPageAt(route.path) !== "guide"}
-    <a href={href(guideAt(topic))} aria-label={say("guide")} data-tip={say("guide")}>
-        <Icon name="help" size={16} />
-    </a>
-{/if}
+<a href={href(guideAt(topic))} aria-label={say("guide")} data-tip={say("guide")}>
+    <Icon name="help" size={16} />
+</a>
 
 <style lang="scss">
     @use "mixins" as *;
@@ -45,6 +42,10 @@
                 background: var(--wash);
                 color: var(--ink);
             }
+        }
+
+        :global(.guide) & {
+            display: none;
         }
     }
 </style>

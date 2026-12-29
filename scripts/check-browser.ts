@@ -269,7 +269,7 @@ const trials: Record<string, Trial> = {
     "a page of Studio opens in place of the lesson and keeps what is half written": async (page, _, studio) => {
         await openStudio(page, studio, playedLesson());
 
-        for (const name of ["~phan-hoi", "~thong-ke", "~thanh-vien", "~viec-can-lam"]) {
+        for (const name of ["~phan-hoi", "~thong-ke", "~viec-can-lam"]) {
             await page.locator(`a[href$="${name}/"]`).click();
             await page.locator(`a[href$="${name}/"][aria-current]`).waitFor();
             await page.locator("main h1:visible").waitFor();
@@ -284,11 +284,33 @@ const trials: Record<string, Trial> = {
         const words = `Việc ${Date.now()}`;
 
         await note.fill(words);
-        await goBack(page, playedLesson(), 6);
+        await goBack(page, playedLesson(), 5);
         await page.locator('a[href$="~viec-can-lam/"]').click();
         expect((await note.inputValue()) === words, "The note is gone");
         await page.locator("main form button:visible").click();
         await page.locator("main li", { hasText: words }).waitFor();
+    },
+    "a page beside the lessons opens without a jump": async (page, _, studio) => {
+        const link = page.locator('a[href$="~menu-va-chan-trang/"]');
+
+        await openStudio(page, studio, playedLesson());
+        await page.locator('a[href$="~viec-can-lam/"]').click();
+        await page.locator("main h1:visible").waitFor();
+        await page.route("**/api/**", async (request) => {
+            await Bun.sleep(300);
+            await request.continue();
+        });
+
+        // The word that follows a page once it is saved.
+        await link.locator(".name").evaluate((name) => name.append(" Nháp"));
+
+        const before = await link.boundingBox();
+
+        await link.click();
+        await page.locator(".turning").waitFor({ state: "attached" });
+        expect(!(await page.locator(".toolbar").isVisible()), "The lesson from before shows up again");
+        expect(JSON.stringify(await link.boundingBox()) === JSON.stringify(before), "The menu moved");
+        await page.locator('a[href$="~menu-va-chan-trang/"][aria-current]').waitFor();
     },
     "a new step gets a cube of its own": async (page, _, studio) => {
         await openStudio(page, studio, playedLesson());

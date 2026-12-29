@@ -12,7 +12,7 @@
     import { LessonPane } from "../lib/lesson-pane.svelte.ts";
     import Pane from "../lib/Pane.svelte";
     import { Swipe } from "../lib/swipe.svelte.ts";
-    import { href, navigate, replace, route, startRouter } from "../lib/router.svelte.ts";
+    import { href, navigate, route, startRouter } from "../lib/router.svelte.ts";
     import { scrollBack } from "../lib/scroll.ts";
     import type { Localized } from "../lib/types.ts";
     import BlockHandle from "./BlockHandle.svelte";
@@ -25,7 +25,7 @@
     import LessonTree from "./LessonTree.svelte";
     import Notice from "./Notice.svelte";
     import Panel from "./Panel.svelte";
-    import PeoplePage from "./PeoplePage.svelte";
+    import PeopleDialog from "./PeopleDialog.svelte";
     import ReportsPage from "./ReportsPage.svelte";
     import TasksPage from "./TasksPage.svelte";
     import ReviewDialog from "./ReviewDialog.svelte";
@@ -66,11 +66,26 @@
     const bench = new LessonEditor();
     const trial = new LessonEditor();
 
-    /** A page of Studio itself, which lies over the lesson. */
-    const apart = $derived(ownPageAt(route.path));
     /** The lesson that the address leads to, or the page beside them. */
     const target = $derived(pathAt(route.path));
-    const topic = $derived(apart ? (route.path.split("/")[1] ?? "") : "");
+    let latest = "";
+    /**
+     * The address of a page of Studio itself, which lies over the lesson. It stays until the page after it is
+     * there, or the lesson from before would flash up in between.
+     */
+    const over = $derived.by(() => {
+        const isComing = [...session.pages, ...session.lessons].some(({ path }) => path === target);
+
+        if (ownPageAt(route.path)) {
+            latest = route.path;
+        } else if (!isComing || session.path === target) {
+            latest = "";
+        }
+
+        return latest;
+    });
+    const apart = $derived(ownPageAt(over));
+    const topic = $derived(over.split("/")[1] ?? "");
     /** Whether a page of Studio is open to somebody the server knows, before which it has nothing to show. */
     const isShown = (page: OwnPage): boolean => apart === page && Boolean(session.me);
     /** The editor in sight, if there is one. */
@@ -95,6 +110,7 @@
     let files = $state<HTMLInputElement>();
     let reviewDialog = $state<ReviewDialog>();
     let settingReview = $state<SettingReview>();
+    let peopleDialog = $state<PeopleDialog>();
     let confirmDialog = $state<ConfirmDialog>();
     let settingsWindow = $state<SettingsWindow>();
     let signIn = $state<SignIn>();
@@ -198,6 +214,11 @@
         }
 
         await (lesson ? reviewDialog?.show(lesson, opener) : settingReview?.show(link, opener));
+    }
+
+    function showPeople(): void {
+        peopleDialog?.show();
+        void session.loadPeople();
     }
 
     async function removePerson(person: Person): Promise<boolean> {
@@ -371,7 +392,7 @@
     $effect(() => {
         const { pages, lessons, isBusy } = session;
 
-        if (apart) {
+        if (ownPageAt(route.path)) {
             return;
         }
 
@@ -405,13 +426,6 @@
                 }
             });
         });
-    });
-
-    // Only administrators decide on who may come in, so the address leads others to the lessons.
-    $effect(() => {
-        if (apart === "people" && session.me && !session.isPublisher) {
-            untrack(() => replace(""));
-        }
     });
 
     // A page of Studio opens from the list, which then makes room for it.
@@ -702,7 +716,7 @@
             canReorder={session.isPublisher}
             onreorder={(paths) => session.reorder(paths)}
             oncreate={create}
-            hasPeople={session.isPublisher}
+            onpeople={session.isPublisher ? showPeople : undefined}
             reports={presence.reports}
             tasks={presence.tasks}
             onsettings={() => settingsWindow?.show()}
@@ -755,20 +769,6 @@
             onlessons={() => session.loadStats()}
             onreaders={(span) => session.loadReaders(span)}
         />
-        {#if session.isPublisher}
-            <PeoplePage
-                isOpen={isShown("people")}
-                people={session.people}
-                own={session.me?.email ?? ""}
-                studio={session.me?.studio ?? ""}
-                isLocal={!session.me?.canSignOut}
-                onclear={() => (session.alert = undefined)}
-                onload={() => session.loadPeople()}
-                onadd={session.addPerson}
-                onchange={session.changePerson}
-                onremove={removePerson}
-            />
-        {/if}
         <!-- The lesson stays behind a form, because its editor needs its place. -->
         <div class={["tools", { scrolled: isScrolled }]}>
             <Toolbar
@@ -898,6 +898,19 @@
     canPublish={session.isPublisher}
     onopen={(path, version) => session.run(() => store.openSetting(path, version))}
     onpublish={(path, version) => session.publish(path, version)}
+/>
+<PeopleDialog
+    bind:this={peopleDialog}
+    people={session.people}
+    own={session.me?.email ?? ""}
+    studio={session.me?.studio ?? ""}
+    isLocal={!session.me?.canSignOut}
+    problem={session.alertText}
+    onclear={() => (session.alert = undefined)}
+    onretry={() => session.loadPeople()}
+    onadd={session.addPerson}
+    onchange={session.changePerson}
+    onremove={removePerson}
 />
 <SettingsWindow
     bind:this={settingsWindow}

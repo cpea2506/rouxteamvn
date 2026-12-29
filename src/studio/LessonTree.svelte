@@ -34,7 +34,7 @@
         onreorder: (paths: string[]) => Promise<void>;
         oncreate: (title: Localized<string>, parent: string) => Promise<boolean>;
         /** Whether this person decides on who may come in. */
-        hasPeople: boolean;
+        onpeople?: () => void;
         /** How many reports of readers wait. */
         reports: number;
         /** How many tasks are left. */
@@ -56,7 +56,7 @@
         onask,
         onreorder,
         oncreate,
-        hasPeople,
+        onpeople,
         reports,
         tasks,
         onsettings,
@@ -170,16 +170,17 @@
     <button type="button" class="icon-button" aria-label={say("newLesson")} data-tip={say("newLesson")} onclick={ask}>
         <Icon name="plus" />
     </button>
-    {#if hasPeople}
-        <a
-            class={["icon-button", { current: ownPage === "people" }]}
-            href={href(OWN_PAGES.people)}
+    {#if onpeople}
+        <button
+            type="button"
+            class="icon-button"
+            aria-haspopup="dialog"
             aria-label={say("people")}
-            aria-current={ownPage === "people" ? "page" : undefined}
             data-tip={say("people")}
+            onclick={onpeople}
         >
             <Icon name="people" />
-        </a>
+        </button>
     {/if}
 </div>
 <LessonList
@@ -199,7 +200,8 @@
             href={href(addressOf(each))}
             aria-current={each === path ? "page" : undefined}
         >
-            <Icon name="link" size={18} /><span>{say(`page-${each}`)} {@render marks(each, false)}</span>
+            <Icon name="link" size={18} />
+            <span class="name"><span>{say(`page-${each}`)}</span>{@render marks(each, false)}</span>
         </a>
     {/each}
     {@render own("tasks", "check", tasks, say("tasksLeft"))}
@@ -236,7 +238,13 @@
 
     .item {
         @include menu-item;
+
+        position: relative;
         text-decoration: none;
+
+        > :global(svg) {
+            flex: none;
+        }
 
         .count {
             margin-left: auto;
@@ -249,8 +257,27 @@
         }
     }
 
-    .icon-button.current {
-        @include current;
+    // A mark that comes and goes would start a second line and move the rest, so the name gives way instead.
+    .name {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        min-width: 0;
+        white-space: nowrap;
+
+        > span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .turning {
+            right: 8px;
+            margin: 0;
+        }
+
+        small ~ .turning {
+            display: none;
+        }
     }
 
     .head {
@@ -294,9 +321,9 @@
     .turning {
         @include waiting;
 
-        display: inline-block;
-        margin-left: 6px;
-        vertical-align: -2px;
+        // Takes no room, or a name could wrap and move everything below it.
+        position: absolute;
+        margin: 2px 0 0 6px;
         animation:
             turn 0.8s linear infinite,
             fade var(--quick) var(--quick) backwards;

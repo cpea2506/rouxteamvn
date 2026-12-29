@@ -7,7 +7,6 @@ export const OWN_PAGES = {
     tasks: "~viec-can-lam",
     reports: "~phan-hoi",
     stats: "~thong-ke",
-    people: "~thanh-vien",
 } as const;
 
 export type OwnPage = keyof typeof OWN_PAGES;

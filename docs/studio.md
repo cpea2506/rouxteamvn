@@ -163,12 +163,12 @@ travel while they are typed, which would need a Durable Object with a WebSocket 
 
 ## Pages of Studio itself
 
-The guide, `To-do`, `Reader reports`, `Statistics` and `People` are pages beside the lessons, with an address that
+The guide, `To-do`, `Reader reports` and `Statistics` are pages beside the lessons, with an address that
 starts with `~` and follows the Vietnamese name in plain letters, such as `~cach-dung/cot`.
 [`addresses.ts`](../src/studio/addresses.ts) lists them, and
 [`StudioPage.svelte`](../src/studio/StudioPage.svelte) is the frame around all but the guide. They stay on the page while
-they are hidden, so a note or a new person that is half written is still there afterwards. A window is only for the
-settings and for a question that has to be answered first.
+they are hidden, so a note that is half written is still there afterwards. A window is only for the settings, for
+`People` and for a question that has to be answered first.
 
 ## Reports from readers
 
