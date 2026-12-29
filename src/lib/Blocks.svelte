@@ -7,6 +7,7 @@
     import { frameOf } from "./content/embeds.ts";
     import { boxStyle } from "./content/palette.ts";
     import { isLinked, toneOf, type Shown } from "./content/present.ts";
+    import type { FigureData } from "./content/types.ts";
     import { countIn } from "./content/values.ts";
     import { plainText } from "./text.ts";
     import Widget from "./widgets/Widget.svelte";
@@ -24,6 +25,10 @@
     }
 
     let { blocks, title, addressOf, pictureOf, counts = false }: Props = $props();
+
+    /** Several cases below each other are looked through, while a cube alone and cubes without moves are pictures. */
+    const isList = (figures: FigureData[]): boolean =>
+        figures.length > 1 && figures.some(({ algs }) => algs.length) && !figures.some(({ frame }) => frame);
 </script>
 
 {#each blocks as block}
@@ -78,9 +83,10 @@
         {const frame = $derived(frameOf(block.src))}
         <iframe {title} {...frame} class={[frame.class, block.mark]} loading="lazy" allowfullscreen></iframe>
     {:else if block.type === "gallery"}
+        {const isRow = $derived(isList(block.figures))}
         <div class={["gallery", { alone: block.figures.length === 1 }]}>
             {#each block.figures as figure (figure.id)}
-                <Figure {figure} address={addressOf(figure.id)} />
+                <Figure {figure} address={addressOf(figure.id)} {isRow} />
             {/each}
         </div>
     {:else if block.type === "widget"}
@@ -98,4 +104,10 @@
     @use "page" as *;
 
     @include page-text;
+
+    // A heading has a line of its own above it, so the one over the first row would box it in.
+    // Clips a pixel more than the line, which can lie between two.
+    :is(h2, h3, h4) + .gallery {
+        clip-path: inset(2px -100vmax -100vmax);
+    }
 </style>

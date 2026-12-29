@@ -1,8 +1,9 @@
 <script lang="ts">
-    import { untrack } from "svelte";
+    import { tick, untrack } from "svelte";
     import CubeView from "./CubeView.svelte";
     import Icon from "./Icon.svelte";
     import Runs from "./Runs.svelte";
+    import { isCalm } from "./calm.ts";
     import { chooseAlg, chosenAlg } from "./chosen-algs.ts";
     import { playedAlg } from "./content/algtext.ts";
     import type { FigureAlg, FigureData } from "./content/types.ts";
@@ -12,6 +13,8 @@
     import { isMove, isRotation, parseAlg, straight } from "./cube/notation.ts";
     import { plainText } from "./text.ts";
     import { t } from "./i18n.svelte.ts";
+    import { curveOf, glideTime } from "./motion.ts";
+    import { route } from "./router.svelte.ts";
     import { walk } from "./walk.ts";
     import { slidable } from "./slide.ts";
 
@@ -19,6 +22,8 @@
         figure: FigureData;
         /** Address of this cube alone, for sharing it. */
         address?: string;
+        /** Whether a phone shows it as one row of a list, which opens to all of it. */
+        isRow?: boolean;
     }
 
     interface Token {
@@ -36,7 +41,34 @@
     const COPIED_MS = 1400;
     const FILLS = { favourite: "currentColor", learned: "var(--ok)" } as const;
 
-    let { figure, address }: Props = $props();
+    let { figure, address, isRow = false }: Props = $props();
+
+    let root = $state<HTMLElement>();
+    let isOpen = $state(false);
+    let resizing: Animation | undefined;
+
+    // A link to this cube is about all of it.
+    $effect(() => {
+        if (route.anchor === figure.id) {
+            isOpen = true;
+        }
+    });
+
+    /** Glides from the height it has at this moment, so another press on the way turns it around. */
+    async function toggleRow(): Promise<void> {
+        const from = root?.getBoundingClientRect().height;
+
+        isOpen = !isOpen;
+        await tick();
+        resizing?.cancel();
+
+        if (root && !isCalm()) {
+            resizing = root.animate(
+                { height: [`${from}px`, `${root.getBoundingClientRect().height}px`] },
+                { duration: glideTime(), easing: curveOf("--ease") },
+            );
+        }
+    }
 
     /** The algorithm on show, which is the one chosen the last time. */
     let selected = $state(
@@ -207,7 +239,23 @@
     </div>
 {/snippet}
 
-<figure id={figure.id} class={["figure", figure.mark, { bare: figure.frame }]}>
+<figure
+    id={figure.id}
+    class={["figure", figure.mark, { bare: figure.frame, row: isRow, closed: isRow && !isOpen }]}
+    bind:this={root}
+>
+    {#if isRow}
+        <button
+            type="button"
+            class="opener"
+            aria-expanded={isOpen}
+            aria-label={label}
+            data-tip={t(isOpen ? "fold" : "unfold")}
+            onclick={toggleRow}
+        >
+            <Icon name="chevron" size={18} />
+        </button>
+    {/if}
     {#if hasCaption}
         <figcaption>
             {#if figure.title.length}
@@ -559,5 +607,142 @@
         font-size: var(--size-small);
         color: var(--muted);
         overflow-wrap: anywhere;
+    }
+
+    .opener {
+        display: none;
+    }
+
+    // A list of many cases would be a hundred screens long on a phone, so there each is a row until it is opened.
+    @include below($phone) {
+        .row {
+            position: relative;
+
+            // Its height glides, which the rows that cards share would hold back.
+            grid-row: auto;
+            grid-template-rows: auto;
+            align-content: start;
+            overflow: clip;
+
+            > figcaption {
+                grid-template-rows: auto;
+            }
+        }
+
+        .opener {
+            position: absolute;
+            top: 6px;
+            right: 0;
+            z-index: 1;
+            display: grid;
+            place-items: center;
+            width: $finger;
+            height: $finger;
+            padding: 0;
+            border: 0;
+            border-radius: var(--radius);
+            background: none;
+            color: var(--muted);
+            outline-offset: -3px;
+            cursor: pointer;
+
+            :global(svg) {
+                transition: transform var(--slow) var(--ease);
+                transform: rotate(180deg);
+            }
+        }
+
+        .closed {
+            grid-template-columns: 104px minmax(0, 1fr);
+            align-items: center;
+            column-gap: 12px;
+            padding: 8px 32px 8px 0;
+            text-align: left;
+
+            // All of the row opens it.
+            > .opener {
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                justify-content: end;
+                padding-right: 8px;
+
+                &:active {
+                    background: color-mix(in srgb, var(--ink) 5%, transparent);
+                }
+
+                :global(svg) {
+                    transform: none;
+                }
+            }
+
+            > figcaption {
+                grid-area: 1 / 2;
+                display: block;
+            }
+
+            > .stage {
+                grid-area: 1 / 1;
+                width: 100%;
+
+                :global(:is(.cube-view > .controls, .cube-view > [role="toolbar"], .views, .back)) {
+                    display: none;
+                }
+
+                :global(canvas) {
+                    background: none;
+                }
+            }
+
+            .title {
+                margin: 0;
+            }
+
+            .written {
+                margin: 0;
+            }
+
+            .alg {
+                font-size: 1rem;
+                line-height: var(--leading-short);
+                text-wrap: wrap;
+            }
+
+            :is(.choices, .ghost, .scramble) {
+                display: none;
+            }
+
+            // Only what the reader has marked, above the arrow.
+            .bar {
+                position: absolute;
+                grid-area: auto;
+                top: 10px;
+                right: 6px;
+                margin: 0;
+            }
+
+            // The row is one button, so its moves need no room for a finger.
+            .move {
+                min-width: 0;
+                padding: 0 2px;
+            }
+
+            .icon-button {
+                width: 18px;
+                min-width: 0;
+                height: 18px;
+                min-height: 0;
+                padding: 0;
+
+                &:not(.favourite):not(.learned) {
+                    display: none;
+                }
+
+                :global(svg) {
+                    width: 16px;
+                    height: 16px;
+                }
+            }
+        }
     }
 </style>
