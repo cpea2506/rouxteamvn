@@ -33,11 +33,15 @@
 
 <style lang="scss">
     @use "mixins" as *;
+    @use "studio" as *;
 
     .own {
-        max-width: 820px;
-        margin: 0 auto;
-        padding: 36px 24px 40px;
+        @include lesson-place;
+
+        // Nothing here has a handle that would need the room.
+        @include below($panel) {
+            padding-left: 16px;
+        }
 
         @include notes;
     }

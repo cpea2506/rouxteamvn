@@ -205,6 +205,7 @@
             // Narrow, because both have to fit beside the text of a phone.
             @include touch {
                 width: 28px;
+                min-width: 0;
                 height: $finger;
             }
         }
@@ -236,7 +237,7 @@
 
             :global(> .icon-button) {
                 @include touch {
-                    width: $finger;
+                    min-width: $finger;
                 }
             }
         }

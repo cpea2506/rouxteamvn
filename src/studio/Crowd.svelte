@@ -22,10 +22,12 @@
         onjump: (place: string) => void;
         /** Opens the settings of the account. */
         onaccount: () => void;
+        /** Shows who may come in, for those who decide on it. */
+        onpeople?: () => void;
         onsignout: () => void;
     }
 
-    let { me, others, path, titleOf, placeOf, onjump, onaccount, onsignout }: Props = $props();
+    let { me, others, path, titleOf, placeOf, onjump, onaccount, onpeople, onsignout }: Props = $props();
 
     /** Faces beside the button, where more of them become a number. */
     const MOST = 3;
@@ -74,6 +76,11 @@
             <button type="button" class="item" onclick={() => (close(), onaccount())}>
                 <Icon name="person" size={18} />{say("prefs-account")}
             </button>
+            {#if onpeople}
+                <button type="button" class="item" aria-haspopup="dialog" onclick={() => (close(), onpeople())}>
+                    <Icon name="people" size={18} />{say("people")}
+                </button>
+            {/if}
             {#if me.canSignOut}
                 <button type="button" class="item" onclick={() => (close(), onsignout())}>
                     <Icon name="sign-out" size={18} />{say("signOut")}

@@ -27,13 +27,7 @@
     items={reports}
     name={say("reports")}
     note={say("reportsHelp")}
-    words={{
-        open: say("reportsOpen"),
-        done: say("reportsDone"),
-        none: say("reportsNone"),
-        noneDone: say("reportsNoneDone"),
-        settle: say("reportSettle"),
-    }}
+    words={{ none: say("reportsNone"), noneDone: say("reportsNoneDone") }}
     canRemove={() => canRemove}
 >
     {#snippet about(report, hasLesson)}

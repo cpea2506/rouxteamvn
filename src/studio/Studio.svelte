@@ -34,6 +34,7 @@
     import SettingsWindow from "./SettingsWindow.svelte";
     import SignIn from "./SignIn.svelte";
     import StatsPage from "./StatsPage.svelte";
+    import StudioPage from "./StudioPage.svelte";
     import Toolbar from "./Toolbar.svelte";
     import { isDropped } from "./carry.ts";
     import { blockIn, showCompany } from "./company.ts";
@@ -68,6 +69,8 @@
 
     /** The lesson that the address leads to, or the page beside them. */
     const target = $derived(pathAt(route.path));
+    /** The page the address last asked for. */
+    let requested = $state("");
     let latest = "";
     /**
      * The address of a page of Studio itself, which lies over the lesson. It stays until the page after it is
@@ -88,16 +91,26 @@
     const topic = $derived(over.split("/")[1] ?? "");
     /** Whether a page of Studio is open to somebody the server knows, before which it has nothing to show. */
     const isShown = (page: OwnPage): boolean => apart === page && Boolean(session.me);
+    /** Set for an address that leads nowhere, which that of a page others deleted while it is open does not. */
+    const isMissing = $derived(
+        Boolean(target && session.lessons.length) &&
+            !ownPageAt(route.path) &&
+            target !== session.path &&
+            target !== requested &&
+            ![...session.pages, ...session.lessons].some(({ path }) => path === target),
+    );
+    /** Whether the page that was open before is out of sight. */
+    const isAside = $derived(Boolean(apart) || isMissing);
     /** The editor in sight, if there is one. */
     const inSight = $derived.by(() => {
         if (apart === "guide") {
             return !topic || topic === FIRST ? trial : bench;
         }
 
-        return apart || form.path ? undefined : editor;
+        return isAside || form.path ? undefined : editor;
     });
     /** Only told beside a lesson, whose parts it points at. */
-    const stop = $derived(apart || form.path || !session.path ? undefined : stopOf());
+    const stop = $derived(isAside || form.path || !session.path ? undefined : stopOf());
 
     const pane = new LessonPane();
     let isPanelOpen = $state(false);
@@ -120,8 +133,6 @@
     const isUnknown = $derived(!session.me && (!session.alert || isGate));
     /** Set once somebody chose to lose what is not saved, so the browser does not ask as well. */
     let isLeaving = false;
-    /** The page the address last asked for. */
-    let requested = $state("");
     /** Where the next chosen picture goes. */
     let pictureTarget: Target = {};
 
@@ -180,25 +191,32 @@
     /** Starts over with what did not load. */
     const retry = (): Promise<void> => (session.me && requested ? open(requested) : session.start());
 
-    /** Asks before unsaved changes are lost, and tells whether to go on. */
-    const mayLeave = async (): Promise<boolean> =>
-        !session.isDirty ||
-        Boolean(
-            await confirmDialog?.ask({
-                title: say("leaveTitle"),
-                text: say("confirmLeave"),
-                yes: say("discard"),
-                no: say("stay"),
-                also: {
-                    name: say("saveAndGo"),
-                    act: async () => {
-                        await session.save();
+    async function saveAll(): Promise<boolean> {
+        await session.save();
 
-                        return !session.isDirty;
-                    },
-                },
-            }),
+        return !session.isDirty;
+    }
+
+    /** Tells whether to go on, and asks first where unsaved changes would be lost. */
+    async function mayLeave(): Promise<boolean> {
+        // Who lets drafts save themselves is only asked when that does not work.
+        if (own.all.autosaves && (await session.isFree())) {
+            await session.autosave();
+        }
+
+        return (
+            !session.isDirty ||
+            Boolean(
+                await confirmDialog?.ask({
+                    title: say("leaveTitle"),
+                    text: say("confirmLeave"),
+                    yes: say("discard"),
+                    no: say("stay"),
+                    also: { name: say("saveAndGo"), act: saveAll },
+                }),
+            )
         );
+    }
 
     /** Shows the page as readers will see it, after saving what is on screen. */
     async function review(): Promise<void> {
@@ -399,7 +417,7 @@
         const asked = [...pages, ...lessons].find((each) => each.path === target);
         // A page that others deleted stays on screen, for what was written in it to be copied.
         const isLost = !asked && target !== "" && target === session.path;
-        const known = isLost ? undefined : (asked ?? lessons[0]);
+        const known = isLost ? undefined : (asked ?? (target ? undefined : lessons[0]));
 
         if (isBusy || !known || known.path === requested) {
             return;
@@ -430,13 +448,13 @@
 
     // A page of Studio opens from the list, which then makes room for it.
     $effect(() => {
-        if (apart) {
+        if (isAside) {
             pane.isOpen = isPanelOpen = false;
         }
 
         // The lesson behind it is still open, so nothing else brings its place back.
         untrack(() => {
-            if (apart || target === session.path) {
+            if (isAside || target === session.path) {
                 showPlace();
             }
         });
@@ -465,9 +483,11 @@
     $effect(() => {
         const title = apart
             ? say(apart)
-            : form.path
-              ? say(`page-${form.path}`)
-              : editor.title[i18n.locale] || editor.title.vi;
+            : isMissing
+              ? t("notFoundTitle")
+              : form.path
+                ? say(`page-${form.path}`)
+                : editor.title[i18n.locale] || editor.title.vi;
 
         document.title = title ? `${title} · ${STUDIO_NAME}` : STUDIO_NAME;
     });
@@ -489,7 +509,7 @@
 
     /** Undoes the last change of the page wherever the cursor is, such as in the cube panel. */
     async function travel(event: KeyboardEvent, isForward: boolean): Promise<void> {
-        const hasEditor = !apart || apart === "guide";
+        const hasEditor = !isAside || apart === "guide";
 
         if (!hasEditor || (event.target instanceof Element && event.target.closest(LOOSE))) {
             return;
@@ -603,7 +623,7 @@
             if (!document.querySelector("dialog[open]")) {
                 inSight?.addCube();
             }
-        } else if (!apart) {
+        } else if (!isAside) {
             void session.save();
         }
     }
@@ -663,6 +683,7 @@
             placeOf={nameAt}
             onjump={jumpTo}
             onaccount={() => settingsWindow?.show("account")}
+            onpeople={session.isPublisher ? showPeople : undefined}
             onsignout={signOut}
         />
     {/if}
@@ -684,7 +705,7 @@
 </a>
 <Header
     {pane}
-    isPlain={Boolean(apart)}
+    isPlain={isAside}
     {stop}
     site={session.site}
     link={session.link}
@@ -699,7 +720,7 @@
     {crowd}
 />
 
-<div class={["shell", { plain: form.path || apart }]} style:--accent={accent}>
+<div class={["shell", { plain: form.path || isAside }]} style:--accent={accent}>
     <Pane {pane} class={stop === "list" ? "shown" : undefined}>
         <LessonTree
             bind:this={tree}
@@ -708,7 +729,7 @@
             accentOf={session.accentOf}
             problem={session.alertText}
             onask={() => (session.alert = undefined)}
-            path={apart ? "" : session.path}
+            path={isAside ? "" : session.path}
             ownPage={apart}
             opening={session.isBusy && requested !== session.path ? requested : ""}
             others={presence.others}
@@ -716,7 +737,6 @@
             canReorder={session.isPublisher}
             onreorder={(paths) => session.reorder(paths)}
             oncreate={create}
-            onpeople={session.isPublisher ? showPeople : undefined}
             reports={presence.reports}
             tasks={presence.tasks}
             onsettings={() => settingsWindow?.show()}
@@ -733,7 +753,12 @@
                 {site}
                 isPublisher={session.isPublisher}
                 onreal={() => tree?.ask()}
+                onintro={introduce}
             />
+        {:else if isMissing}
+            <StudioPage title={t("notFoundTitle")} note={t("notFoundText")} isOpen>
+                <a class="chip home" href={href("")}>{t("notFoundHome")}</a>
+            </StudioPage>
         {:else if !apart}
             <SettingForm editor={form} lessons={session.lessons} />
         {/if}
@@ -824,7 +849,7 @@
                 <BlockHandle {editor} {page} oncube={addCube} onpicture={(at) => choosePicture({ at })} {embedMenu} />
             {/if}
         </div>
-        {#if !session.path && !apart}
+        {#if !session.path && !isAside}
             <div class="first">
                 {#if session.alert && !session.isBusy}
                     <p class="note bad">{session.alertText}</p>
@@ -850,7 +875,7 @@
         <div class="grip" bind:this={grip}>
             <CloseButton onclick={closePanel} />
         </div>
-        {#if editor.path && !apart}
+        {#if editor.path && !isAside}
             <Panel
                 {editor}
                 lessons={session.lessons}
@@ -866,7 +891,7 @@
 
 <button
     type="button"
-    class={["chip details", { spare: form.path || apart, shown: stop === "details" }]}
+    class={["chip details", { spare: form.path || isAside, shown: stop === "details" }]}
     bind:this={details}
     onclick={() => (isPanelOpen = true)}
 >
@@ -918,7 +943,6 @@
     onname={session.setName}
     onpassword={session.setPassword}
     onsignout={signOut}
-    onintro={introduce}
     onrestore={restore}
 />
 <ConfirmDialog bind:this={confirmDialog} />
@@ -1032,7 +1056,8 @@
         position: relative;
         max-width: 900px;
         margin: 0 auto;
-        padding: 36px 24px 0 64px;
+
+        @include lesson-room;
 
         &.waiting {
             visibility: hidden;
@@ -1074,7 +1099,8 @@
     .first {
         max-width: 900px;
         margin: 0 auto;
-        padding: 36px 24px 0 64px;
+
+        @include lesson-room;
 
         .bad {
             color: var(--bad);
@@ -1083,14 +1109,14 @@
         .button {
             margin-top: 12px;
         }
-
-        @include below($panel) {
-            padding: 28px 16px 0 60px;
-        }
     }
 
     .chip {
         @include chip;
+    }
+
+    .home {
+        text-decoration: none;
     }
 
     // What to do first, where the text will be.
@@ -1213,10 +1239,6 @@
             &.spare {
                 display: none;
             }
-        }
-
-        .page {
-            padding: 28px 16px 0 60px;
         }
     }
 

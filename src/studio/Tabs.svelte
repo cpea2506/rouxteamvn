@@ -31,6 +31,7 @@
     .tabs {
         position: relative;
         display: flex;
+        flex-wrap: wrap;
         gap: 0 20px;
         border-bottom: 1px solid var(--line);
         anchor-scope: --chosen;
@@ -39,7 +40,7 @@
             &:has(> .active)::after {
                 content: "";
                 position: absolute;
-                bottom: -1px;
+                bottom: calc(anchor(--chosen bottom) - 1px);
 
                 // What is still to go is counted down in `slide.ts`.
                 left: calc(anchor(--chosen left) + var(--off-left));

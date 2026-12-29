@@ -14,7 +14,7 @@
     import NewLesson from "./NewLesson.svelte";
 
     interface Props {
-        /** What belongs to the whole site, which closes the list. */
+        /** What belongs to the whole site, which follows the lessons. */
         settings: SettingLink[];
         lessons: LessonLink[];
         path: string;
@@ -33,8 +33,6 @@
         onask: () => void;
         onreorder: (paths: string[]) => Promise<void>;
         oncreate: (title: Localized<string>, parent: string) => Promise<boolean>;
-        /** Whether this person decides on who may come in. */
-        onpeople?: () => void;
         /** How many reports of readers wait. */
         reports: number;
         /** How many tasks are left. */
@@ -56,7 +54,6 @@
         onask,
         onreorder,
         oncreate,
-        onpeople,
         reports,
         tasks,
         onsettings,
@@ -120,6 +117,23 @@
         onmove: (...way) => void reorder(...way),
     });
 
+    /** Tells what waits to be published at an address, and under it while that is out of sight. */
+    function stateOf(each: string, isFolded: boolean): string {
+        const link = linkOf(each);
+        const waiting = isFolded ? draftsAt(each) : 0;
+
+        // The arrows take this place on the open row, whose state stands in the top bar.
+        if (canReorder && each === path) {
+            return "";
+        }
+
+        if (waiting > 1 || (waiting && link && !isDraft(link))) {
+            return say("draftsInside", { count: waiting });
+        }
+
+        return link && isDraft(link) ? say("draftShort") : "";
+    }
+
     /** Asks for the name of a new lesson, which most often belongs beside the one that is open. */
     export function ask(): void {
         onask();
@@ -128,13 +142,8 @@
 </script>
 
 {#snippet marks(each: string, isFolded: boolean)}
-    {const link = $derived(linkOf(each))}
-    {const waiting = $derived(isFolded ? draftsAt(each) : 0)}
-    {#if waiting > 1 || (waiting && link && !isDraft(link))}
-        <small>{say("draftsInside", { count: waiting })}</small>
-    {:else if link && isDraft(link)}
-        <small>{say("draftShort")}</small>
-    {/if}
+    {const word = $derived(stateOf(each, isFolded))}
+    {#if word}<small>{word}</small>{/if}
     {#each others.filter((other) => other.path === each && !other.isMe) as { client, name } (client)}
         <i class="who" style:background={toneOf(client)} data-tip={name}><span class="unseen">{name}</span></i>
     {/each}
@@ -170,18 +179,6 @@
     <button type="button" class="icon-button" aria-label={say("newLesson")} data-tip={say("newLesson")} onclick={ask}>
         <Icon name="plus" />
     </button>
-    {#if onpeople}
-        <button
-            type="button"
-            class="icon-button"
-            aria-haspopup="dialog"
-            aria-label={say("people")}
-            data-tip={say("people")}
-            onclick={onpeople}
-        >
-            <Icon name="people" />
-        </button>
-    {/if}
 </div>
 <LessonList
     {nodes}
@@ -191,19 +188,15 @@
     {marks}
     tools={canReorder ? order : undefined}
     sorting={canReorder ? sorting : undefined}
+    more={settings.map(({ path: each }) => ({
+        path: each,
+        title: say(`page-${each}`),
+        link: { href: href(addressOf(each)) },
+        isHere: each === path,
+    }))}
 />
 <!-- What belongs to Studio and not to the site stays in sight below the list. -->
 <div class="foot">
-    {#each settings as { path: each } (each)}
-        <a
-            class={["item", { current: each === path }]}
-            href={href(addressOf(each))}
-            aria-current={each === path ? "page" : undefined}
-        >
-            <Icon name="link" size={18} />
-            <span class="name"><span>{say(`page-${each}`)}</span>{@render marks(each, false)}</span>
-        </a>
-    {/each}
     {@render own("tasks", "check", tasks, say("tasksLeft"))}
     {@render own("reports", "mail", reports, say("reportsWaiting"))}
     {@render own("stats", "stats")}
@@ -257,29 +250,6 @@
         }
     }
 
-    // A mark that comes and goes would start a second line and move the rest, so the name gives way instead.
-    .name {
-        display: flex;
-        gap: 4px;
-        align-items: center;
-        min-width: 0;
-        white-space: nowrap;
-
-        > span {
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .turning {
-            right: 8px;
-            margin: 0;
-        }
-
-        small ~ .turning {
-            display: none;
-        }
-    }
-
     .head {
         --button: 36px;
 
@@ -309,7 +279,6 @@
         display: inline-block;
         width: 8px;
         height: 8px;
-        margin-left: 4px;
         border-radius: 50%;
     }
 
@@ -323,14 +292,14 @@
 
         // Takes no room, or a name could wrap and move everything below it.
         position: absolute;
-        margin: 2px 0 0 6px;
+        right: 100%;
+        margin-right: 4px;
         animation:
             turn 0.8s linear infinite,
             fade var(--quick) var(--quick) backwards;
     }
 
     small {
-        margin-left: 4px;
         color: var(--muted);
         font-size: var(--size-tiny);
         font-weight: 400;

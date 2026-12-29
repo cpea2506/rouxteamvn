@@ -27,6 +27,23 @@ $panel: 900px;
     border-radius: var(--radius-small);
 }
 
+// The room around a lesson and around what takes its place. The handle of a block stands on the left.
+@mixin lesson-room {
+    padding: 36px 24px 0 64px;
+
+    @include below($panel) {
+        padding: 28px 16px 0 60px;
+    }
+}
+
+// Starts where a lesson does, which has the panel beside it. `$taken` is what this page has at its side.
+@mixin lesson-place($taken: 0px, $width: 900px) {
+    @include lesson-room;
+    max-width: $width;
+    margin-left: max(0px, (100% + #{$taken} - var(--side) - 900px) / 2);
+    padding-bottom: 40px;
+}
+
 // The heading row, the note and the buttons that each group of settings is made of.
 @mixin section {
     section {
@@ -46,7 +63,7 @@ $panel: 900px;
 
     section :global(h2) {
         margin: 0;
-        font-size: var(--size-lead);
+        font-size: var(--size-control);
         font-weight: 600;
     }
 

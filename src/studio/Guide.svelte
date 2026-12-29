@@ -36,9 +36,11 @@
         isPublisher: boolean;
         /** Asks for the name of a lesson that is kept. */
         onreal: () => void;
+        /** Shows the main places of Studio once more. */
+        onintro: () => void;
     }
 
-    let { editor, trial, id, lessons, site, isPublisher, onreal }: Props = $props();
+    let { editor, trial, id, lessons, site, isPublisher, onreal, onintro }: Props = $props();
 
     const ICONS: Record<Topic, IconName> = {
         ...PART_ICONS,
@@ -183,6 +185,7 @@
         {#if !entry}
             <h1>{say("firstLesson")}</h1>
             <p class="purpose">{say("firstLessonNote")}</p>
+            <button type="button" class="chip intro" onclick={onintro}>{say("replayIntro")}</button>
             <FirstLesson editor={trial} {lessons} {site} {onreal} />
         {:else}
             {#if hasBench}
@@ -290,13 +293,13 @@
         grid-area: 1 / 1;
         width: 100%;
         min-width: 0;
-        max-width: 1160px;
-        margin: 0 auto;
-        padding: 28px 32px 48px;
+
+        // Beside the list of topics, which is as wide as this.
+        @include lesson-place(248px, 1160px);
 
         @include below($panel) {
             grid-area: auto;
-            padding-top: 0;
+            padding: 0 24px 40px;
         }
 
         @include narrow {
@@ -417,5 +420,10 @@
 
     .note {
         @include note;
+    }
+
+    .intro {
+        @include chip;
+        margin: -8px 0 24px;
     }
 </style>

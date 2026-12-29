@@ -2,7 +2,9 @@
 
 // Up to this width the list of lessons slides over the page, and above it stands beside it.
 $tree: 1180px;
-$list: 230px;
+
+// Grows with enlarged text, or the names would break inside a word.
+$list: max(230px, min(14.375rem, 22vw));
 
 // Below this the parts of a page are behind a button, so the text beside the list keeps its room.
 $parts: 1400px;

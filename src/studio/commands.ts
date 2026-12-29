@@ -6,6 +6,7 @@ import type { Align, Look, SiteValue } from "../lib/content/types.ts";
 import { frameDepth, insertAfter, isFrame } from "./blocks.ts";
 import { children } from "./document.ts";
 import { liftLines } from "./lists.ts";
+import type { StudioKey } from "./messages.ts";
 import { marks, nodes } from "./schema.ts";
 
 /** Marks a change that takes care of the translations itself. */
@@ -14,21 +15,20 @@ export const TRANSLATED = "translated";
 export type Style = "text" | "h1" | "h2" | "h3" | "h4" | Look;
 
 /** Kinds of text to choose from. */
-export const STYLES = [
-    "text",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "label",
-    "kicker",
-    "lead",
-    "caption",
-    "big",
-    "badge",
-] as const satisfies readonly Style[];
+export const LINES = ["text", "h1", "h2", "h3", "h4"] as const satisfies readonly Style[];
+const INTRODUCING = ["kicker", "lead", "label"] as const satisfies readonly Style[];
+const SPECIAL = ["caption", "big", "badge"] as const satisfies readonly Style[];
 
-type Kind = (typeof STYLES)[number];
+export const STYLES = [...LINES, ...INTRODUCING, ...SPECIAL] as const;
+
+export type Kind = (typeof STYLES)[number];
+
+/** The styles by what they are for, where the first ones need no name. */
+export const STYLE_GROUPS = [
+    { name: undefined, styles: LINES },
+    { name: "stylesAround", styles: INTRODUCING },
+    { name: "stylesSpecial", styles: SPECIAL },
+] as const satisfies readonly { name?: StudioKey; styles: readonly Kind[] }[];
 
 /** Looks that set text apart from the prose with a frame or a line beside it. */
 export const BOXES = ["moves", "result", "note"] as const satisfies readonly Style[];

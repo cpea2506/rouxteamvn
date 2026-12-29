@@ -23,7 +23,7 @@
         path: string;
         hrefOf: (path: string) => string;
         accentOf: (path: string) => string;
-        /** What follows a name, told whether the lessons under it are out of sight. */
+        /** What stands at the end of a name, told whether the lessons under it are out of sight. */
         marks?: Snippet<[path: string, isFolded: boolean]>;
         /** What stands at the end of a row. */
         count?: Snippet<[NavNode]>;
@@ -91,7 +91,8 @@
                 aria-current={node.path === path ? "page" : undefined}
                 onclick={onopen}
             >
-                <span class="name">{node.title} {@render marks?.(node.path, isFolded)}</span>
+                <span class="name">{node.title}</span>
+                {#if marks}<span class="marks">{@render marks(node.path, isFolded)}</span>{/if}
                 {@render count?.(node)}
             </a>
             {#if tools && node.path === path}
@@ -137,7 +138,8 @@
                         aria-current={isHere ? "page" : undefined}
                         onclick={onopen}
                     >
-                        {title}
+                        <span class="name">{title}</span>
+                        {#if marks}<span class="marks">{@render marks(each, false)}</span>{/if}
                     </a>
                 </li>
             {/each}
@@ -205,25 +207,44 @@
         }
     }
 
+    .name {
+        min-width: 0;
+    }
+
+    .marks {
+        position: relative;
+        display: flex;
+        flex: none;
+        gap: 4px;
+        align-items: center;
+        white-space: nowrap;
+
+        &:not(:has(:global(*))) {
+            display: none;
+        }
+    }
+
     // The buttons lie on the row, whose name keeps clear of them.
     .row {
         --button: 30px;
         --taken: 0px;
+        --moving: 0px;
 
         @include touch {
             --button: #{$finger};
         }
 
-        &.parent {
+        // The marks stand in one column, whether their row can be folded or not.
+        &:is(.parent, :has(.marks > :global(:not(.turning)))) {
             --taken: var(--button);
         }
 
-        &:is(.parent, :has(.order)) a {
-            padding-right: calc(var(--taken) + 4px);
+        &:has(.order) {
+            --moving: calc(2 * var(--button));
         }
 
-        &:has(.order) a {
-            padding-right: calc(var(--taken) + 2 * var(--button) + 4px);
+        a {
+            padding-right: max(10px, calc(var(--taken) + var(--moving) + 4px));
         }
     }
 

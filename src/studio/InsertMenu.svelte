@@ -25,8 +25,8 @@
         nodes[type].create(null, nodes.list_item.create(null, nodes.paragraph.create()));
 
     const LINES: { icon: IconName; key: StudioKey; make: () => Node }[] = [
-        { icon: "plus", key: "newText", make: () => nodes.paragraph.create() },
-        { icon: "plus", key: "newHeading", make: () => nodes.heading.create({ level: 2 }) },
+        { icon: "text", key: "newText", make: () => nodes.paragraph.create() },
+        { icon: "heading", key: "newHeading", make: () => nodes.heading.create({ level: 2 }) },
         { icon: "bullets", key: "newBullets", make: () => listOf("bullet_list") },
         { icon: "numbers", key: "newNumbers", make: () => listOf("ordered_list") },
         ...BOXES.map((look) => ({

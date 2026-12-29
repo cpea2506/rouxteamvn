@@ -2,6 +2,7 @@
 <script lang="ts" generics="Item extends Waiting">
     import { tick, untrack, type Snippet } from "svelte";
     import Icon from "../lib/Icon.svelte";
+    import Menu from "../lib/Menu.svelte";
     import StudioPage from "./StudioPage.svelte";
     import Tabs from "./Tabs.svelte";
     import Skeleton from "../lib/Skeleton.svelte";
@@ -18,7 +19,7 @@
         isOpen: boolean;
         /** All of them, or nothing while they are on their way. */
         items: Item[] | undefined;
-        words: { open: string; done: string; none: string; noneDone: string; settle: string };
+        words: { none: string; noneDone: string };
         lessons: LessonLink[];
         /** Whether this person may delete one for good. */
         canRemove: (item: Item) => boolean;
@@ -106,8 +107,8 @@
     <div class={{ which: top }}>
         <Tabs
             options={[
-                { value: 0, label: open ? `${words.open} (${open})` : words.open },
-                { value: 1, label: words.done },
+                { value: 0, label: open ? `${say("stillOpen")} (${open})` : say("stillOpen") },
+                { value: 1, label: say("settled") },
             ]}
             value={Number(isDone)}
             label={name}
@@ -120,16 +121,18 @@
                 {#each listed as item (item.id)}
                     {const title = $derived(titleOf(item.path))}
                     <li>
-                        {#if title}
-                            <a class="page" href={href(addressOf(item.path))}>
-                                {title}
-                            </a>
-                        {:else if item.path}
-                            <span class="page">{say("reportGone", { path: item.path })}</span>
-                        {/if}
-                        <p class="text" lang={item.locale}>{item.text}</p>
-                        <p class="about">{dayOf(item.created)}{@render about?.(item, Boolean(title))}</p>
-                        <div class="acts">
+                        <div class="what">
+                            {#if title}
+                                <a class="page" href={href(addressOf(item.path))}>
+                                    {title}
+                                </a>
+                            {:else if item.path}
+                                <span class="page">{say("reportGone", { path: item.path })}</span>
+                            {/if}
+                            <p class="text" lang={item.locale}>{item.text}</p>
+                            <p class="about">{dayOf(item.created)}{@render about?.(item, Boolean(title))}</p>
+                        </div>
+                        <div class={["acts", { alone: !listed.some(canRemove) }]}>
                             <button
                                 type="button"
                                 class="chip"
@@ -137,17 +140,20 @@
                                 onclick={() => change(item, () => onsettle(item, !isDone))}
                             >
                                 <Icon name={isDone ? "undo" : "check"} size={18} />
-                                {isDone ? say("reportReopen") : words.settle}
+                                {say(isDone ? "reopen" : "settle")}
                             </button>
                             {#if canRemove(item)}
-                                <button
-                                    type="button"
-                                    class="chip"
-                                    disabled={busy === item.id}
-                                    onclick={() => change(item, () => onremove(item))}
-                                >
-                                    <Icon name="trash" size={18} />{say("deleteReport")}
-                                </button>
+                                <Menu label={say("moreActions")} icon="rest" disabled={busy === item.id}>
+                                    {#snippet children(close)}
+                                        <button
+                                            type="button"
+                                            class="item risky"
+                                            onclick={() => (close(), change(item, () => onremove(item)))}
+                                        >
+                                            <Icon name="trash" size={18} />{say("deleteReport")}
+                                        </button>
+                                    {/snippet}
+                                </Menu>
                             {/if}
                         </div>
                     </li>
@@ -183,8 +189,14 @@
 
     li {
         display: grid;
-        gap: 6px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 24px;
+        align-items: start;
         padding: 16px 0;
+
+        @include narrow {
+            grid-template-columns: minmax(0, 1fr);
+        }
 
         &:not(:last-child) {
             border-bottom: 1px solid var(--line);
@@ -193,6 +205,11 @@
         p {
             margin: 0;
         }
+    }
+
+    .what {
+        display: grid;
+        gap: 6px;
     }
 
     .page {
@@ -224,11 +241,27 @@
         font-size: var(--size-small);
     }
 
+    // Keeps the place of the menu, so the buttons before it stand in one column.
     .acts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 4px;
+        --button: 36px;
+
+        display: grid;
+        grid-template-columns: auto var(--button);
+        gap: 4px;
+        align-items: center;
+        justify-content: end;
+
+        @include touch {
+            --button: #{$finger};
+        }
+
+        &.alone {
+            grid-template-columns: auto;
+        }
+    }
+
+    .risky {
+        color: var(--bad) !important;
     }
 
     .chip {

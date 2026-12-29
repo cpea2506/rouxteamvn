@@ -62,6 +62,7 @@
     }
 
     h2 {
+        font-size: var(--size-lead);
         font-weight: 600;
     }
 

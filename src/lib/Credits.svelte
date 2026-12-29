@@ -74,8 +74,8 @@
         display: grid;
         flex: none;
         place-items: center;
-        width: 28px;
-        height: 28px;
+        width: 1.75rem;
+        height: 1.75rem;
         margin-right: 2px;
         border-radius: 50%;
         background: var(--wash);

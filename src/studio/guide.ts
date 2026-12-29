@@ -276,8 +276,8 @@ export const ENTRIES: Entry[] = [
                 "Select some words to make them bold, italic, coloured or a link.",
             ),
             w(
-                "{@style-moves}, {@style-result} và {@style-note} là ba nút riêng, vì chúng đóng khung cả dòng.",
-                "{@style-moves}, {@style-result} and {@style-note} have their own buttons, because they put a box around the whole line.",
+                "{@style-moves}, {@style-result} và {@style-note} nằm trong menu {@box}, vì chúng đóng khung cả dòng.",
+                "{@style-moves}, {@style-result} and {@style-note} are in the {@box} menu, because they put a box around the whole line.",
             ),
         ],
         samples: [
@@ -738,8 +738,8 @@ export const ENTRIES: Entry[] = [
         ),
         steps: [
             w(
-                "Mở menu {@partsShort} trên thanh công cụ rồi chọn {@stepList}.",
-                "Open the {@partsShort} menu in the toolbar and choose {@stepList}.",
+                "Mở menu {@parts} trên thanh công cụ rồi chọn {@stepList}.",
+                "Open the {@parts} menu in the toolbar and choose {@stepList}.",
             ),
             w("Viết tên và lời giải thích cho từng bước.", "Write a name and an explanation for each step."),
             w(
@@ -844,8 +844,8 @@ export const ENTRIES: Entry[] = [
         result: w("Người xem bấm vào nút là tới ngay trang đó.", "One click takes readers there."),
         steps: [
             w(
-                "Chọn {@widget-buttons} trong menu {@partsShort}, rồi điền chữ và liên kết.",
-                "Choose {@widget-buttons} in the {@partsShort} menu, then enter its text and link.",
+                "Chọn {@widget-buttons} trong menu {@parts}, rồi điền chữ và liên kết.",
+                "Choose {@widget-buttons} in the {@parts} menu, then enter its text and link.",
             ),
             w(
                 "Muốn có thêm nút bên cạnh, chọn {@widget-buttons} lần nữa khi nút đầu đang được chọn. Bấm vào nút nào trên trang thì bảng bên phải chỉnh nút đó.",
@@ -989,8 +989,8 @@ export const ENTRIES: Entry[] = [
         result: w("Con số tự cập nhật mỗi khi có bài được đăng.", "The number updates whenever a lesson is published."),
         steps: [
             w(
-                "Đặt con trỏ vào chỗ cần chèn, mở menu {@partsShort} rồi chọn số liệu.",
-                "Place the cursor in the text, open the {@partsShort} menu and choose a number.",
+                "Đặt con trỏ vào chỗ cần chèn, mở menu {@parts} rồi chọn số liệu.",
+                "Place the cursor in the text, open the {@parts} menu and choose a number.",
             ),
         ],
         samples: [
@@ -1197,21 +1197,16 @@ export const ENTRIES: Entry[] = [
         ),
         steps: [
             w(
-                "Bấm {@save}, hoặc để Studio tự lưu sau khi bạn ngừng sửa 10 giây. Bản nháp gồm cả tiếng Việt và tiếng Anh.",
-                "Click {@save}, or let Studio save 10 seconds after your last change. The draft includes both languages.",
+                "Bấm {@save}, hoặc để Studio tự lưu sau khi bạn ngừng sửa 10 giây hay mở trang khác. Bản nháp gồm cả tiếng Việt và tiếng Anh.",
+                "Click {@save}, or let Studio save 10 seconds after your last change or when you open another page. The draft includes both languages.",
             ),
             forAdmins(
                 w(
-                    "Bấm {@publish} để xem trước. Bật {@changes} để thấy các điểm khác với bản đang có trên trang web.",
-                    "Click {@publish} to open the preview. Turn on {@changes} to see what differs from the published version.",
+                    "Bấm {@review}. Bật {@changes} để thấy các điểm khác với bản đang có trên trang web.",
+                    "Click {@review}. Turn on {@changes} to see what differs from the published version.",
                 ),
             ),
-            forAdmins(
-                w(
-                    "Kiểm tra bản xem trước rồi bấm {@publish} lần nữa.",
-                    "Check the preview, then click {@publish} again.",
-                ),
-            ),
+            forAdmins(w("Kiểm tra bản xem trước rồi bấm {@publish}.", "Check the preview, then click {@publish}.")),
         ],
         samples: [],
         properties: [],
@@ -1224,12 +1219,12 @@ export const ENTRIES: Entry[] = [
             "Collects the mistakes and suggestions that readers send from the site.",
         ),
         when: w(
-            "Khi có số bên cạnh {@reports} trong danh sách, tức là còn phản hồi chưa xử lý.",
+            "Khi có số bên cạnh {@reports} trong danh sách, tức là còn phản hồi chưa xong.",
             "When a number stands beside {@reports} in the list, which counts the open reports.",
         ),
         result: w(
-            "Phản hồi đã xử lý chuyển sang mục {@reportsDone} với mọi người trong Studio. Người xem không nhận được trả lời vì họ không để lại email.",
-            "A report you deal with moves to {@reportsDone} for everyone in Studio. Readers get no reply, because they leave no email.",
+            "Phản hồi đã xử lý chuyển sang mục {@settled} với mọi người trong Studio. Người xem không nhận được trả lời vì họ không để lại email.",
+            "A report you deal with moves to {@settled} for everyone in Studio. Readers get no reply, because they leave no email.",
         ),
         steps: [
             w(
@@ -1237,8 +1232,8 @@ export const ENTRIES: Entry[] = [
                 "Click {@reports} at the end of the list, then click the lesson to open it.",
             ),
             w(
-                "Sửa bài. Khi bản sửa đã lên trang, bấm {@reportSettle}. Bấm nhầm thì vào mục {@reportsDone} và chọn {@reportReopen}.",
-                "Fix the lesson. Once the fix is online, click {@reportSettle}. To take that back, go to {@reportsDone} and click {@reportReopen}.",
+                "Sửa bài. Khi bản sửa đã lên trang, bấm {@settle}. Bấm nhầm thì vào mục {@settled} và chọn {@reopen}.",
+                "Fix the lesson. Once the fix is online, click {@settle}. To take that back, go to {@settled} and click {@reopen}.",
             ),
             w(
                 "Muốn đặt thêm chỗ gửi, chẳng hạn ở trang liên hệ, hãy thêm một nút và chọn {@reportForm} làm liên kết.",
@@ -1246,7 +1241,7 @@ export const ENTRIES: Entry[] = [
             ),
         ],
         samples: [],
-        properties: [{ label: "reports", values: ["reportsOpen", "reportsDone"] }],
+        properties: [{ label: "reports", values: ["stillOpen", "settled"] }],
     },
     {
         id: "stats",
@@ -1304,12 +1299,12 @@ export const ENTRIES: Entry[] = [
                 "Tick the box below it when the note is about the open lesson. Others open that lesson by its name.",
             ),
             w(
-                "Làm xong thì bấm {@taskSettle}. Việc chuyển sang mục {@tasksDone} và có thể mở lại bằng {@reportReopen}.",
-                "Click {@taskSettle} once it is done. It moves to {@tasksDone}, where {@reportReopen} takes it back.",
+                "Làm xong thì bấm {@settle}. Việc chuyển sang mục {@settled} và có thể mở lại bằng {@reopen}.",
+                "Click {@settle} once it is done. It moves to {@settled}, where {@reopen} takes it back.",
             ),
         ],
         samples: [],
-        properties: [{ label: "tasks", values: ["tasksOpen", "tasksDone"] }],
+        properties: [{ label: "tasks", values: ["stillOpen", "settled"] }],
     },
     {
         id: "people",
@@ -1330,8 +1325,8 @@ export const ENTRIES: Entry[] = [
             ),
             forAdmins(
                 w(
-                    "Bấm {@people} cạnh dòng {@lessons} để thêm thành viên, đổi vai trò, đặt lại mật khẩu, tạm khóa hoặc xóa một người.",
-                    "Click {@people} next to {@lessons} to add, suspend or delete a person, change a role or reset a password.",
+                    "Trong menu đó, chọn {@people} để thêm thành viên, đổi vai trò, đặt lại mật khẩu, tạm khóa hoặc xóa một người.",
+                    "In the same menu, choose {@people} to add, suspend or delete a person, change a role or reset a password.",
                 ),
             ),
         ],
@@ -1398,8 +1393,8 @@ export const ENTRIES: Entry[] = [
         result: w("Mọi trang đổi cùng lúc sau khi đăng.", "Every page changes at once after publishing."),
         steps: [
             w(
-                "Mở {@page-site} ở cuối danh sách, sửa các ô rồi lưu và đăng như một bài.",
-                "Open {@page-site} at the end of the list, edit the fields, then save and publish as you would a lesson.",
+                "Mở {@page-site} ngay dưới danh sách bài, sửa các ô rồi lưu và đăng như một bài.",
+                "Open {@page-site} right below the lessons, edit the fields, then save and publish as you would a lesson.",
             ),
         ],
         samples: [],

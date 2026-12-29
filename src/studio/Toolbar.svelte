@@ -10,7 +10,8 @@
     import Menu from "../lib/Menu.svelte";
     import {
         BOXES,
-        STYLES,
+        LINES,
+        STYLE_GROUPS,
         alignOf,
         boxOf,
         clearFormat,
@@ -24,6 +25,7 @@
         toggleBold,
         toggleBox,
         toggleItalic,
+        type Kind,
         type Style,
     } from "./commands.ts";
     import { continueList, indent, listOf, outdent, setListStart, toggleList } from "./lists.ts";
@@ -45,7 +47,7 @@
     let { editor, lessons, oncube, onpicture, embedMenu }: Props = $props();
 
     /** Widths of the bar, in pixels, from which it can show more without a second row. */
-    const ROOM = { small: 710, boxes: 760, full: 880, lists: 960, words: 1230 };
+    const ROOM = { small: 710, full: 880, lists: 960, words: 1230 };
 
     const ALIGNMENTS = ["start", "center", "end"] as const;
 
@@ -56,7 +58,6 @@
 
     let width = $state(0);
 
-    const hasBoxes = $derived(width >= ROOM.boxes);
     const hasLists = $derived(width >= ROOM.lists);
     const hasWords = $derived(width >= ROOM.words);
 
@@ -71,7 +72,7 @@
     const list = $derived(text && listOf(text));
     const canStyle = $derived(can(setStyle("text")));
     /** A page that shows its name as the heading has no place for another one as large. */
-    const styles = $derived(STYLES.filter((name) => name !== "h1" || editor.layout?.hides?.includes("title")));
+    const isOffered = (name: Kind): boolean => name !== "h1" || Boolean(editor.layout?.hides?.includes("title"));
     const align = $derived(text && alignOf(text));
     const canColor = $derived(Boolean(box) || can(setMark("color", { color: "" })));
     const canLink = $derived(can(setMark("link", { href: "" })));
@@ -80,6 +81,9 @@
     const canCount = $derived(isOrdered && !list?.isInner);
     const color = $derived(text && ((markAttr(text, "color")?.color as string | undefined) ?? boxOf(text)?.color));
     const href = $derived(text && (markAttr(text, "link")?.href as string | undefined));
+
+    /** Whether the name of a style alone does not tell what it is for. */
+    const isTold = (name: Kind): name is Exclude<Kind, (typeof LINES)[number]> => !LINES.some((line) => line === name);
 
     const styleName = (name: Style): string => say(`style-${name}` as StudioKey);
 
@@ -124,19 +128,27 @@
             disabled={!canStyle}
         >
             {#snippet children(close)}
-                {#each styles as name}
-                    <button
-                        type="button"
-                        class="item"
-                        aria-pressed={kind === name}
-                        onclick={() => {
-                            editor.run(setStyle(name));
-                            close();
-                        }}
-                    >
-                        <span class={["sample", name]}>{styleName(name)}</span>
-                        {#if isAction(name)}<kbd>{keysOf(name)}</kbd>{/if}
-                    </button>
+                {#each STYLE_GROUPS as { name: group, styles }}
+                    <div class="styles" role="group" aria-label={group && say(group)}>
+                        {#if group}<p aria-hidden="true">{say(group)}</p>{/if}
+                        {#each styles.filter(isOffered) as name}
+                            <button
+                                type="button"
+                                class="item"
+                                aria-pressed={kind === name}
+                                onclick={() => {
+                                    editor.run(setStyle(name));
+                                    close();
+                                }}
+                            >
+                                <span class="kind">
+                                    <span class={["sample", name]}>{styleName(name)}</span>
+                                    {#if isTold(name)}<small>{say(`about-${name}`)}</small>{/if}
+                                </span>
+                                {#if isAction(name)}<kbd>{keysOf(name)}</kbd>{/if}
+                            </button>
+                        {/each}
+                    </div>
                 {/each}
             {/snippet}
         </Menu>
@@ -230,41 +242,31 @@
             </Menu>{/if}
     </div>
 
-    <div class="group" role="group" aria-label={say("box")}>
-        {#if hasBoxes}
-            {#each BOXES as name}
-                <button
-                    type="button"
-                    class={["icon-button", { active: box === name }]}
-                    disabled={!can(toggleBox(name))}
-                    aria-pressed={box === name}
-                    aria-label={withKeys(styleName(name), name)}
-                    data-tip={withKeys(styleName(name), name)}
-                    onmousedown={hold}
-                    onclick={() => editor.run(toggleBox(name))}
-                >
-                    <Icon {name} />
-                </button>
-            {/each}
-        {:else}
-            <Menu label={say("box")} icon={box ?? "note"} isActive={Boolean(box)} disabled={!canBox}>
-                {#snippet children(close)}
-                    {#each BOXES as name}
-                        <button
-                            type="button"
-                            class="item"
-                            aria-pressed={box === name}
-                            onclick={() => {
-                                editor.run(toggleBox(name));
-                                close();
-                            }}
-                        >
-                            <Icon {name} size={18} />{styleName(name)}
-                        </button>
-                    {/each}
-                {/snippet}
-            </Menu>
-        {/if}
+    <div class="group">
+        <Menu
+            label={say("box")}
+            chosen={box && styleName(box)}
+            icon={box ?? "note"}
+            word={say("box")}
+            isActive={Boolean(box)}
+            disabled={!canBox}
+        >
+            {#snippet children(close)}
+                {#each BOXES as name}
+                    <button
+                        type="button"
+                        class="item"
+                        aria-pressed={box === name}
+                        onclick={() => {
+                            editor.run(toggleBox(name));
+                            close();
+                        }}
+                    >
+                        <Icon {name} size={18} />{styleName(name)}<kbd>{keysOf(name)}</kbd>
+                    </button>
+                {/each}
+            {/snippet}
+        </Menu>
     </div>
 
     <div class="group inserts" role="group" aria-label={say("insert")}>
@@ -285,7 +287,7 @@
         <Menu label={say("embed")} icon="embed" word={hasWords ? say("embedShort") : undefined}>
             {#snippet children(close)}{@render embedMenu(close)}{/snippet}
         </Menu>
-        <Menu label={say("parts")} icon={width < ROOM.full ? undefined : "part"} word={say("partsShort")}>
+        <Menu label={say("parts")} icon={width < ROOM.full ? undefined : "part"} word={say("parts")}>
             {#snippet children(close)}<InsertParts {editor} {close} />{/snippet}
         </Menu>
     </div>
@@ -416,6 +418,7 @@
 
         @include touch {
             width: 32px;
+            min-width: 0;
         }
     }
 
@@ -432,10 +435,32 @@
         width: 8rem;
     }
 
+    .styles + .styles {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid var(--line);
+    }
+
+    .styles p {
+        margin: 0;
+        padding: 6px 12px 2px;
+        color: var(--muted);
+        font-size: var(--size-small);
+    }
+
+    .kind {
+        display: grid;
+        flex: 1;
+        justify-items: start;
+    }
+
+    small {
+        color: var(--muted);
+        font-size: var(--size-small);
+    }
+
     // Each kind of text is shown the way it looks in the lesson, only smaller.
     .sample {
-        flex: 1;
-
         &.h2 {
             font-size: var(--size-heading);
             font-weight: 600;
@@ -451,8 +476,6 @@
         }
 
         &.label {
-            color: var(--muted);
-            font-size: var(--size-small);
             font-weight: 600;
         }
     }
@@ -463,24 +486,18 @@
     }
 
     .sample:is(.kicker, .caption) {
-        color: var(--muted);
         font-size: var(--size-small);
     }
 
     .sample.badge {
-        flex: none;
-        margin-right: auto;
+        margin-block: 2px;
         padding: 2px 12px;
         border-radius: var(--radius-full);
         background: color-mix(in srgb, currentColor 12%, transparent);
     }
 
-    .sample.lead {
-        color: var(--muted);
-    }
-
     // The chosen one is written on a dark ground, where grey is hard to read.
-    [aria-pressed="true"] > .sample {
+    [aria-pressed="true"] small {
         color: inherit;
     }
 
@@ -490,17 +507,9 @@
         letter-spacing: -0.03em;
     }
 
-    .sample.buttons {
-        flex: none;
-        margin-right: auto;
-        padding: 2px 12px;
-        border: 1px solid currentColor;
-        border-radius: var(--radius-full);
-        font-weight: 600;
-    }
-
     kbd {
-        margin-left: 24px;
+        margin-left: auto;
+        padding-left: 24px;
         color: var(--muted);
         font: var(--size-tiny) var(--font-mono);
 

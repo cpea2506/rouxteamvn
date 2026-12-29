@@ -96,11 +96,8 @@ export const CASES: Record<Topic, Case[]> = {
     ],
     values: [
         on(
-            ["Muốn sửa con số", "Không gõ đè được. Hãy xóa rồi chèn số khác từ menu {@partsShort}."],
-            [
-                "You want to change the number",
-                "It cannot be typed over. Delete it and insert another from {@partsShort}.",
-            ],
+            ["Muốn sửa con số", "Không gõ đè được. Hãy xóa rồi chèn số khác từ menu {@parts}."],
+            ["You want to change the number", "It cannot be typed over. Delete it and insert another from {@parts}."],
         ),
         on(
             ["Studio và trang web hiện hai số khác nhau", "Trang web tính lại số mỗi khi có bài được đăng."],
@@ -207,13 +204,10 @@ export const CASES: Record<Topic, Case[]> = {
     ],
     steps: [
         on(
-            [
-                "Muốn thêm nút dưới rubik",
-                "Bấm vào rubik của bước đó rồi chọn {@widget-buttons} trong menu {@partsShort}.",
-            ],
+            ["Muốn thêm nút dưới rubik", "Bấm vào rubik của bước đó rồi chọn {@widget-buttons} trong menu {@parts}."],
             [
                 "You want a button below the cube",
-                "Click the cube of that step, then choose {@widget-buttons} in the {@partsShort} menu.",
+                "Click the cube of that step, then choose {@widget-buttons} in the {@parts} menu.",
             ],
         ),
         on(

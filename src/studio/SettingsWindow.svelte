@@ -7,13 +7,11 @@
     import { i18n } from "../lib/i18n.svelte.ts";
     import { dismissible } from "../lib/dismiss.ts";
     import { STUDIO_NAME } from "../lib/identity.ts";
-    import { href } from "../lib/router.svelte.ts";
     import Account from "./Account.svelte";
     import CubeCard from "./CubeCard.svelte";
     import SettingFields from "./SettingFields.svelte";
     import ShortcutList from "./ShortcutList.svelte";
     import { draftOf, fieldsOf, newCube } from "./draft.ts";
-    import { guideAt } from "./guide.ts";
     import type { Me } from "./lessons.ts";
     import { say } from "./messages.ts";
     import { CATEGORIES, FOLLOWING, PREFERENCES, changedIn, type Category, type Preferences } from "./preferences.ts";
@@ -27,12 +25,11 @@
         /** Sets another password the same way. */
         onpassword: (old: string, next: string) => Promise<string>;
         onsignout: () => void;
-        onintro: () => void;
         /** Asks before everything goes back to what it was at first. */
         onrestore: () => void;
     }
 
-    let { me, onname, onpassword, onsignout, onintro, onrestore }: Props = $props();
+    let { me, onname, onpassword, onsignout, onrestore }: Props = $props();
 
     type Group = "account" | Category;
 
@@ -43,7 +40,7 @@
         keys: "keyboard",
         editing: "pencil",
         access: "access",
-        about: "help",
+        about: "info",
     };
     const GROUPS = Object.keys(ICONS) as Group[];
     const ALG = "r U R' U' r' F R F'";
@@ -139,28 +136,6 @@
                 {:else if group === "keys"}
                     <ShortcutList />
                 {:else if group === "about"}
-                    <ul>
-                        <li>
-                            <button type="button" class="chip" onclick={() => (close(), onintro())}>
-                                {say("replayIntro")}
-                            </button>
-                            <span>{say("replayIntroNote")}</span>
-                        </li>
-                        <li>
-                            <a class="chip" href={href(guideAt())} onclick={close}>{say("firstLesson")}</a>
-                            <span>{say("firstLessonNote")}</span>
-                        </li>
-                        <li>
-                            <a class="chip" href={href(guideAt("text"))} onclick={close}>{say("allTools")}</a>
-                            <span>{say("allToolsNote")}</span>
-                        </li>
-                        <li>
-                            <button type="button" class="chip" disabled={isAllUsual} onclick={onrestore}>
-                                {say("restoreAll")}
-                            </button>
-                            <span>{say("restoreText")}</span>
-                        </li>
-                    </ul>
                     <p class="version">{STUDIO_NAME}. {say("version", { version })}</p>
                     {#if me?.backup}
                         {const { day, isLate } = $derived(me.backup)}
@@ -168,6 +143,10 @@
                             {day ? say("lastBackup", { day: dayIn(i18n.locale, day) }) : say("noBackup")}
                         </p>
                     {/if}
+                    <p class="purpose reset">{say("restoreText")}</p>
+                    <button type="button" class="chip" disabled={isAllUsual} onclick={onrestore}>
+                        {say("restoreAll")}
+                    </button>
                 {:else}
                     <div class={["form", { beside: group === "cubes" }]}>
                         <div>
@@ -213,7 +192,7 @@
     .window {
         position: relative;
         display: grid;
-        grid-template: minmax(0, 1fr) auto / 216px minmax(0, 1fr);
+        grid-template: minmax(0, 1fr) auto / minmax(216px, max-content) minmax(0, 1fr);
         height: min(660px, calc(100dvh - 32px));
 
         @include below($beside) {
@@ -300,9 +279,12 @@
         line-height: var(--leading-note);
     }
 
+    .reset {
+        margin: 24px 0 12px;
+    }
+
     .chip {
         @include chip;
-        text-decoration: none;
     }
 
     .form {
@@ -350,39 +332,9 @@
         }
     }
 
-    ul {
-        margin: 8px 0 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    li {
-        display: grid;
-        grid-template-columns: 220px minmax(0, 1fr);
-        gap: 8px 24px;
-        align-items: center;
-        padding: 12px 0;
-        border-bottom: 1px solid var(--line);
-
-        @include below($beside) {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .chip {
-            justify-self: start;
-        }
-
-        span {
-            color: var(--muted);
-            font-size: var(--size-control);
-            line-height: var(--leading-note);
-        }
-    }
-
     .version {
-        margin: 24px 0 0;
-        color: var(--muted);
-        font-size: var(--size-small);
+        margin: 0;
+        font-size: var(--size-control);
 
         & + & {
             margin-top: 4px;

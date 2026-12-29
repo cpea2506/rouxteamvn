@@ -78,7 +78,7 @@ A test fails when a part has none of these, or when a control of the toolbar, th
 It opens on a first lesson, in six steps from an empty page to a cube that plays. The steps are in
 [`first.ts`](../src/studio/first.ts), and each is ticked by what the lesson really holds, never by a press on
 `Next`. The introduction in [`Intro.svelte`](../src/studio/Intro.svelte) points at the four main places. It comes up
-once, never takes the focus, and can be seen again from the settings under `Help`.
+once, never takes the focus, and can be seen again from that first page.
 
 Instructions name a control as `{@key}`, with the key of its name in `src/studio/messages.ts`, so they follow when
 the name changes. A test fails when there is no such name.
@@ -101,8 +101,9 @@ Studio has. A new setting needs a line in one of the two, its names, and a place
 [`PreferencesWindow.svelte`](../src/lib/PreferencesWindow.svelte). Only what differs from the usual choice is
 stored. [`shortcuts.ts`](../src/studio/shortcuts.ts) holds the keys, and the toolbar shows them as they are now.
 
-Drafts save themselves ten seconds after the last change, which each person can turn off. It never publishes, and it
-stays quiet about a part that is only half filled in.
+Drafts save themselves ten seconds after the last change and before another page opens, which each person can turn off.
+It never publishes, and it stays quiet about a part that is only half filled in. Studio only asks before somebody
+leaves when that did not work or is turned off.
 
 ## Adding to it
 
@@ -167,8 +168,9 @@ The guide, `To-do`, `Reader reports` and `Statistics` are pages beside the lesso
 starts with `~` and follows the Vietnamese name in plain letters, such as `~cach-dung/cot`.
 [`addresses.ts`](../src/studio/addresses.ts) lists them, and
 [`StudioPage.svelte`](../src/studio/StudioPage.svelte) is the frame around all but the guide. They stay on the page while
-they are hidden, so a note that is half written is still there afterwards. A window is only for the settings, for
-`People` and for a question that has to be answered first.
+they are hidden, so a note that is half written is still there afterwards. An address that leads nowhere says
+so. A window is only for the settings, for `People`, which administrators open from the menu of their account, for the
+preview, and for a question that has to be answered first.
 
 ## Reports from readers
 

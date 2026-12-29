@@ -74,7 +74,7 @@
 
 <dialog bind:this={dialog} closedby="any" aria-labelledby={id} onclose={clear} {@attach dismissible}>
     <header>
-        <h2 {id}>{say("preview")}</h2>
+        <h2 {id}>{say(canPublish ? "review" : "preview")}</h2>
         <span class="author" data-tip={say("savedBy", { name: author ?? "" })}>
             <Icon name="people" size={16} />{author}
         </span>
@@ -169,6 +169,7 @@
 
         .button {
             @include small-button;
+            font-size: var(--size-control);
         }
     }
 

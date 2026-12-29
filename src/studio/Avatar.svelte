@@ -18,8 +18,8 @@
         display: grid;
         flex: none;
         place-items: center;
-        width: 28px;
-        height: 28px;
+        width: 1.75rem;
+        height: 1.75rem;
         border-radius: 50%;
         background: var(--tone, var(--ink));
         color: #fff;

@@ -66,10 +66,8 @@
         </span>
         {#if isPlain}
             <!-- The lesson that is open behind it cannot be seen, so nothing here acts on it. -->
-        {:else if isDirty || (link && link.draft !== link.published)}
-            <button type="button" class={["chip", { spare: isPublisher }]} disabled={isLocked} onclick={onreview}>
-                {say("preview")}
-            </button>
+        {:else if !isPublisher && (isDirty || (link && link.draft !== link.published))}
+            <button type="button" class="chip" disabled={isLocked} onclick={onreview}>{say("preview")}</button>
         {:else}
             <a
                 class={["chip", { spare: isPublisher }]}
@@ -98,7 +96,7 @@
                 disabled={!canPublish || isLocked}
                 onclick={onreview}
             >
-                {say("publish")}
+                <span class="whole">{say("review")}</span><span class="short">{say("publish")}</span>
             </button>
         {/if}
         <!-- Last, so they stay in place on a page without the buttons before them. -->
@@ -133,20 +131,32 @@
 
         .button {
             @include small-button;
+            font-size: var(--size-control);
+            white-space: nowrap;
         }
     }
 
     // Quieter than the buttons that change something.
     .chip {
         @include chip;
+        font-size: var(--size-control);
         text-decoration: none;
         white-space: nowrap;
     }
 
-    // Publishing opens the same preview, and the name leads to the site.
+    .short {
+        display: none;
+    }
+
+    // The name leads to the site as well.
     @include cramped(66rem) {
-        .spare {
+        .spare,
+        .whole {
             display: none;
+        }
+
+        .short {
+            display: inline;
         }
     }
 

@@ -48,13 +48,7 @@
     {...rest}
     items={tasks}
     name={say("tasks")}
-    words={{
-        open: say("tasksOpen"),
-        done: say("tasksDone"),
-        none: say("tasksNone"),
-        noneDone: say("tasksNoneDone"),
-        settle: say("taskSettle"),
-    }}
+    words={{ none: say("tasksNone"), noneDone: say("tasksNoneDone") }}
     canRemove={({ isMine }) => isMine || canRemoveAny}
 >
     {#snippet top()}
