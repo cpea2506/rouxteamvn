@@ -4,7 +4,12 @@
     import { i18n, t } from "./i18n.svelte.ts";
     import { initialsOf } from "./text.ts";
 
-    let { creator, maintainer, updated }: Credits = $props();
+    interface Props extends Credits {
+        /** Set where the names end the page instead of standing under its title. */
+        isLast?: boolean;
+    }
+
+    let { creator, maintainer, updated, isLast = false }: Props = $props();
 
     /** One person who did both is named once. */
     const people = $derived(
@@ -15,7 +20,7 @@
     );
 </script>
 
-<dl>
+<dl class={{ last: isLast }}>
     {#each people as { role, name }}
         <div>
             <span class="initials" aria-hidden="true">{initialsOf(name)}</span>
@@ -35,30 +40,31 @@
     dl {
         display: flex;
         flex-wrap: wrap;
-        gap: 16px 40px;
+        gap: 8px 24px;
         max-width: var(--measure);
-        margin: 56px 0 0;
-        padding-top: 24px;
-        border-top: 1px solid var(--line);
+        margin: 0 0 40px;
         font-size: var(--size-small);
         line-height: var(--leading-control);
     }
 
+    .last {
+        margin: 56px 0 0;
+        padding-top: 24px;
+        border-top: 1px solid var(--line);
+    }
+
     div {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        column-gap: 10px;
-        align-content: center;
+        display: flex;
+        gap: 6px;
         align-items: center;
+        min-height: 28px;
     }
 
     dt {
-        grid-column: 2;
         color: var(--muted);
     }
 
     dd {
-        grid-column: 2;
         margin: 0;
         font-weight: 600;
         overflow-wrap: anywhere;
@@ -66,21 +72,14 @@
 
     .initials {
         display: grid;
-        grid-row: span 2;
+        flex: none;
         place-items: center;
-        width: 36px;
-        height: 36px;
+        width: 28px;
+        height: 28px;
+        margin-right: 2px;
         border-radius: 50%;
         background: var(--wash);
+        font-size: var(--size-tiny);
         font-weight: 600;
-    }
-
-    // Starts where the others do, though it has no circle.
-    div:not(:has(.initials)) {
-        grid-template-columns: minmax(0, 1fr);
-
-        > * {
-            grid-column: 1;
-        }
     }
 </style>

@@ -178,7 +178,8 @@ hour, and no more are taken while 500 are open.
 Under a shared link and in search results stands what `Description in shared links` of a lesson says. Left empty,
 it is the first lines of the page.
 
-A lesson can end with who created it, who maintains it and when it last changed. The names come from its revisions,
+Under its title, a lesson can say who created it, who maintains it and when it last changed. A page without a title
+says it at the end. The names come from its revisions,
 and each person sets their own name under `Settings`, `Account`. The settings of a lesson can name somebody else or
 hide the lines. An email address never reaches the site, and somebody with no name is left out.
 

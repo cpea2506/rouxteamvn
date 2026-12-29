@@ -60,6 +60,7 @@
 
     {#if showsTitle}
         <h1 id="page-title" tabindex="-1">{page.banner}</h1>
+        {#if page.credits}<Credits {...page.credits} />{/if}
     {:else if !isTitled}
         <h1 id="page-title" class="unseen" tabindex="-1">{page.title}</h1>
     {/if}
@@ -73,7 +74,8 @@
     <Blocks blocks={shown} title={page.title} addressOf={(id) => href(page.path, id)} {pictureOf} />
 
     {#if isWhole || isServer}
-        {#if page.credits}<Credits {...page.credits} />{/if}
+        <!-- A page without a title begins with a cover of its own, which nothing should come before. -->
+        {#if page.credits && !showsTitle}<Credits {...page.credits} isLast />{/if}
         {@render bottom?.()}
     {/if}
 </article>
@@ -121,6 +123,15 @@
         > :is(h1, .empty),
         > :global(:is(h1, h3, h4, p, ul, ol, .moves, .note, .embed)) {
             max-width: var(--measure);
+        }
+    }
+
+    // The names stand close to the title, and the text begins below them as it would below the title.
+    h1 + :global(dl) {
+        margin-top: -24px;
+
+        + :global(h2) {
+            margin-top: 0;
         }
     }
 
