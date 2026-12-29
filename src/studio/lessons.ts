@@ -15,7 +15,7 @@ import type { Totals } from "../lib/content/values.ts";
 import type { Widget } from "../lib/content/widgets.ts";
 import type { SettingName } from "../lib/content/settings.ts";
 import type { NewReport } from "../lib/report.ts";
-import type { Localized } from "../lib/types.ts";
+import type { Locale, Localized } from "../lib/types.ts";
 import type { Following } from "./preferences.ts";
 import { proofOf } from "./shared/password.ts";
 
@@ -186,11 +186,17 @@ export interface Company {
     page: Copies | null;
     /** How many reports of readers nobody has dealt with yet. */
     reports: number;
+    /** How many tasks are left. */
+    tasks: number;
 }
 
-/** What a reader wrote about a page. */
-export interface Report extends NewReport {
+/** Something that waits until somebody has dealt with it. */
+export interface Waiting {
     id: number;
+    /** The page it is about, or empty. */
+    path: string;
+    text: string;
+    locale?: Locale;
     created: number;
     isDone: boolean;
 }
@@ -260,6 +266,20 @@ export interface Readers extends Reach {
     /** Addresses without a page. */
     missing: Share[];
 }
+
+/** What a reader wrote about a page. */
+export interface Report extends NewReport, Waiting {
+    locale: Locale;
+}
+
+/** What somebody in Studio wants to get done. */
+export interface Task extends Waiting {
+    author: string;
+    isMine: boolean;
+}
+
+/** Most letters of a task. */
+export const MAX_TASK = 500;
 
 /** The weekly copy of the database, which only administrators hear about. */
 export interface Backup {
@@ -428,6 +448,11 @@ export const store = {
     /** Puts a report away once it is dealt with, or takes it back. */
     settleReport: (id: number, isDone: boolean) => send<Report[]>("/api/reports", { id, isDone }),
     removeReport: (id: number) => send<Report[]>("/api/reports/remove", { id }),
+    tasks: () => request<Task[]>("/api/tasks"),
+    addTask: (text: string, path: string) => send<Task[]>("/api/tasks/add", { text, path }),
+    /** Ticks a task off, or takes it back. */
+    settleTask: (id: number, isDone: boolean) => send<Task[]>("/api/tasks", { id, isDone }),
+    removeTask: (id: number) => send<Task[]>("/api/tasks/remove", { id }),
     /** Tells that a tab is closing, which the browser still sends after the page is gone. */
     leave: (beat: Beat): void =>
         void fetch("/api/presence", {

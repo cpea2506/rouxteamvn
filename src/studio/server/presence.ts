@@ -12,7 +12,7 @@ export const IS_THERE = `seen >= ?1 - CASE activity WHEN 'idle' THEN ${PATIENCE.
 /** How exactly it is kept when somebody was last here, since each beat would otherwise write it. */
 const SEEN_STEP = 60_000;
 const MAX_PATH = 300;
-/** Most reports that are counted, since every beat asks and each one would be read. */
+/** Most reports and tasks that are counted, since every beat asks and each one would be read. */
 const MAX_COUNT = 100;
 
 const isBeat = ({ client, path, place, activity }: Beat): boolean =>
@@ -41,12 +41,12 @@ export async function heard(db: Database, email: string, beat: Beat, now = Date.
             db.prepare("DELETE FROM presence WHERE client = ? AND email = ?").bind(client, email),
         ]);
 
-        return { others: [], page: null, reports: 0 };
+        return { others: [], page: null, reports: 0, tasks: 0 };
     }
 
     const table = isSettingName(path) ? "settings" : "lessons";
 
-    const [, , others, pages, reports] = await db.batch<Record<string, string | number | null>>([
+    const [, , others, pages, reports, tasks] = await db.batch<Record<string, string | number | null>>([
         outdated,
         db
             .prepare(
@@ -66,6 +66,7 @@ export async function heard(db: Database, email: string, beat: Beat, now = Date.
             .bind(client),
         db.prepare(`SELECT draft, published FROM ${table} WHERE path = ?`).bind(path),
         db.prepare("SELECT count(*) AS count FROM (SELECT 1 FROM reports WHERE is_done = 0 LIMIT ?)").bind(MAX_COUNT),
+        db.prepare("SELECT count(*) AS count FROM (SELECT 1 FROM tasks WHERE is_done = 0 LIMIT ?)").bind(MAX_COUNT),
         db
             .prepare("UPDATE people SET seen = ?2 WHERE email = ?1 AND coalesce(seen, 0) < ?3")
             .bind(email, now, now - SEEN_STEP),
@@ -84,5 +85,6 @@ export async function heard(db: Database, email: string, beat: Beat, now = Date.
             ? { draft: String(page.draft), published: page.published === null ? null : String(page.published) }
             : null,
         reports: Number(reports?.results[0]?.count ?? 0),
+        tasks: Number(tasks?.results[0]?.count ?? 0),
     };
 }

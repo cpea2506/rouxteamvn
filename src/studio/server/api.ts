@@ -28,6 +28,7 @@ import { Reports } from "./reports.ts";
 import { SettingPages } from "./settings.ts";
 import { SignIn, cookieOf, sealed } from "./sign-in.ts";
 import { lessonStats } from "./stats.ts";
+import { Tasks } from "./tasks.ts";
 import { networkOf } from "./tries.ts";
 import type { VisitLog } from "./visits.ts";
 
@@ -330,6 +331,7 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
     const people = new People(host.db);
     const reports = new Reports(host.db);
     const { email } = person;
+    const tasks = new Tasks(host.db, email);
     const body = async <Parts extends Record<string, Kind>>(parts: Parts) => having(await bodyOf(request), parts);
 
     const publisher = () => {
@@ -436,6 +438,27 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
 
             return reports.all();
         }
+
+        case "GET /api/tasks":
+            return tasks.all();
+        case "POST /api/tasks": {
+            const { id, isDone } = await body({ id: "number", isDone: "flag" });
+
+            await tasks.settle(id, isDone);
+
+            return tasks.all();
+        }
+        case "POST /api/tasks/add": {
+            const { text, path } = await body({ text: "text", path: "text" });
+
+            await tasks.add(text, path);
+
+            return tasks.all();
+        }
+        case "POST /api/tasks/remove":
+            await tasks.remove((await body({ id: "number" })).id, person.role === "publisher");
+
+            return tasks.all();
 
         // An editor may take back a lesson that nobody else has seen or worked on.
         case "POST /api/remove": {

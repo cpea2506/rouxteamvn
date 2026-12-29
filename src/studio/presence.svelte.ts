@@ -14,6 +14,8 @@ export class Presence {
     others = $state.raw<Colleague[]>([]);
     /** How many reports of readers wait, which stays as it was while the connection is gone. */
     reports = $state(0);
+    /** How many tasks are left, in the same way. */
+    tasks = $state(0);
 
     private readonly client = crypto.randomUUID();
     private timer: ReturnType<typeof setTimeout> | undefined;
@@ -97,11 +99,12 @@ export class Presence {
         const beat = this.beatNow;
 
         try {
-            const { others, page, reports } = await store.beat(beat);
+            const { others, page, reports, tasks } = await store.beat(beat);
 
             this.told = beat.activity;
             this.others = others;
             this.reports = reports;
+            this.tasks = tasks;
             this.onheard(beat.path, page);
         } catch (error) {
             // Nobody is shown as there without knowing it, such as while the connection is gone.

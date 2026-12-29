@@ -185,6 +185,12 @@ readers who opened a page in the last five minutes. [`SECURITY.md`](../SECURITY.
 
 Studio on your own computer shows made-up numbers there and says so, and only the real site is counted.
 
+## To-do
+
+`To-do`, below the list of lessons, holds short notes that everybody in Studio sees, each with the name of who wrote
+it and, if wanted, the lesson it is about. Everybody can add one and tick it off. Only its writer and administrators
+can delete it. [`WaitingDialog.svelte`](../src/studio/WaitingDialog.svelte) draws this list and the one of reports.
+
 ## Names under a lesson
 
 Under a shared link and in search results stands what `Description in shared links` of a lesson says. Left empty,

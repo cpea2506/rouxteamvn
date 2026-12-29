@@ -51,6 +51,7 @@ test("every kind of block has a page with something to try", () => {
         "publish",
         "reports",
         "stats",
+        "tasks",
         "people",
         "account",
         "site",
@@ -107,7 +108,7 @@ test("no control of the page, the panel and the list is left out", () => {
     const plain =
         `column addColumn allColumns addRow algorithmOf stepName removeAlgorithm addAlgorithm arrowFrom arrowTo cancel
         choose colorOf columns create cube draftShort draftsInside embed guide indent insert layout lessonsIn levels moveEarlier moveLater
-        motionHelp newLesson numbers bullets openPage outdent parts preview problemGrey reportsWaiting sameCase stepsUnsolved stickerByName
+        motionHelp newLesson numbers bullets openPage outdent parts preview problemGrey reportsWaiting tasksLeft sameCase stepsUnsolved stickerByName
         dissolve topLevel unfold unknownMove unsolved wideHelp noFields`.split(/\s+/);
 
     const controls = `Algorithm Angle BlockHandle ColorMenu ColumnsPanel CubePanel Header LayoutFields LessonTree Levels

@@ -39,6 +39,9 @@
         reports: number;
         onreports: () => void;
         onstats: () => void;
+        /** How many tasks are left. */
+        tasks: number;
+        ontasks: () => void;
         onsettings: () => void;
     }
 
@@ -60,6 +63,8 @@
         reports,
         onreports,
         onstats,
+        tasks,
+        ontasks,
         onsettings,
     }: Props = $props();
 
@@ -203,6 +208,12 @@
             <Icon name="link" size={18} /><span>{say(`page-${each}`)} {@render marks(each, false)}</span>
         </a>
     {/each}
+    <button type="button" class="item" aria-haspopup="dialog" onclick={ontasks}>
+        <Icon name="check" size={18} />{say("tasks")}
+        {#if tasks}
+            <span class="count">{tasks}<span class="unseen">{say("tasksLeft")}</span></span>
+        {/if}
+    </button>
     <button type="button" class="item" aria-haspopup="dialog" onclick={onreports}>
         <Icon name="mail" size={18} />{say("reports")}
         {#if reports}

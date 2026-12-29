@@ -459,6 +459,12 @@ export const CASES: Record<Topic, Case[]> = {
             ["You link to a page here", "That page cannot be deleted until you remove the link."],
         ),
     ],
+    tasks: [
+        on(
+            ["Muốn xóa một việc", "Bạn xóa được việc do mình ghi. Quản trị viên xóa được mọi việc."],
+            ["You want to delete one", "You can delete your own, and administrators can delete all of them."],
+        ),
+    ],
     reports: [
         on(
             [

@@ -55,7 +55,19 @@ const outcome = async (response: Promise<Response>): Promise<[number, Failure | 
 const tries = () => db.sqlite.query("SELECT who, count, since FROM tries ORDER BY who").all();
 
 describe("a request that makes no sense", () => {
-    const ROUTES = ["name", "password", "preferences", "presence", "save", "setting", "create", "embed", "reports"];
+    const ROUTES = [
+        "name",
+        "password",
+        "preferences",
+        "presence",
+        "save",
+        "setting",
+        "create",
+        "embed",
+        "reports",
+        "tasks",
+        "tasks/add",
+    ];
 
     const MANAGING = [
         "menu",
@@ -63,6 +75,7 @@ describe("a request that makes no sense", () => {
         "publish",
         "settings",
         "reports/remove",
+        "tasks/remove",
         "people",
         "people/add",
         "people/remove",

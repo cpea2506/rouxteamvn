@@ -27,6 +27,7 @@
     import Panel from "./Panel.svelte";
     import PeopleDialog from "./PeopleDialog.svelte";
     import ReportsDialog from "./ReportsDialog.svelte";
+    import TasksDialog from "./TasksDialog.svelte";
     import ReviewDialog from "./ReviewDialog.svelte";
     import SettingForm from "./SettingForm.svelte";
     import SettingReview from "./SettingReview.svelte";
@@ -40,7 +41,7 @@
     import { FIRST, GUIDE, OWN_PAGES } from "./guide.ts";
     import { isShut } from "./failures.ts";
     import { closeIntro, startIntro, stopOf } from "./intro.svelte.ts";
-    import { HOME, store, type Person, type Report } from "./lessons.ts";
+    import { HOME, store, type Person, type Report, type Task } from "./lessons.ts";
     import { addEmbed, addPictures, type Target } from "./media.ts";
     import { say } from "./messages.ts";
     import { nameOfBlock } from "./naming.ts";
@@ -92,6 +93,7 @@
     let peopleDialog = $state<PeopleDialog>();
     let reportsDialog = $state<ReportsDialog>();
     let statsDialog = $state<StatsDialog>();
+    let tasksDialog = $state<TasksDialog>();
     let confirmDialog = $state<ConfirmDialog>();
     let settingsWindow = $state<SettingsWindow>();
     let signIn = $state<SignIn>();
@@ -228,6 +230,24 @@
 
         if (isSure) {
             await session.removeReport(report);
+        }
+    }
+
+    function showTasks(): void {
+        tasksDialog?.show();
+        void session.loadTasks();
+    }
+
+    async function removeTask(task: Task): Promise<void> {
+        const isSure = await confirmDialog?.ask({
+            title: say("deleteTaskTitle"),
+            text: say("deleteTaskText"),
+            yes: say("deleteReport"),
+            no: say("cancel"),
+        });
+
+        if (isSure) {
+            await session.removeTask(task);
         }
     }
 
@@ -691,6 +711,8 @@
             reports={presence.reports}
             onreports={showReports}
             onstats={() => statsDialog?.show()}
+            tasks={presence.tasks}
+            ontasks={showTasks}
             onsettings={() => settingsWindow?.show()}
         />
     </Pane>
@@ -873,6 +895,20 @@
     onlessons={() => session.loadStats()}
     onreaders={(span) => session.loadReaders(span)}
     onopen={() => (pane.isOpen = false)}
+/>
+<TasksDialog
+    bind:this={tasksDialog}
+    tasks={session.tasks}
+    lessons={session.lessons}
+    canRemoveAny={session.isPublisher}
+    path={apart ? "" : session.path}
+    title={session.titleOf(session.path) ?? ""}
+    problem={session.alertText}
+    onadd={session.addTask}
+    onretry={() => session.loadTasks()}
+    onopen={() => (pane.isOpen = false)}
+    onsettle={session.settleTask}
+    onremove={removeTask}
 />
 <SettingsWindow
     bind:this={settingsWindow}

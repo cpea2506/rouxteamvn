@@ -17,6 +17,7 @@ import {
     type Member,
     type Readers,
     type Report,
+    type Task,
     type Person,
     type PersonChange,
     type SettingLink,
@@ -70,6 +71,8 @@ export class Session {
     /** What is in the lessons and who read them, once it was asked for. */
     stats = $state.raw<LessonStats[]>();
     readers = $state.raw<Readers | null>();
+    /** What is to be done, once it was asked for. */
+    tasks = $state.raw<Task[]>();
     alert = $state<Alert>();
     isBusy = $state(false);
     isSaving = $state(false);
@@ -450,6 +453,31 @@ export class Session {
             this.reports = await work();
             this.presence.reports = this.reports.filter(({ isDone }) => !isDone).length;
         });
+    }
+
+    async loadTasks(): Promise<void> {
+        this.tasks = undefined;
+        await this.plan(() => store.tasks());
+    }
+
+    addTask = (text: string, path: string): Promise<boolean> => this.plan(() => store.addTask(text, path));
+
+    settleTask = ({ id }: Task, isDone: boolean): Promise<boolean> => this.plan(() => store.settleTask(id, isDone));
+
+    removeTask = ({ id }: Task): Promise<boolean> => this.plan(() => store.removeTask(id));
+
+    /** Changes the tasks and shows at once how many are left. Tells whether it worked. */
+    private async plan(work: () => Promise<Task[]>): Promise<boolean> {
+        await this.isFree();
+
+        const tasks = await this.run(async () => {
+            this.tasks = await work();
+            this.presence.tasks = this.tasks.filter(({ isDone }) => !isDone).length;
+
+            return this.tasks;
+        });
+
+        return Boolean(tasks);
     }
 
     /** Tells at once that nothing can be saved any more, before somebody goes on writing. */

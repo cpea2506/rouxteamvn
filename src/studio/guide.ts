@@ -60,6 +60,7 @@ export type Topic =
     | "publish"
     | "reports"
     | "stats"
+    | "tasks"
     | "people"
     | "account"
     | "site";
@@ -1229,6 +1230,38 @@ export const ENTRIES: Entry[] = [
         ],
     },
     {
+        id: "tasks",
+        name: w("Việc cần làm", "To-do"),
+        purpose: w(
+            "Giữ ghi chú về những việc cần làm ở một chỗ cho cả nhóm.",
+            "Keeps notes of what there is to do in one place for the whole team.",
+        ),
+        when: w(
+            "Khi thấy một việc cần làm mà bạn chưa làm ngay, hoặc muốn nhờ người khác.",
+            "When you notice something to do that you leave for later or for somebody else.",
+        ),
+        result: w(
+            "Mọi người trong Studio thấy việc đó cùng tên người ghi. Con số bên cạnh {@tasks} là số việc chưa xong.",
+            "Everybody in Studio sees it with the name of who wrote it. The number beside {@tasks} counts what is left.",
+        ),
+        steps: [
+            w(
+                "Bấm {@tasks} ở cuối danh sách, viết ghi chú rồi bấm {@taskAdd}.",
+                "Click {@tasks} at the end of the list, write the note and click {@taskAdd}.",
+            ),
+            w(
+                "Nếu ghi chú nói về bài đang mở, hãy đánh dấu ô ngay dưới. Người khác bấm vào tên bài để mở bài đó.",
+                "Tick the box below it when the note is about the open lesson. Others open that lesson by its name.",
+            ),
+            w(
+                "Làm xong thì bấm {@taskSettle}. Việc chuyển sang mục {@tasksDone} và có thể mở lại bằng {@reportReopen}.",
+                "Click {@taskSettle} once it is done. It moves to {@tasksDone}, where {@reportReopen} takes it back.",
+            ),
+        ],
+        samples: [],
+        properties: [{ label: "tasks", values: ["tasksOpen", "tasksDone"] }],
+    },
+    {
         id: "people",
         name: w("Làm cùng nhau", "Working together"),
         purpose: w(
@@ -1334,5 +1367,5 @@ export const CHAPTERS: { name: Localized<string>; topics: Topic[] }[] = [
         topics: ["picture", "embed", "buttons", "practice", "favourites"],
     },
     { name: w("Cả bài", "Whole lesson"), topics: ["page", "blocks", "languages", "publish"] },
-    { name: w("Studio", "Studio"), topics: ["lessons", "reports", "stats", "people", "account", "site"] },
+    { name: w("Studio", "Studio"), topics: ["lessons", "tasks", "reports", "stats", "people", "account", "site"] },
 ];

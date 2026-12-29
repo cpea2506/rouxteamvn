@@ -60,6 +60,7 @@
         people: "people",
         reports: "mail",
         stats: "stats",
+        tasks: "check",
         account: "person",
         site: "settings",
     };
