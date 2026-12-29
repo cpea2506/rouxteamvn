@@ -16,7 +16,7 @@ export interface Amount {
     max: number;
     step: number;
     start: number;
-    unit?: "seconds" | "percent";
+    unit?: "seconds" | "percent" | "turns";
 }
 
 export type Control<Key extends string = SharedKey> =

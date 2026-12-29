@@ -19,11 +19,12 @@
 
     /** Difficulty of a goal that nobody has chosen one for, easy enough to begin with. */
     const FIRST_LEVEL = 4;
-    /** Ways that show at first, and how many more each time. */
-    const FEW = 5;
-    const MORE = 20;
+    /** Most ways that show. The easiest to turn come first, and nobody compares dozens. */
+    const MOST_WAYS = 6;
     /** Milliseconds before a wait is mentioned, since most of them are over sooner. */
     const PATIENCE = 250;
+    /** Degrees to the right, so that the side to be solved takes most of the picture. */
+    const RIGHT_YAW = -62;
 
     const savedNumber = (key: string): number => Number(readSaved(key) ?? NaN);
     const levelKey = (of: SolvingGoal): string => `${LEVEL_KEY}:${of.pieces}:${of.placed}`;
@@ -60,7 +61,6 @@
 
     let ways = $state.raw<string[][]>();
     let isOpen = $state(false);
-    let count = $state(FEW);
     let playing = $state.raw<readonly string[]>();
 
     let root = $state<HTMLElement>();
@@ -98,7 +98,6 @@
         task = found;
         ways = undefined;
         isOpen = false;
-        count = FEW;
         playing = undefined;
         ahead = found && make();
     }
@@ -150,6 +149,9 @@
         }
     }
 
+    /** Tells how many ways there are, and how many of them show when that is not all. */
+    const countOf = ({ length }: string[][]): string => (length > MOST_WAYS ? `${MOST_WAYS}/${length}` : `${length}`);
+
     async function toggleWays(): Promise<void> {
         isOpen = !isOpen;
 
@@ -170,26 +172,37 @@
     {:else}
         <div class="choices">
             {#if names.length > 1}
-                <Segments
-                    options={names.map((label) => ({ value: label, label }))}
-                    value={said(current.name)}
-                    label={t("solvingGoal")}
-                    onpick={(name) => choose(goals.findIndex((each) => said(each.name) === name))}
-                />
+                <div class="goal" style:--count={names.length}>
+                    <Segments
+                        options={names.map((label) => ({ value: label, label }))}
+                        value={said(current.name)}
+                        label={t("solvingGoal")}
+                        onpick={(name) => choose(goals.findIndex((each) => said(each.name) === name))}
+                    />
+                </div>
             {/if}
             {#if hasParts}
-                <Segments
-                    options={parts}
-                    value={goals.indexOf(current)}
-                    label={t("solvingPart")}
-                    onpick={(index) => choose(index)}
-                />
+                <div class="part" style:--count={parts.length}>
+                    <Segments
+                        options={parts}
+                        value={goals.indexOf(current)}
+                        label={t("solvingPart")}
+                        onpick={(index) => choose(index)}
+                    />
+                </div>
             {/if}
             {#if current.most > current.least}
                 <div class="level">
-                    <p>{t("solvingLevel")} <small>{t("solvingLevelNote")}</small></p>
+                    <span aria-hidden="true">{t("solvingLevel")}</span>
                     <AmountField
-                        field={{ type: "number", min: current.least, max: current.most, step: 1, start: current.least }}
+                        field={{
+                            type: "number",
+                            min: current.least,
+                            max: current.most,
+                            step: 1,
+                            start: current.least,
+                            unit: "turns",
+                        }}
                         value={level}
                         label={t("solvingLevel")}
                         onchange={chooseLevel}
@@ -213,7 +226,7 @@
                     {#if look}
                         <CubeView
                             initial={look.initial}
-                            view={{ ...DEFAULT_VIEW, yaw: look.isRight ? -DEFAULT_VIEW.yaw : DEFAULT_VIEW.yaw }}
+                            view={{ ...DEFAULT_VIEW, yaw: look.isRight ? RIGHT_YAW : DEFAULT_VIEW.yaw }}
                             alg={playing?.join(" ") ?? ""}
                             autoplay={Boolean(playing)}
                             showMoves={false}
@@ -223,8 +236,6 @@
                 </div>
 
                 <div class="desk">
-                    <p class="moves">{t("solvingMoves", { moves: goal.letters.join(" ") })}</p>
-
                     <div class="actions">
                         <button
                             type="button"
@@ -241,12 +252,14 @@
                         </button>
                     </div>
 
+                    <p class="moves">{t("solvingMoves", { moves: goal.letters.join(" ") })}</p>
+
                     {#if isOpen}
                         <div class="ways">
                             {#if ways}
-                                <p class="caption">{t("solvingWays", { count: ways.length })}</p>
+                                <p class="caption">{t("solvingWays", { count: countOf(ways) })}</p>
                                 <ol>
-                                    {#each ways.slice(0, count) as way (way)}
+                                    {#each ways.slice(0, MOST_WAYS) as way (way)}
                                         <li>
                                             <button
                                                 type="button"
@@ -260,11 +273,6 @@
                                         </li>
                                     {/each}
                                 </ol>
-                                {#if ways.length > count}
-                                    <button type="button" class="more" onclick={() => (count += MORE)}>
-                                        {t("solvingMore", { count: Math.min(MORE, ways.length - count) })}
-                                    </button>
-                                {/if}
                             {:else}
                                 <p class="note" role="status">{t("solvingSearching")}</p>
                             {/if}
@@ -285,29 +293,37 @@
     }
 
     .choices {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-        gap: 12px 32px;
-        align-items: end;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 24px;
+        align-items: center;
         margin-bottom: 24px;
     }
 
-    .level p {
-        margin: 0 0 2px;
+    // As wide as their words need, however large the screen is.
+    .goal {
+        width: calc(var(--count) * 4rem);
+    }
+
+    .part {
+        width: calc(var(--count) * 6rem);
+    }
+
+    .level {
+        display: grid;
+        flex: 1 1 15rem;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 12px;
+        align-items: center;
+        max-width: 24rem;
         font-size: var(--size-control);
         font-weight: 600;
     }
 
-    small {
-        color: var(--muted);
-        font-size: var(--size-small);
-        font-weight: 400;
-    }
-
     .board {
         display: grid;
-        grid-template: "scramble scramble" auto "cube desk" auto / minmax(220px, 380px) minmax(0, 1fr);
-        gap: 20px 32px;
+        grid-template: "cube scramble" auto "cube desk" 1fr / minmax(220px, 380px) minmax(0, 1fr);
+        gap: 16px 32px;
         align-items: start;
     }
 
@@ -315,7 +331,8 @@
         grid-area: scramble;
 
         .mono {
-            min-height: 1.5em;
+            // Two lines, so a longer text moves nothing below it.
+            min-height: 3em;
             margin: 0;
             font-size: var(--size-title);
             line-height: var(--leading-note);
@@ -342,12 +359,13 @@
         grid-area: desk;
         gap: 14px;
         min-width: 0;
+        max-width: 30rem;
     }
 
     .moves {
         margin: 0;
         color: var(--muted);
-        font-size: var(--size-control);
+        font-size: var(--size-small);
     }
 
     .actions {
@@ -356,8 +374,12 @@
         gap: 8px;
 
         .button {
-            flex: 1 1 auto;
             justify-content: center;
+        }
+
+        // Keeps the button beside it in place when its words change.
+        .ghost {
+            min-width: 9.5rem;
         }
     }
 
@@ -389,12 +411,6 @@
         }
     }
 
-    .more {
-        @include chip;
-
-        margin-top: 8px;
-    }
-
     .note {
         @include note;
     }
@@ -409,6 +425,26 @@
             gap: 12px;
         }
 
+        .actions .ghost {
+            min-width: 0;
+        }
+
+        .goal,
+        .part,
+        .level {
+            width: auto;
+            flex: 1 1 100%;
+            max-width: none;
+        }
+
+        .desk {
+            max-width: none;
+        }
+
+        .actions .button {
+            flex: 1 1 auto;
+        }
+
         // Leaves room for the scramble above and the buttons below on the same screen.
         .cube {
             aspect-ratio: auto;
@@ -417,9 +453,7 @@
             margin-inline: auto;
         }
 
-        // Two lines, so a longer text moves nothing below it.
         .scramble .mono {
-            min-height: 3em;
             font-size: var(--size-lead);
         }
     }

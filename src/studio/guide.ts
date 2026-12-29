@@ -76,7 +76,7 @@ export interface Property extends Audience {
     label: StudioKey;
     /** Is empty for a switch, whose name says it all. */
     values: Named[];
-    unit?: "seconds" | "percent";
+    unit?: "seconds" | "percent" | "turns";
     isRequired?: boolean;
     help?: StudioKey;
     /** What there is to know about it, where the form itself says nothing. */

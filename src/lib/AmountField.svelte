@@ -84,7 +84,7 @@
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 12px;
         align-items: center;
-        transition: opacity var(--fast);
+        transition: opacity var(--quick) var(--ease);
 
         &.idle {
             opacity: 0.45;

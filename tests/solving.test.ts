@@ -159,11 +159,15 @@ test("work that nobody wants any more stops", async () => {
     expect(await inSlices(endless(), () => steps < 10)).toBeUndefined();
 });
 
-test("only the pieces of a goal and the middles have a colour", () => {
+test("only the pieces of a goal and the middles inside its blocks have a colour", () => {
     const coloured = (pieces: string, scramble: string): number =>
         lookAfter(made(pieces, "", ALL), scramble.split(" ")).initial.filter(Boolean).length;
 
-    // Six middles, two edges and a corner, then three edges and two corners.
-    expect(coloured("DL FL DFL", "R U2 F' M")).toBe(6 + 2 * 2 + 3);
-    expect(coloured(LEFT, "R U2 F' M")).toBe(6 + 3 * 2 + 2 * 3);
+    // Two edges, a corner and the middle beside them, then three edges and two corners around the same middle.
+    expect(coloured("DL FL DFL", "R U2 F' M")).toBe(2 * 2 + 3 + 1);
+    expect(coloured(LEFT, "R U2 F' M")).toBe(3 * 2 + 2 * 3 + 1);
+    // Both blocks touch the bottom, whose middle belongs to neither.
+    expect(coloured(`${LEFT} ${RIGHT}`, "R U2 r' M")).toBe(2 * (3 * 2 + 2 * 3 + 1));
+    // Edges alone hold no middle.
+    expect(coloured("DL FL", "R")).toBe(2 * 2);
 });

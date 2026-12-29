@@ -123,20 +123,37 @@ export function spotsAfter({ pieces }: Pick<Goal, "pieces">, moves: readonly str
     return pieces.map((slot) => maps.reduce((at, map) => map.get(at) ?? at, slot));
 }
 
+/** Returns the middles of sides that a corner and both edges next to it make a square with. */
+function middlesOf(pieces: readonly number[]): string[] {
+    const cubies = new Set(pieces.map(cubieOf));
+    const corners = pieces.filter((slot) => kindOf(slot) === 3).map((slot) => SLOTS[slot]!.position);
+
+    return corners.flatMap((corner) =>
+        [0, 1, 2].flatMap((side) => {
+            const without = (axis: number): string => corner.map((each, i) => (i === axis ? 0 : each)).join();
+            const beside = [0, 1, 2].filter((axis) => axis !== side).map(without);
+
+            return beside.every((edge) => cubies.has(edge))
+                ? [corner.map((each, i) => (i === side ? each : 0)).join()]
+                : [];
+        }),
+    );
+}
+
 export interface Look {
     initial: Facelets;
     /** Whether most of what is to be solved belongs on the right. */
     isRight: boolean;
 }
 
-/** Shows a scramble with only the pieces of the goal in colour. The middles keep theirs, since they tell the sides. */
+/** Shows a scramble with only the pieces of the goal, and the middles that belong to them, in colour. */
 export function lookAfter({ pieces, placed }: Pick<Goal, "pieces" | "placed">, scramble: readonly string[]): Look {
-    const cubies = new Set(pieces.map(cubieOf));
+    const cubies = new Set([...pieces.map(cubieOf), ...middlesOf(pieces)]);
     const open = pieces.filter((slot) => !placed.includes(slot));
 
     return {
         initial: applyMoves(
-            solvedFacelets().map((face, slot) => (kindOf(slot) > 1 && !cubies.has(cubieOf(slot)) ? null : face)),
+            solvedFacelets().map((face, slot) => (cubies.has(cubieOf(slot)) ? face : null)),
             parseAlg(scramble.join(" ")),
         ),
         isRight: open.reduce((sum, slot) => sum + (SLOTS[slot]?.position[0] ?? 0), 0) > 0,
