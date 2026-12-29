@@ -1,6 +1,9 @@
 <script lang="ts">
     import type { Mark } from "../content/types.ts";
     import type { Widget } from "../content/widgets.ts";
+    import LoadFailed from "../LoadFailed.svelte";
+    import Skeleton from "../Skeleton.svelte";
+    import { t } from "../i18n.svelte.ts";
     import Buttons from "./Buttons.svelte";
     import Favourites from "./Favourites.svelte";
     import Practice from "./Practice.svelte";
@@ -18,6 +21,15 @@
         <Buttons {...widget.data} />
     {:else if widget.kind === "practice"}
         <Practice {...widget.data} />
+    {:else if widget.kind === "solving"}
+        <!-- Only a page that has it loads the solver. -->
+        {#await import("./Solving.svelte")}
+            <Skeleton kind="practice" label={t("solvingWaiting")} />
+        {:then { default: Solving }}
+            <Solving {...widget.data} />
+        {:catch}
+            <LoadFailed />
+        {/await}
     {:else if widget.kind === "favourites"}
         <Favourites />
     {:else if widget.kind === "divider"}

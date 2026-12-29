@@ -6,5 +6,6 @@ export const PART_ICONS: Record<WidgetKind, IconName> = {
     buttons: "button",
     divider: "divider",
     practice: "cube",
+    solving: "steps",
     favourites: "favourite",
 };

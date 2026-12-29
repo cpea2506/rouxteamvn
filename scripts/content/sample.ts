@@ -251,6 +251,80 @@ const practice: LessonBlock[] = [
     }),
 ];
 
+const LEFT = "DL FL BL DFL DBL";
+const RIGHT = "DR FR BR DFR DBR";
+const EVERY_TURN = "U D L R F B M r l";
+const RIGHT_TURNS = "U R r M";
+const BLOCK = both("1x2x3", "1x2x3");
+const FRONT = both("1x2x2 trước", "1x2x2 front");
+const BACK = both("1x2x2 sau", "1x2x2 back");
+
+const solving: LessonBlock[] = [
+    paragraph("Tráo theo scramble rồi tự giải.", "Scramble the cube, then solve it on your own.", "lead"),
+    widget({
+        kind: "solving",
+        data: {
+            goals: [
+                { name: both("FB", "FB"), part: BLOCK, pieces: LEFT, placed: "", moves: EVERY_TURN, least: 1, most: 9 },
+                {
+                    name: both("FB", "FB"),
+                    part: FRONT,
+                    pieces: "DL FL DFL",
+                    placed: "",
+                    moves: EVERY_TURN,
+                    least: 1,
+                    most: 6,
+                },
+                {
+                    name: both("FB", "FB"),
+                    part: BACK,
+                    pieces: "DL BL DBL",
+                    placed: "",
+                    moves: EVERY_TURN,
+                    least: 1,
+                    most: 6,
+                },
+                {
+                    name: both("SB", "SB"),
+                    part: BLOCK,
+                    pieces: `${LEFT} ${RIGHT}`,
+                    placed: LEFT,
+                    moves: RIGHT_TURNS,
+                    least: 1,
+                    most: 14,
+                },
+                {
+                    name: both("SB", "SB"),
+                    part: FRONT,
+                    pieces: `${LEFT} DR FR DFR`,
+                    placed: LEFT,
+                    moves: RIGHT_TURNS,
+                    least: 1,
+                    most: 10,
+                },
+                {
+                    name: both("SB", "SB"),
+                    part: BACK,
+                    pieces: `${LEFT} DR BR DBR`,
+                    placed: LEFT,
+                    moves: RIGHT_TURNS,
+                    least: 1,
+                    most: 10,
+                },
+                {
+                    name: both("F2B", "F2B"),
+                    part: BLOCK,
+                    pieces: `${LEFT} ${RIGHT}`,
+                    placed: "",
+                    moves: EVERY_TURN,
+                    least: 1,
+                    most: 10,
+                },
+            ],
+        },
+    }),
+];
+
 /** Leaves only the page itself, without the menus and lists of a lesson. */
 const ALONE: PageLayout = { width: "medium", hides: [...PAGE_PARTS] };
 
@@ -283,6 +357,7 @@ const LESSONS: [path: string, vi: string, en: string, blocks: LessonBlock[], lay
     ["nangcao", "Nâng cao", "Advanced", intro("Advanced")],
     ["contact", "Liên hệ", "Contact", contact, ALONE],
     ["practice", "Luyện tập", "Practice", practice, { hides: PAGE_PARTS.filter((part) => part !== "title") }],
+    ["solving", "Luyện giải khối", "Block trainer", solving, { hides: PAGE_PARTS.filter((part) => part !== "title") }],
     ["favourites", "Yêu thích", "Favourites", [widget({ kind: "favourites", data: {} })], { hides: ["menu"] }],
 ];
 

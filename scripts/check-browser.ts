@@ -191,6 +191,28 @@ const trials: Record<string, Trial> = {
         await page.locator(".feedback .button").click();
         await page.locator(".options button:enabled").first().waitFor();
     },
+    "a listed solution of a scramble plays": async (page, site) => {
+        // Only the sample lessons have such a page until one is published.
+        if (!existsSync(new URL("pages/solving.json", APP))) {
+            return;
+        }
+
+        await page.goto(`${site}/solving/`);
+
+        const scramble = page.locator(".solving .scramble .mono");
+        const [show, next] = [0, 1].map((i) => page.locator(".solving .actions button:enabled").nth(i));
+
+        await show?.click();
+        await page.locator(".solving .ways li button").first().click();
+        await page.locator('.solving .ways li button[aria-pressed="true"]').waitFor();
+        await page.locator(".solving .cube .controls").waitFor();
+
+        const before = await scramble.textContent();
+
+        await next?.click();
+        await page.locator(".solving .ways").waitFor({ state: "detached" });
+        expect((await scramble.textContent()) !== before, "The next scramble is the same");
+    },
     "the outline shows the part being read": async (page, site) => {
         await page.setViewportSize({ width: 1600, height: 900 });
         await page.goto(`${site}/${partedLesson()}/`);

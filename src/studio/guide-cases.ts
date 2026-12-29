@@ -294,6 +294,22 @@ export const CASES: Record<Topic, Case[]> = {
             ["A heading in that lesson is renamed", "Its answer says {@answersMissing}. Tick the new name."],
         ),
     ],
+    solving: [
+        on(
+            [
+                "Trang báo mục tiêu chưa được thiết lập đúng",
+                "Kiểm tra tên các viên và các bước xoay. Viên đã giải sẵn phải có trong danh sách các viên cần giải.",
+            ],
+            [
+                "The page says that a goal is not set up correctly",
+                "Check the names of the pieces and the moves. A piece that is already solved must also be in the list of pieces to solve.",
+            ],
+        ),
+        on(
+            ["Mục tiêu không có độ khó được chọn", "Người xem nhận scramble có độ khó gần nhất."],
+            ["A goal does not have the chosen difficulty", "Readers get a scramble of the nearest one."],
+        ),
+    ],
     favourites: [
         on(
             [

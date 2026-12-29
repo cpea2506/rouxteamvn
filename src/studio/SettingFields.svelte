@@ -44,9 +44,9 @@
     /** Changes which entries a list has, always as a step of undo of its own. */
     const setList = (key: string, entries: Content[]) => set(key, entries, `${place}${key} ${crypto.randomUUID()}`);
 
-    /** Returns the first words of an entry, which name it while it is closed. */
+    /** Returns the short words of an entry, or else its first ones, which name it while it is closed. */
     const nameOf = (list: Fields, entry: Content): string => {
-        const [first] = leavesOf(list, entry).flatMap(({ field, value }) => {
+        const texts = leavesOf(list, entry).flatMap(({ field, value }) => {
             const written =
                 field.type === "words"
                     ? said(value as Localized<string>)
@@ -54,10 +54,12 @@
                       ? lessons.find(({ path }) => path === value)?.title[i18n.locale]
                       : field.type === "text" && value;
 
-            return typeof written === "string" && written ? [written] : [];
+            return typeof written === "string" && written ? [{ written, isShort: field.isShort }] : [];
         });
 
-        return first ?? "";
+        const short = texts.filter(({ isShort }) => isShort);
+
+        return (short.length ? short : texts.slice(0, 1)).map(({ written }) => written).join(" · ");
     };
 
     /** The name of the part above already tells what its only list is. */

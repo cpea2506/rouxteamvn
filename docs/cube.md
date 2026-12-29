@@ -178,3 +178,21 @@ as soon as nothing moves.
 - Only 3x3 and 4x4 exist. `CubeSize` and the tables listed by size in `model.ts`, `notation.ts` and
   `stickers.ts` are where another one would start.
 - Completing pieces works on a 3x3 only.
+
+## Solving
+
+The part "Solving practice" of a page gives a scramble whose shortest solution has the length that the reader chose. All
+of it is worked out on their device, by [`src/lib/solving/`](../src/lib/solving/). Nothing is stored, and no method is
+named. A goal is a list of pieces, the ones among them that are in place, and the moves that may be used, all set in
+Studio.
+
+It computes only what is asked for.
+
+- `rings.ts` maps the arrangements of up to five pieces around the solved one, ring by ring. It stops at a ring of
+  100,000, from where a search has only a few moves left, and goes on when a rare difficulty asks for it.
+- `search.ts` looks for ways from a scramble and turns back wherever a ring says that the moves left are too few. More
+  than five pieces have two maps, and the larger distance of the two counts.
+- A scramble is some way to the arrangement followed by seven random moves, so it is never the answer turned around.
+- `slices.ts` runs all of this for 8 ms at a time on the page itself. Bun does not bundle a worker that a page starts.
+
+The tests also try every sequence of a few moves without the solver, and have to find the same solutions.

@@ -910,6 +910,56 @@ export const ENTRIES: Entry[] = [
         properties: propertiesOf(WIDGETS.practice),
     },
     {
+        id: "solving",
+        name: w("Luyện giải từng phần", "Solving practice"),
+        purpose: w(
+            "Cho người xem một scramble để giải một phần của rubik với số bước xoay ít nhất.",
+            "Gives readers a scramble, so they solve a part of the cube in as few moves as possible.",
+        ),
+        when: w(
+            "Sau một bài về cách ghép khối, khi người xem cần tự tìm lời giải.",
+            "After a lesson on building blocks, when readers should find solutions of their own.",
+        ),
+        result: w(
+            "Người xem chọn mục tiêu và độ khó, tự giải rồi xem mọi lời giải ngắn nhất.",
+            "Readers choose a goal and a difficulty, solve it on their own and then see every shortest solution.",
+        ),
+        steps: [
+            w(
+                "Thêm một mục tiêu, rồi ghi các viên cần giải, ví dụ DL FL DFL.",
+                "Add a goal and list the pieces to solve, such as DL FL DFL.",
+            ),
+            w(
+                "Nếu có viên đã giải sẵn, ghi chúng vào ô {@goalPlaced}.",
+                "If some pieces are solved from the start, list them in {@goalPlaced}.",
+            ),
+            w(
+                "Ghi các bước xoay được dùng và chọn độ khó thấp nhất, cao nhất.",
+                "List the moves to use, then choose the easiest and the hardest difficulty.",
+            ),
+        ],
+        samples: [
+            {
+                name: w("Một khối vuông", "A square"),
+                blocks: [
+                    widget("solving", {
+                        goals: [
+                            {
+                                name: { vi: "Khối vuông", en: "Square" },
+                                pieces: "DL FL DFL",
+                                moves: "U D L R F B",
+                                least: 1,
+                                most: 6,
+                            },
+                        ],
+                    }),
+                ],
+            },
+            { name: w("Mới thêm", "Just added"), blocks: [widget("solving")] },
+        ],
+        properties: propertiesOf(WIDGETS.solving),
+    },
+    {
         id: "favourites",
         name: w("Công thức yêu thích", "Favourites"),
         purpose: w(
@@ -1419,7 +1469,7 @@ export const CHAPTERS: { name: Localized<string>; topics: Topic[] }[] = [
     { name: w("Bảng cột", "Column panel"), topics: ["columns", "steps", "motion"] },
     {
         name: w("Thành phần khác", "Other parts"),
-        topics: ["picture", "embed", "buttons", "practice", "favourites"],
+        topics: ["picture", "embed", "buttons", "practice", "solving", "favourites"],
     },
     { name: w("Cả bài", "Whole lesson"), topics: ["page", "blocks", "languages", "publish"] },
     { name: w("Studio", "Studio"), topics: ["lessons", "tasks", "reports", "stats", "people", "account", "site"] },

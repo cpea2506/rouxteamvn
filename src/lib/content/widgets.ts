@@ -41,17 +41,39 @@ export interface ButtonLink {
     align: (typeof BUTTON_ALIGNS)[number];
 }
 
+/** Something to solve from a scramble, named by the pieces of a cube and the moves that may be used. */
+export interface SolvingGoal {
+    /** Goals of the same name stand together and are told apart by their part. */
+    name: Localized<string>;
+    part: Localized<string>;
+    /** Pieces to solve by their sides, such as `DL DFL`. */
+    pieces: string;
+    /** The ones among them that are in place from the start. */
+    placed: string;
+    moves: string;
+    /** The easiest and the hardest difficulty, as the number of moves in the shortest way. */
+    least: number;
+    most: number;
+}
+
 /** What is kept of each kind. */
 export interface Widgets {
     buttons: { items: ButtonLink[] };
     /** Lessons to choose from, where one alone needs no choice. */
     practice: { sets: PracticeSet[] } & PracticeWords;
+    solving: { goals: SolvingGoal[] };
     favourites: Record<never, never>;
     divider: Record<never, never>;
 }
 
 export type WidgetKind = keyof Widgets;
-export const WIDGET_KINDS = ["buttons", "divider", "practice", "favourites"] as const satisfies readonly WidgetKind[];
+export const WIDGET_KINDS = [
+    "buttons",
+    "divider",
+    "practice",
+    "solving",
+    "favourites",
+] as const satisfies readonly WidgetKind[];
 
 export type Widget = { [Kind in WidgetKind]: { kind: Kind; data: Widgets[Kind] } }[WidgetKind];
 

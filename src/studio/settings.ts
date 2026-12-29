@@ -68,6 +68,15 @@ const text = (label: StudioKey, isRequired = false): Field => ({ type: "text", l
 const link: Field = { type: "link", label: "link", isRequired: true };
 const list = (label: StudioKey, fields: Fields): Field => ({ type: "list", label, fields });
 
+const difficulty = (label: StudioKey, start: number): Field => ({
+    type: "number",
+    label,
+    min: 1,
+    max: 14,
+    step: 1,
+    start,
+});
+
 const links = { label: { ...words("linkText", true), isShort: true }, href: link };
 
 /** What one answer of a question says, whose name comes from the lesson. */
@@ -102,6 +111,17 @@ export const WIDGETS: { [Kind in WidgetKind]: FieldsOf<Widgets[Kind]> } = {
         wrong: { ...spare("wrongAnswer", "trainerWrong"), isAdvanced: true, help: "wrongAnswerHelp" },
         next: { ...spare("nextQuestion", "trainerNext"), isAdvanced: true },
         showsScore: { ...toggle("showsScore", true), isAdvanced: true },
+    },
+    solving: {
+        goals: list("solvingGoals", {
+            name: { ...words("goalName", true), isShort: true },
+            part: { ...spare("goalPart"), isShort: true, help: "goalPartHelp" },
+            pieces: { ...text("goalPieces", true), help: "goalPiecesHelp" },
+            placed: { ...text("goalPlaced"), help: "goalPlacedHelp" },
+            moves: { ...text("goalMoves", true), help: "goalMovesHelp" },
+            least: difficulty("goalLeast", 1),
+            most: difficulty("goalMost", 6),
+        }),
     },
     favourites: {},
     divider: {},
