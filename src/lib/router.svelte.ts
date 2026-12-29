@@ -1,10 +1,14 @@
+import { untrack } from "svelte";
 import type { HTMLAnchorAttributes } from "svelte/elements";
+import { pageAt, type Addresses } from "./addresses.ts";
+import { i18n, showLocale } from "./i18n.svelte.ts";
 import { decode, targetOf } from "./links.ts";
 import { isReportLink } from "./report.ts";
 import { arrive, scrollToAnchor } from "./scroll.ts";
+import { localized, type Locale } from "./types.ts";
 
 interface Route {
-    /** Page path without slashes around it, empty for the home page. */
+    /** Path the page is kept under, empty for the home page, or the address of a page that does not exist. */
     path: string;
     /** Element id to scroll to after navigating. */
     anchor: string;
@@ -13,9 +17,24 @@ interface Route {
 /** Returns the address all pages are under, which for Studio is not the root of its site. */
 const root = (): string => new URL(document.baseURI).pathname;
 
+/** Empty until the names of the pages are known, and a page without an address goes by its path. */
+let addresses = $state.raw<Addresses>(localized(() => ({})));
+/** Set where the address decides on the language, as on the site. */
+let hasLanguages = false;
+/** Addresses that led to a page before it had its present name, which the back button still leads to. */
+const former: Record<string, string> = {};
+
+/** Marks an address without a page that is the path of one, which would open that page otherwise. */
+const MISSING = "/";
+
+/** Returns an address without a page as the reader typed it. */
+export const typedOf = (path: string): string => (path.startsWith(MISSING) ? path.slice(MISSING.length) : path);
+
 /** Returns the address of a page, relative to the root of the site. */
 export function href(path: string, anchor = ""): string {
-    return `${path ? `${encodeURI(path)}/` : "./"}${anchor ? `#${anchor}` : ""}`;
+    const address = addresses[i18n.locale][path] ?? typedOf(path);
+
+    return `${address ? `${encodeURI(address)}/` : "./"}${anchor ? `#${anchor}` : ""}`;
 }
 
 /** Returns the attributes of a link, which opens another website in a tab of its own. */
@@ -28,12 +47,66 @@ export function linkTo(link: string): Pick<HTMLAnchorAttributes, "href" | "targe
 }
 
 /** Returns the page and the place that an address of this site leads to. */
-export const read = ({ pathname, hash }: { pathname: string; hash: string }): Route => ({
-    path: decode(pathname.slice(root().length)).replace(/\/$/, ""),
-    anchor: decode(hash.slice(1)),
-});
+export function read({ pathname, hash }: { pathname: string; hash: string }): Route & { locale?: Locale } {
+    const address = decode(pathname.slice(root().length)).replace(/\/$/, "");
+    const anchor = decode(hash.slice(1));
+    const found = pageAt(addresses, address, i18n.locale);
 
-export const route = $state<Route>(read(location));
+    if (found) {
+        return { ...found, anchor };
+    }
+
+    const isPath = Object.values(addresses).some((each) => Object.hasOwn(each, address));
+
+    return { path: former[address] ?? (isPath ? MISSING + address : address), anchor };
+}
+
+const { path, anchor } = read(location);
+
+export const route = $state<Route>({ path, anchor });
+
+/** Gives the pages their addresses, and reads again which one is open. */
+export function nameAddresses(next: Addresses, isByLanguage = false): void {
+    for (const each of Object.values(untrack(() => addresses))) {
+        for (const [page, address] of Object.entries(each)) {
+            former[address] = page;
+        }
+    }
+
+    addresses = next;
+    hasLanguages = isByLanguage;
+
+    const now = untrack(() => read(location));
+
+    // The bare address of the site opens in the language of the reader.
+    if (hasLanguages && now.locale && location.pathname !== root()) {
+        showLocale(now.locale);
+    }
+
+    route.path = now.path;
+    route.anchor = now.anchor;
+}
+
+/** Shows the address the open page has now, which changes with its name and with the language. */
+export function keepAddress(): void {
+    const { path: page } = route;
+
+    if (!Object.hasOwn(addresses[i18n.locale], page)) {
+        return;
+    }
+
+    // The bare address of the site is written as a dot, which no address in the bar holds.
+    if (root() + href(page).replace("./", "") !== location.pathname) {
+        history.replaceState(
+            history.state,
+            "",
+            href(
+                page,
+                untrack(() => route.anchor),
+            ),
+        );
+    }
+}
 
 /** Where the reader comes from, for a report about it. */
 export const trail: Route = { path: "", anchor: "" };
@@ -48,6 +121,10 @@ function sync(): void {
         delete document.documentElement.dataset.first;
     }
 
+    if (hasLanguages && next.locale) {
+        showLocale(next.locale);
+    }
+
     route.path = next.path;
     route.anchor = next.anchor;
 }
@@ -56,6 +133,8 @@ function sync(): void {
 export function navigate(path: string, anchor = ""): void {
     if (path !== route.path || anchor !== route.anchor) {
         history.pushState(null, "", href(path, anchor));
+        // A page that was just made has no address yet.
+        former[addresses[i18n.locale][path] ?? path] = path;
         sync();
     } else if (!scrollToAnchor(anchor)) {
         scrollTo(0, 0);

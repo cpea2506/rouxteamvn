@@ -1,3 +1,4 @@
+import type { Addresses } from "../addresses.ts";
 import type { Localized } from "../types.ts";
 import type { Motion } from "./motion.ts";
 import type { Hue } from "./palette.ts";
@@ -248,6 +249,8 @@ export interface SiteIndex {
     leads: Record<string, string>;
     /** Names of all pages, also of those that are not in the menu. A translation holds only its own. */
     titles: Localized<Record<string, string>>;
+    /** Where each page is on the site, by its path. */
+    addresses: Addresses;
     /** Colours chosen for sections, by the path of their main item. */
     colors: Record<string, string>;
     /** The page that shows what a reader marked, if there is one. */

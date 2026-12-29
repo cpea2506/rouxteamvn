@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { ComponentProps } from "svelte";
     import WaitingPage from "./WaitingPage.svelte";
-    import { addressOf, type Report } from "./lessons.ts";
+    import type { Report } from "./lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props extends Pick<
@@ -10,16 +10,13 @@
     > {
         /** What readers wrote, or nothing while it is on its way. */
         reports: Report[] | undefined;
-        /** Address of the public site, where a report can lead to one cube. */
-        site: string;
+        /** Tells where readers find a page, and one cube on it. */
+        onSite: (path: string, anchor: string) => string;
         /** Whether this person may delete a report for good. */
         canRemove: boolean;
     }
 
-    let { reports, site, canRemove, ...rest }: Props = $props();
-
-    const addressOnSite = ({ path, anchor }: Report): string =>
-        site.replace(/\/$/, "") + addressOf(path) + (anchor && `#${encodeURIComponent(anchor)}`);
+    let { reports, onSite, canRemove, ...rest }: Props = $props();
 </script>
 
 <WaitingPage
@@ -32,7 +29,10 @@
 >
     {#snippet about(report, hasLesson)}
         {#if hasLesson}
-            {" "}· <a href={addressOnSite(report)} target="_blank">{say(report.anchor ? "reportPlace" : "openPage")}</a>
+            {" "}·
+            <a href={onSite(report.path, report.anchor)} target="_blank">
+                {say(report.anchor ? "reportPlace" : "openPage")}
+            </a>
         {/if}
     {/snippet}
 </WaitingPage>

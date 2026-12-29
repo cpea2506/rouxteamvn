@@ -1,3 +1,4 @@
+import { addressesOf, byLanguage } from "../lib/addresses.ts";
 import { isSettingName } from "../lib/content/settings.ts";
 import { i18n } from "../lib/i18n.svelte.ts";
 import { route } from "../lib/router.svelte.ts";
@@ -7,6 +8,7 @@ import { SOURCE, localized, type Localized } from "../lib/types.ts";
 import { LessonEditor } from "./editor.svelte.ts";
 import { type Alert, alertOf, isHalfWritten, isShut, isUnsettling, textOf } from "./failures.ts";
 import {
+    HOME,
     StudioError,
     parentOf,
     store,
@@ -34,6 +36,9 @@ import { today } from "./widgets.ts";
 
 /** Longest a text can go unsaved while drafts save themselves, counted from the last change. */
 export const AUTOSAVE_MS = 10_000;
+
+/** Returns the path a page has on the site, where the home page has none. */
+const sitePathOf = (path: string): string => (path === HOME ? "" : path);
 
 /** What is open in Studio, and the work with the server around it, one piece at a time. */
 export class Session {
@@ -104,6 +109,11 @@ export class Session {
         );
     });
 
+    /** Where the site puts every page once the names in the menu are published. */
+    readonly addresses = $derived(
+        byLanguage(addressesOf(this.menu.map((each) => ({ ...each, path: sitePathOf(each.path) })))),
+    );
+
     readonly lesson = $derived(this.lessons.find((each) => each.path === this.path));
     readonly link = $derived(this.lesson ?? this.pages.find((each) => each.path === this.path));
     readonly site = $derived(this.me?.site ?? "/");
@@ -146,6 +156,14 @@ export class Session {
 
     readonly titleOf = (path: string): string | undefined =>
         this.menu.find((each) => each.path === path)?.title[i18n.locale];
+
+    /** Returns where readers find a page now, in the language that is open. */
+    readonly onSite = (path: string, anchor = ""): string => {
+        const page = sitePathOf(path);
+        const address = (this.release.addresses ?? this.addresses)[i18n.locale][page] ?? page;
+
+        return `${this.site}${address && `${encodeURI(address)}/`}${anchor && `#${encodeURIComponent(anchor)}`}`;
+    };
 
     /** Reads the colour of the open lesson from the editor, where a new one shows before it is saved. */
     readonly accentOf = (path: string): string => {
@@ -201,6 +219,7 @@ export class Session {
         return this.run(async () => {
             [this.me] = await Promise.all([store.me(), this.refresh()]);
             own.follow(this.me.preferences);
+            void this.release.find(this.site);
 
             if (this.me.backup?.isLate) {
                 this.alert = { key: "failedBackup" };

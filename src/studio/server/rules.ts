@@ -22,9 +22,19 @@ import {
 import type { Motion } from "../../lib/content/motion.ts";
 import { isWidgetKind } from "../../lib/content/widgets.ts";
 import { LOCALES, SOURCE, localized, type Localized } from "../../lib/types.ts";
+import { isReserved } from "../../lib/addresses.ts";
 import { targetOf } from "../../lib/links.ts";
 import { slug } from "../../lib/text.ts";
-import { HOME, StudioError, type CubeBlock, type LessonBlock, type LessonItem, type Words } from "../lessons.ts";
+import {
+    HOME,
+    StudioError,
+    parentOf,
+    type CubeBlock,
+    type LessonBlock,
+    type LessonItem,
+    type LessonLink,
+    type Words,
+} from "../lessons.ts";
 import {
     CREDITS,
     MOTION,
@@ -46,12 +56,6 @@ const MAX_DEPTH = 3;
 const MAX_CONTENT = 1_500_000;
 /** Most moves of one way or scramble, since a browser draws and counts every one of them. */
 const MAX_MOVES = 500;
-
-/** Addresses a lesson cannot have, because something else is there or is kept under that name. */
-const RESERVED = new Set([HOME, "studio", "site", "offline"]);
-
-/** File names that Windows keeps for devices, which cannot be built there. */
-const DEVICES = /^(con|prn|aux|nul|com\d|lpt\d)$/;
 
 const wordsIn = (blocks: LessonBlock[]): Words[] =>
     flat(blocks).flatMap((block): Words[] => {
@@ -321,26 +325,43 @@ export function checked(path: string, content: Stored): Stored {
     }
 }
 
-/** Works out the address of a new lesson, which comes last under its parent. */
-export function newPath(title: Localized<string>, parent: string, menu: string[]): string {
+/**
+ * Works out the path of a new lesson, which it keeps for good while its address follows its name. Another
+ * lesson may have begun with that name, but none beside it can be called the same now.
+ */
+export function newPath(
+    title: Localized<string>,
+    parent: string,
+    lessons: readonly Pick<LessonLink, "path" | "title">[],
+): string {
     const name = slug(title[SOURCE]);
 
     if (!name) {
         throw new StudioError("invalid", "title");
     }
 
+    const menu = lessons.map(({ path }) => path);
+
     if (parent && !menu.includes(parent)) {
         throw new StudioError("outdated");
     }
 
-    const path = parent ? `${parent}/${name}` : name;
+    const start = parent ? `${parent}/` : "";
 
-    if (path.split("/").length > MAX_DEPTH) {
+    if (`${start}${name}`.split("/").length > MAX_DEPTH) {
         throw new StudioError("invalid", "depth");
     }
 
-    if (menu.includes(path) || RESERVED.has(path) || DEVICES.test(name)) {
+    const isTaken = lessons.some((each) => parentOf(each.path) === parent && slug(each.title[SOURCE]) === name);
+
+    if (isTaken || isReserved(name, parent) || start + name === HOME) {
         throw new StudioError("exists");
+    }
+
+    let path = start + name;
+
+    for (let i = 2; menu.includes(path); i += 1) {
+        path = `${start}${name}-${i}`;
     }
 
     return path;

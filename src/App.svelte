@@ -22,7 +22,7 @@
     import { watchParts } from "./lib/reading.ts";
     import { PREFERENCES } from "./lib/preferences.ts";
     import { Chosen } from "./lib/preferences.svelte.ts";
-    import { href, linkTo, replace, route, startRouter } from "./lib/router.svelte.ts";
+    import { href, keepAddress, linkTo, replace, route, startRouter, typedOf } from "./lib/router.svelte.ts";
     import { scrollBack, scrollToAnchor } from "./lib/scroll.ts";
     import type { PageBundle } from "./lib/content/translations.ts";
     import {
@@ -185,6 +185,8 @@
         document.documentElement.lang = i18n.locale;
     });
 
+    $effect(keepAddress);
+
     onMount(startRouter);
     onMount(startVisits);
 
@@ -193,7 +195,7 @@
         const path = shownPath;
 
         if (path !== undefined) {
-            untrack(() => countVisit(path, !hasPage(path), i18n.locale));
+            untrack(() => countVisit(typedOf(path), !hasPage(path), i18n.locale));
         }
     });
 

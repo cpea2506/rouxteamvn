@@ -5,7 +5,6 @@
     import PaneButton from "../lib/PaneButton.svelte";
     import { STUDIO_NAME } from "../lib/identity.ts";
     import type { LessonPane } from "../lib/lesson-pane.svelte.ts";
-    import { href } from "../lib/router.svelte.ts";
     import State from "./State.svelte";
     import type { PageLink } from "./lessons.ts";
     import { say, type StudioKey } from "./messages.ts";
@@ -15,7 +14,7 @@
     interface Props {
         site: string;
         link: PageLink | undefined;
-        /** Where the page is on the site. */
+        /** Where readers find the page. */
         address: string;
         status: StudioKey | undefined;
         isPublisher: boolean;
@@ -71,7 +70,7 @@
         {:else}
             <a
                 class={["chip", { spare: isPublisher }]}
-                href={site + href(address)}
+                href={address}
                 target="_blank"
                 style:visibility={link?.published ? undefined : "hidden"}
             >

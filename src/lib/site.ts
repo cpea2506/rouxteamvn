@@ -7,6 +7,7 @@ import type { NavNode, Page, SearchEntry, SiteIndex } from "./content/types.ts";
 import { present } from "./content/present.ts";
 import { i18n } from "./i18n.svelte.ts";
 import type { OutlineItem } from "./Outline.svelte";
+import { nameAddresses } from "./router.svelte.ts";
 import { figuresIn, flat } from "./content/figures.ts";
 import type { SavedCubes } from "./widgets/site.ts";
 import { sectionColor, sectionOf } from "./sections.ts";
@@ -14,6 +15,9 @@ import { isListed, plainText } from "./text.ts";
 import { SOURCE, localized, type Locale, type Localized } from "./types.ts";
 
 const index = indexData as unknown as SiteIndex;
+
+export const { addresses } = index;
+nameAddresses(addresses, true);
 
 const titleIn = (locale: Locale, path: string): string | undefined =>
     index.titles[locale][path] ?? index.titles[SOURCE][path];

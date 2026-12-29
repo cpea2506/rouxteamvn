@@ -147,8 +147,7 @@ export class Lessons extends Drafts<Stored> {
             "SELECT path, position FROM lessons ORDER BY position",
         );
 
-        const paths = menu.map((each) => each.path);
-        const path = newPath(title, parent, paths);
+        const path = newPath(title, parent, await this.menu());
 
         const lesson = checked(path, {
             title: localized((locale) => title[locale].trim() || title[SOURCE]),

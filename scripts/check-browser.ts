@@ -4,13 +4,26 @@ import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { chromium, firefox, type Browser, type Page } from "playwright-core";
 import { messages } from "../src/lib/messages.ts";
-import type { Site } from "../src/lib/content/types.ts";
+import type { PageBundle } from "../src/lib/content/translations.ts";
+import type { SiteIndex } from "../src/lib/content/types.ts";
 
 const ROOT = new URL("../", import.meta.url);
 const APP = new URL("src/content/app/", ROOT);
 
 /** Browsers that may be installed already, since none is downloaded for this. `BROWSER` names another one. */
 const INSTALLED = ["chrome", "msedge", "moz-firefox"];
+
+const readIndex = () => JSON.parse(readFileSync(new URL("index.json", APP), "utf8")) as SiteIndex;
+
+/** Finds the address of the page that has a part of some kind. */
+function pageWith(kind: string): string | undefined {
+    const files = [...new Bun.Glob("pages/*.json").scanSync(Bun.fileURLToPath(APP))];
+    const file = files.find((name) => readFileSync(new URL(name, APP), "utf8").includes(`"kind":"${kind}"`));
+
+    const path = file && (JSON.parse(readFileSync(new URL(file, APP), "utf8")) as PageBundle).page.path;
+
+    return path && readIndex().addresses.vi[path];
+}
 
 async function openBrowser(): Promise<Browser> {
     const { BROWSER } = process.env;
@@ -62,11 +75,12 @@ async function serve(
     };
 }
 
-/** Finds the first lesson whose content fits, whatever lessons there are. */
-function lessonWith(what: string, fits: (page: string) => boolean): string {
-    const { order } = JSON.parse(readFileSync(new URL("index.json", APP), "utf8")) as Pick<Site, "order">;
+/** Finds the address of the first lesson whose content fits, whatever lessons there are. */
+function lessonWith(what: string, fits: (page: string) => boolean, isLast = false): string {
+    const { order, addresses } = readIndex();
+    const paths = isLast ? order.toReversed() : order;
 
-    const path = order.find((each) => {
+    const path = paths.find((each) => {
         const file = new URL(`pages/${each.replaceAll("/", "__")}.json`, APP);
 
         return existsSync(file) && fits(readFileSync(file, "utf8"));
@@ -76,10 +90,16 @@ function lessonWith(what: string, fits: (page: string) => boolean): string {
         throw new Error(`No lesson has ${what}`);
     }
 
-    return path;
+    return addresses.vi[path] ?? path;
 }
 
+/** Returns the path of the page at a Vietnamese address. */
+const pathAt = (address: string): string =>
+    Object.entries(readIndex().addresses.vi).find(([, each]) => each === address)?.[0] ?? "";
+
 const playedLesson = (): string => lessonWith("a cube to play", (page) => page.includes('"algs":[{'));
+
+const lastLesson = (): string => lessonWith("text", (page) => page.includes('"type":"paragraph"'), true);
 
 const partedLesson = (): string =>
     lessonWith("several parts", (page) => {
@@ -182,7 +202,7 @@ const trials: Record<string, Trial> = {
         await page.getByRole("heading", { level: 1 }).waitFor();
     },
     "a question can be answered": async (page, site) => {
-        await page.goto(`${site}/practice/`);
+        await page.goto(`${site}/${pageWith("practice")}/`);
 
         const options = page.locator(".options button");
 
@@ -192,12 +212,14 @@ const trials: Record<string, Trial> = {
         await page.locator(".options button:enabled").first().waitFor();
     },
     "a listed solution of a scramble plays": async (page, site) => {
+        const path = pageWith("solving");
+
         // Only the sample lessons have such a page until one is published.
-        if (!existsSync(new URL("pages/solving.json", APP))) {
+        if (!path) {
             return;
         }
 
-        await page.goto(`${site}/solving/`);
+        await page.goto(`${site}/${path}/`);
 
         const scramble = page.locator(".solving .scramble .mono");
         const [show, next] = [0, 1].map((i) => page.locator(".solving .actions button:enabled").nth(i));
@@ -212,6 +234,52 @@ const trials: Record<string, Trial> = {
         await next?.click();
         await page.locator(".solving .ways").waitFor({ state: "detached" });
         expect((await scramble.textContent()) !== before, "The next scramble is the same");
+    },
+    "every language has addresses of its own": async (page, site) => {
+        const { addresses } = readIndex();
+
+        const { vi: here = "", en: there = "" } = Object.fromEntries(
+            Object.entries(addresses).map(([locale, all]) => [locale, all[pathAt(playedLesson())]]),
+        );
+
+        const isAt = (address: string) => page.waitForURL(`${site}/${address}/`);
+        const language = () => page.evaluate(() => document.documentElement.lang);
+
+        await page.goto(`${site}/${there}/`);
+        await page.getByRole("heading", { level: 1 }).waitFor();
+        expect((await language()) === "en", "An English address does not open in English");
+        await page.getByRole("button", { name: "VI", exact: true }).first().click();
+        await isAt(here);
+        await page.getByRole("button", { name: "EN", exact: true }).first().click();
+        await isAt(there);
+        await page.locator(".pager .next").click();
+        await page.waitForURL((url) => url.pathname.startsWith("/en/") && url.pathname !== `/${there}/`);
+        await page.goBack();
+        await isAt(there);
+
+        // Vietnamese is not chosen here, and still the address decides.
+        await page.goto(`${site}/${here}/`);
+        await page.getByRole("heading", { level: 1 }).waitFor();
+        expect((await language()) === "vi", "A Vietnamese address does not open in Vietnamese");
+    },
+    "a new menu name shows at once, moves the lesson and keeps the way back": async (page, _, studio) => {
+        const name = `Doi ten ${Date.now()}`;
+
+        // A lesson of its own, since the others would not find theirs under another name.
+        await openStudio(page, studio, lastLesson());
+
+        const first = await page.locator(".ProseMirror > *").first().elementHandle();
+        const stays = async () => (await first?.evaluate((element) => element.isConnected)) ?? false;
+
+        await page.locator("aside.panel .tab label textarea").first().fill(name);
+        await page.locator("nav [aria-current]", { hasText: name }).waitFor();
+        expect(await stays(), "The text was drawn again while a name was typed");
+        await page.locator("header .actions button.button").first().click();
+        await page.waitForURL((url) => url.pathname.endsWith(`/${name.toLowerCase().replaceAll(" ", "-")}/`));
+        expect(await stays(), "The text was drawn again when the name was saved");
+        await openOther(page);
+        await page.goBack();
+        await page.locator("nav .scroller a[aria-current]", { hasText: name }).waitFor();
     },
     "the outline shows the part being read": async (page, site) => {
         await page.setViewportSize({ width: 1600, height: 900 });
@@ -269,6 +337,7 @@ const trials: Record<string, Trial> = {
         await views.locator("button").first().click();
         expect((await pressed()) === "true,false", "Another view cannot be chosen on the cube");
     },
+
     "moves typed after a press beside a cube do not scroll the page": async (page, _, studio) => {
         await openStudio(page, studio, playedLesson());
 

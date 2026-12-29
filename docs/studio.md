@@ -31,6 +31,9 @@ Blocks can stand in up to twelve columns, side by side, as rows or as numbered s
 reader presses, beside the list or below the step on a phone. A heading that is one link looks like a title with
 an arrow, and makes the whole card or row it stands in a link.
 
+The name in the menu makes the address, in each language, and the panel shows it below the name. Readers find the page
+there once the name is published, see [Addresses](site.md#addresses).
+
 A page without content only groups the lessons under it. Its address, and every link to it, opens the first of them
 that has some ([`site-index.ts`](../scripts/content/site-index.ts)). In Studio it opens as itself, to be written.
 

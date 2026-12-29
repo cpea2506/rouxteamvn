@@ -34,13 +34,25 @@
         canRemove: boolean;
         /** Whether the settings of the whole page belong here as well. */
         hasPage?: boolean;
+        /** Where the site puts the page under the name it has now. */
+        address?: string;
         onreplace?: (at: number) => void;
         onremove?: () => void;
         /** Shows another video or website in a block, and returns what is wrong if that fails. */
         onembed: (address: string, at: number) => Promise<string>;
     }
 
-    let { editor, lessons, isFixed, canRemove, hasPage = true, onreplace, onremove, onembed }: Props = $props();
+    let {
+        editor,
+        lessons,
+        address = "",
+        isFixed,
+        canRemove,
+        hasPage = true,
+        onreplace,
+        onremove,
+        onembed,
+    }: Props = $props();
 
     const current = $derived(editor.current);
     const type = $derived(current?.node.type);
@@ -193,8 +205,10 @@
                         bind:value={
                             () => editor.title[i18n.locale], (text) => editor.setName("title", i18n.locale, text)
                         }
+                        aria-describedby={address ? "menu-address" : undefined}
                     />
                 </label>
+                {#if address}<p class="note address" id="menu-address">/{address}/</p>{/if}
                 {#if !isFixed}
                     <label>
                         <span>{say("shareText")}</span>

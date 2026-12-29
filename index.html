@@ -26,10 +26,10 @@
                     });
                 }
 
-                // The file holds the original, which a reader of a translation should not see flash by.
+                // The bare address opens in the language of the reader, while its file holds the original.
                 var l = localStorage.getItem("locale") || navigator.language;
                 var isBot = /bot|crawl|spider/i.test(navigator.userAgent);
-                if (/^(en)\b/i.test(l) && !isBot) {
+                if (location.pathname === "/" && /^(en)\b/i.test(l) && !isBot) {
                     document.documentElement.dataset.waiting = "";
                 }
 

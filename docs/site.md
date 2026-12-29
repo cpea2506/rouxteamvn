@@ -29,7 +29,18 @@ When the scripts are ready, [`main.ts`](../src/main.ts) replaces the drawn page 
 that moment. The layout therefore comes from CSS alone, and what a reader chose before, such as the theme or the size
 of the text, is set by the short script in `index.html` before anything is drawn.
 
-The file is in Vietnamese, the language in which the lessons are written. The browser puts a translation in its place.
+## Addresses
+
+Each page has one file per language. Vietnamese, in which the lessons are written, is at the root, and every translation
+is under its own code, such as `/en/`. The address decides on the language, so a shared link opens as it was sent. Only
+the bare address of the site follows the reader's browser or last choice.
+
+An address is made from the names in the menu, in its own language
+([`addresses.ts`](../src/lib/addresses.ts)), so it changes when a new name is published. Nothing forwards the old one.
+Links, reports, favourites and statistics keep the path a page got when it was made, which never changes, and are not
+affected. `addresses.json` tells Studio where every page is now.
+
+A page without a translation shows the original at the translated address, and names the original as the one to be found.
 
 ## In the browser
 

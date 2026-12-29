@@ -2,6 +2,8 @@
 // an address and a password, as Studio on the web does.
 import site from "../index.html";
 import studio from "../src/studio/index.html";
+import type { Addresses } from "../src/lib/addresses.ts";
+import type { SiteIndex } from "../src/lib/content/types.ts";
 import { StudioError } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { openLocal, publishedIn } from "./content/local-database.ts";
@@ -60,6 +62,13 @@ function rebuild(): Promise<void> {
     return turn;
 }
 
+/** Reads where the pages are from what the site was built from last. */
+async function addressesNow(): Promise<Addresses> {
+    const { addresses } = (await Bun.file(`${ROOT}/src/content/app/index.json`).json()) as SiteIndex;
+
+    return addresses;
+}
+
 const pathsOnline = (): string[] => publishedIn(db).lessons.map(({ path }) => path);
 
 function respond(request: Request): Response | Promise<Response> {
@@ -92,6 +101,7 @@ const server = Bun.serve({
         "/media/*": respond,
         "/api/*": respond,
         "/release.json": () => Response.json(revisionsOf(publishedIn(db))),
+        "/addresses.json": async () => Response.json(await addressesNow()),
         "/totals.json": () => Response.json(totalsIn(publishedIn(db))),
     },
 });

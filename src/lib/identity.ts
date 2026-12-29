@@ -3,7 +3,7 @@ import type { Localized } from "./types.ts";
 interface Identity {
     name: string;
     /** What search engines and link previews tell about the site. */
-    description: string;
+    description: Localized<string>;
     /** The lines at the end of every page. */
     footer: readonly Localized<string>[];
 }
@@ -11,7 +11,10 @@ interface Identity {
 /** What the site is, which stays the same whatever its lessons say. Everything else is set in Studio. */
 export const SITE: Identity = {
     name: "Roux Team VN",
-    description: "Hướng dẫn phương pháp Roux bằng tiếng Việt: FB, SB, CMLL, LSE, kèm rubik 3D xoay được.",
+    description: {
+        vi: "Hướng dẫn phương pháp Roux bằng tiếng Việt: FB, SB, CMLL, LSE, kèm rubik 3D xoay được.",
+        en: "A guide to the Roux method: FB, SB, CMLL and LSE, with 3D cubes you can turn.",
+    },
     footer: [
         { vi: "Nội dung thuộc về Roux Team VN.", en: "The content belongs to Roux Team VN." },
         {

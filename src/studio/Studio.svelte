@@ -12,7 +12,8 @@
     import { LessonPane } from "../lib/lesson-pane.svelte.ts";
     import Pane from "../lib/Pane.svelte";
     import { Swipe } from "../lib/swipe.svelte.ts";
-    import { href, navigate, route, startRouter } from "../lib/router.svelte.ts";
+    import { addressesOf } from "../lib/addresses.ts";
+    import { href, keepAddress, nameAddresses, navigate, route, startRouter } from "../lib/router.svelte.ts";
     import { scrollBack } from "../lib/scroll.ts";
     import type { Localized } from "../lib/types.ts";
     import BlockHandle from "./BlockHandle.svelte";
@@ -406,6 +407,10 @@
         sheet?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus({ preventScroll: true });
     }
 
+    // An address follows the saved name, and before the lessons are there nobody knows what it leads to.
+    $effect.pre(() => nameAddresses(addressesOf(session.lessons)));
+    $effect(keepAddress);
+
     // The address holds the lesson, so the back button and a page reload work as elsewhere.
     $effect(() => {
         const { pages, lessons, isBusy } = session;
@@ -709,7 +714,7 @@
     {stop}
     site={session.site}
     link={session.link}
-    address={form.path || session.path === HOME ? "" : session.path}
+    address={session.onSite(form.path ? HOME : session.path)}
     status={session.status}
     isPublisher={session.isPublisher}
     isLocked={session.isStale || session.isBusy}
@@ -780,7 +785,7 @@
             reports={session.reports}
             waiting={presence.reports}
             lessons={session.menu}
-            site={session.me?.site ?? "/"}
+            onSite={session.onSite}
             canRemove={session.isPublisher}
             onload={() => session.loadReports()}
             onsettle={session.settleReport}
@@ -879,6 +884,7 @@
             <Panel
                 {editor}
                 lessons={session.menu}
+                address={session.addresses[i18n.locale][editor.path === HOME ? "" : editor.path]}
                 isFixed={session.lesson?.isFixed ?? true}
                 canRemove={session.canRemove}
                 onreplace={(at) => choosePicture({ at, isReplacing: true })}
@@ -996,9 +1002,6 @@
         @include below(1365px) {
             --side: 316px;
         }
-        --list: #{$list};
-        grid-template-columns: var(--list) minmax(0, 1fr) var(--side);
-        transition: grid-template-columns var(--slow) var(--ease);
     }
 
     :global([data-list="away"]) .shell {

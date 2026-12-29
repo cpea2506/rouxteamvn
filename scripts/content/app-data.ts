@@ -1,3 +1,4 @@
+import { addressesOf, byLanguage } from "../../src/lib/addresses.ts";
 import { figuresIn, flat } from "../../src/lib/content/figures.ts";
 import type { Settings } from "../../src/lib/content/settings.ts";
 import type { PageBundle, TranslatedSite } from "../../src/lib/content/translations.ts";
@@ -43,13 +44,19 @@ const showsFavourites = ({ blocks }: Page): boolean =>
 function buildIndex(site: Site, translated: Translated, settings: Settings): SiteIndex {
     const pages = Object.values(site.pages);
     const leads = leadsOf(site.nav, site.pages);
+    const titles = localized((locale) => titlesOf((locale === SOURCE ? site.pages : translated[locale]?.pages) ?? {}));
+    // In the order of the menu, so that the first of two pages with one name has it to itself.
+    const paths = [...new Set([...site.order, ...Object.keys(site.pages)])];
 
     return {
         nav: site.nav,
         // A page without the way to the next one is no step on the way through the lessons.
         order: site.order.filter((path) => !(path in leads) && !site.pages[path]?.layout?.hides?.includes("pager")),
         leads,
-        titles: localized((locale) => titlesOf((locale === SOURCE ? site.pages : translated[locale]?.pages) ?? {})),
+        titles,
+        addresses: byLanguage(
+            addressesOf(paths.map((path) => ({ path, title: localized((locale) => titles[locale][path] ?? "") }))),
+        ),
         colors: Object.fromEntries(pages.flatMap(({ path, color }) => (color ? [[path, color]] : []))),
         favourites: pages.find(showsFavourites)?.path,
         settings,

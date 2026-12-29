@@ -1,3 +1,4 @@
+import type { Addresses } from "../lib/addresses.ts";
 import type { PageLink } from "./lessons.ts";
 
 /** How often to look whether a published lesson has reached the site. */
@@ -8,6 +9,9 @@ const LIMIT_MS = 15 * 60_000;
 /** The saved copy of each lesson that the public site shows now. */
 export class Release {
     private versions = $state.raw<Record<string, number>>();
+
+    /** Where the pages are on the site now, which a new name only changes once it is published. */
+    addresses = $state.raw<Addresses>();
 
     get isKnown(): boolean {
         return Boolean(this.versions);
@@ -36,11 +40,23 @@ export class Release {
         return () => clearInterval(timer);
     }
 
+    /** Asks the site where its pages are. */
+    async find(site: string): Promise<void> {
+        try {
+            const response = await fetch(`${site}addresses.json`);
+
+            this.addresses = response.ok ? await response.json() : this.addresses;
+        } catch {
+            // The names in Studio tell the address as well, unless one waits to be published.
+        }
+    }
+
     private async check(site: string): Promise<void> {
         try {
             const response = await fetch(`${site}release.json`, { cache: "no-store" });
 
             this.versions = await response.json();
+            await this.find(site);
         } catch {
             // The site is only asked again, since nothing in Studio depends on the answer.
         }

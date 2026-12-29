@@ -23,10 +23,15 @@ function detectInitialLocale(): Locale {
 
 export const i18n = $state<{ locale: Locale }>({ locale: detectInitialLocale() });
 
-export function setLocale(locale: Locale): void {
+/** Shows a language that an address asked for, which is no choice for the next visit. */
+export function showLocale(locale: Locale): void {
     i18n.locale = locale;
-    save(STORAGE_KEY, locale);
     document.documentElement.lang = locale;
+}
+
+export function setLocale(locale: Locale): void {
+    showLocale(locale);
+    save(STORAGE_KEY, locale);
 }
 
 /** Returns a text in the chosen language, or the original while nobody has translated it. */

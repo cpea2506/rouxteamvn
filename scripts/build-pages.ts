@@ -8,7 +8,7 @@ import type { Shown } from "../src/lib/content/present.ts";
 import { plain } from "../src/lib/content/runs.ts";
 import { MAX_DESCRIPTION, type DisplayBlock, type FigureData, type Page } from "../src/lib/content/types.ts";
 import { SITE, tabTitle } from "../src/lib/identity.ts";
-import type { Localized } from "../src/lib/types.ts";
+import { LOCALES, SOURCE, type Locale, type Localized } from "../src/lib/types.ts";
 import { WIDGETS, leavesOf } from "../src/studio/settings.ts";
 import { stemOf } from "./content/app-data.ts";
 import { addressOf, readPublished, revisionsOf, totalsIn } from "./content/published.ts";
@@ -61,7 +61,7 @@ const textOf = (block: DisplayBlock): string => {
 
 const figureLines = ({ title, algs }: FigureData): string[] => [plain(title), ...algs.map(({ text }) => text)];
 
-function linesOf(block: Shown): string[] {
+function linesOf(block: Shown, locale: Locale): string[] {
     switch (block.type) {
         case "gallery":
             return block.figures.flatMap(figureLines);
@@ -78,10 +78,12 @@ function linesOf(block: Shown): string[] {
         case "note":
             return block.lines.map(plain);
         case "columns":
-            return block.columns.flatMap(({ blocks }) => blocks.flatMap(linesOf));
+            return block.columns.flatMap(({ blocks }) => blocks.flatMap((each) => linesOf(each, locale)));
         case "widget":
             return leavesOf(WIDGETS[block.kind], block.data).flatMap(({ field, value }) =>
-                field.type === "words" ? [(value as Localized<string>).vi] : [],
+                field.type === "words"
+                    ? [(value as Localized<string>)[locale] || (value as Localized<string>)[SOURCE]]
+                    : [],
             );
         default:
             return "runs" in block ? [plain(block.runs)] : [];
@@ -89,11 +91,11 @@ function linesOf(block: Shown): string[] {
 }
 
 /** Writes the end of a long page as text alone, which the scripts replace with the cubes. */
-export function restOf(blocks: Shown[]): string {
+export function restOf(blocks: Shown[], locale: Locale = SOURCE): string {
     const parts = blocks.flatMap((block) => {
         const id = "id" in block ? ` id="${Bun.escapeHTML(block.id)}"` : "";
 
-        const lines = linesOf(block)
+        const lines = linesOf(block, locale)
             .filter((line) => line.trim())
             .map(Bun.escapeHTML);
 
@@ -172,8 +174,11 @@ function scriptsOf({ outputs }: BuildMetafile, path: string): string[] {
 }
 
 interface PageFile {
-    /** Missing for the page for errors, which has no address of its own. */
+    /** Address of the page. Missing for the page for errors, which has none of its own. */
     path?: string;
+    locale?: Locale;
+    /** The same page in every language, where it has a translation. */
+    others?: Partial<Localized<string>>;
     title?: string;
     description?: string;
     body?: string;
@@ -182,7 +187,13 @@ interface PageFile {
 
 const urlOf = (path: string) => SITE_URL + (path ? `${encodeURI(path)}/` : "");
 
-export function fill(template: string, { path, title, description, body, scripts }: PageFile) {
+/** How link previews name a language. */
+const REGIONS: Localized<string> = { vi: "vi_VN", en: "en_US" };
+
+export function fill(
+    template: string,
+    { path, locale = SOURCE, others = {}, title, description, body, scripts }: PageFile,
+) {
     const fullTitle = tabTitle(title);
 
     const set = (value: string) => ({
@@ -196,6 +207,9 @@ export function fill(template: string, { path, title, description, body, scripts
                   `<link rel="canonical" href="${urlOf(path)}" />`,
                   `<meta property="og:url" content="${urlOf(path)}" />`,
               ]),
+        ...Object.entries(others).map(
+            ([language, address]) => `<link rel="alternate" hreflang="${language}" href="${urlOf(address)}" />`,
+        ),
         `<meta property="og:image" content="${SITE_URL}${SHARE_PICTURE}" />`,
         `<meta name="reports" content="${new URL("/api/report", STUDIO_URL)}" />`,
         `<meta name="visits" content="${new URL("/api/visits", STUDIO_URL)}" data-site="${new URL(SITE_URL).origin}" />`,
@@ -207,10 +221,12 @@ export function fill(template: string, { path, title, description, body, scripts
     ];
 
     return new HTMLRewriter()
+        .on("html", { element: (element) => void element.setAttribute("lang", locale) })
+        .on('meta[property="og:locale"]', set(REGIONS[locale]))
         .on("title", { element: (element) => void element.setInnerContent(fullTitle) })
         .on('meta[property="og:site_name"]', set(SITE.name))
         .on('meta[property="og:title"]', set(fullTitle))
-        .on('meta[name="description"], meta[property="og:description"]', set(description ?? SITE.description))
+        .on('meta[name="description"], meta[property="og:description"]', set(description ?? SITE.description[locale]))
         .on("head", { element: (element) => void element.append(head.join("\n"), { html: true }) })
         .on("#app", {
             element: (element) => void element.setInnerContent(body ?? "", { html: true }),
@@ -222,7 +238,7 @@ export function fill(template: string, { path, title, description, body, scripts
 const manifest = () => ({
     name: SITE.name,
     short_name: SITE.name,
-    description: SITE.description,
+    description: SITE.description[SOURCE],
     lang: "vi",
     start_url: "/",
     display: "standalone",
@@ -238,32 +254,53 @@ const manifest = () => ({
 export async function writePages(metafile: BuildMetafile): Promise<number> {
     const template = await Bun.file(`${DIST}/index.html`).text();
     const published = readPublished();
-    const { draw, pagePaths, shownAt } = await loadServer();
+    const { addresses, draw, pagePaths, shownAt } = await loadServer();
     const pages: (PageFile & { folder: string })[] = [];
+    const listed: string[] = [];
     const missing = published.lessons.filter(({ path }) => !pagePaths.includes(addressOf(path)));
 
     if (missing.length) {
         throw new Error(`No page for ${missing.map(({ path }) => path).join(", ")}`);
     }
 
-    for (const folder of pagePaths) {
-        const path = shownAt(folder);
-        const { page, body, rest } = await draw(path);
+    for (const each of pagePaths) {
+        const path = shownAt(each);
+        const drawn: (Awaited<ReturnType<Server["draw"]>> & { locale: Locale })[] = [];
 
-        pages.push({
-            folder,
-            path,
-            // The home page goes by the name of the site and is described by it.
-            title: path ? page?.banner : undefined,
-            description: path && page ? descriptionOf(page) : undefined,
-            body: withRest(body, restOf(rest)),
-            scripts: scriptsOf(metafile, path),
-        });
+        // The language is one for the whole module, so the pages are drawn one after the other.
+        for (const locale of LOCALES) {
+            drawn.push({ ...(await draw(path, locale)), locale });
+        }
+
+        const written = drawn.filter(({ isTranslated }) => isTranslated).map(({ locale }) => locale);
+
+        const others = Object.fromEntries(written.map((locale) => [locale, addresses[locale][path] ?? ""]));
+
+        for (const { page, body, rest, isTranslated, locale } of drawn) {
+            const own = isTranslated ? locale : SOURCE;
+            // The description a writer gave is in the original language only.
+            const described = page && own !== SOURCE ? { ...page, description: undefined } : page;
+
+            pages.push({
+                folder: addresses[locale][each] ?? "",
+                // Until somebody translates a page, the original is the one to be found.
+                path: addresses[own][path] ?? "",
+                locale: own,
+                others: written.length > 1 ? others : {},
+                // The home page goes by the name of the site and is described by it.
+                title: path ? page?.banner : undefined,
+                description: path && described ? descriptionOf(described) : undefined,
+                body: withRest(body, restOf(rest, locale)),
+                scripts: scriptsOf(metafile, path),
+            });
+        }
+
+        if (each === path) {
+            listed.push(...Object.values(others));
+        }
     }
 
-    const addresses = pages
-        .filter(({ folder, path }) => folder === path)
-        .map(({ folder }) => `  <url><loc>${urlOf(folder)}</loc></url>`);
+    const locations = listed.map((address) => `  <url><loc>${urlOf(address)}</loc></url>`);
 
     // Only stands in for a page that cannot be opened without internet.
     pages.push({ folder: "offline", path: "offline" });
@@ -279,6 +316,7 @@ export async function writePages(metafile: BuildMetafile): Promise<number> {
     // Studio asks for these files from its own address, to tell when a page is online and what the site has.
     await Bun.write(`${DIST}/release.json`, JSON.stringify(revisionsOf(published)));
     await Bun.write(`${DIST}/totals.json`, JSON.stringify(totalsIn(published)));
+    await Bun.write(`${DIST}/addresses.json`, JSON.stringify(addresses));
 
     // A chunk or a picture changes its name with its content, so a browser may keep it for good.
     await Bun.write(
@@ -298,6 +336,9 @@ export async function writePages(metafile: BuildMetafile): Promise<number> {
 /totals.json
   Access-Control-Allow-Origin: *
   Cache-Control: no-cache
+/addresses.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
 `,
     );
 
@@ -305,7 +346,7 @@ export async function writePages(metafile: BuildMetafile): Promise<number> {
         `${DIST}/sitemap.xml`,
         `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${addresses.join("\n")}
+${locations.join("\n")}
 </urlset>
 `,
     );
