@@ -357,7 +357,7 @@ describe("what somebody chose", () => {
 describe("who made a page", () => {
     test("is never told by an address", async () => {
         await write(WRITER, "Câu mới");
-        await ask(OWNER, "publish", { path: PATH, version: (await open()).version });
+        await ask(OWNER, "publish", { versions: { [PATH]: (await open()).version } });
 
         expect((await open()).history).toMatchObject({ creator: "", maintainer: "" });
         expect(JSON.stringify(publishedIn(db))).not.toContain("@example.com");

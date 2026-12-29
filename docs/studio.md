@@ -146,6 +146,10 @@ A save adds a row to `revisions` and changes none. A lesson only points at two o
 published one. Publishing moves the second pointer, so a version that was once online is never lost. Of the drafts in
 between, the newest 20 stay, and everything from the last day ([`drafts.ts`](../src/studio/server/drafts.ts)).
 
+**Publish all** moves the pointers of every draft in one step and builds the site once, so new lessons may link to each
+other. If somebody saved one of them since the list was opened, none goes online. The menu and footer are published on
+their own.
+
 ## Two people, one lesson
 
 A save says which revision it started from. If that is still the newest, it is stored. Otherwise the server

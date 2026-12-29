@@ -229,11 +229,24 @@ export class Lessons extends Drafts<Stored> {
         return gone.published !== null;
     }
 
-    async publish(path: string, version: string): Promise<void> {
-        const { blocks } = await this.open(path, version);
-        const missing = await missingPages(this.db, [parentOf(path), ...linksIn(blocks)], path);
+    /** Puts these copies on the site together, by their paths, where they may lead to each other. */
+    async publish(versions: Record<string, string>): Promise<void> {
+        const paths = Object.keys(versions);
 
-        if (missing.includes(parentOf(path))) {
+        // One question for all of them, since a request on Cloudflare may only ask so many.
+        const copies = await this.rows<{ path: string; content: string }>(
+            `SELECT path, content FROM revisions WHERE id IN (SELECT value FROM json_each(?))`,
+            JSON.stringify(Object.values(versions).map(Number)),
+        );
+
+        if (paths.some((path) => !copies.some((copy) => copy.path === path))) {
+            throw new StudioError("outdated");
+        }
+
+        const pages = copies.flatMap(({ content }) => linksIn(this.parse(content).blocks));
+        const missing = await missingPages(this.db, [...paths.map(parentOf), ...pages], paths);
+
+        if (paths.some((path) => missing.includes(parentOf(path)))) {
             throw new StudioError("unpublished");
         }
 
@@ -241,7 +254,7 @@ export class Lessons extends Drafts<Stored> {
             throw new StudioError("linking", missing.join(", "));
         }
 
-        await this.release(path, version);
+        await this.release(versions);
     }
 
     async addPicture(file: string, type: string, bytes: ArrayBuffer, author: string): Promise<void> {

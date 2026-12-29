@@ -102,7 +102,8 @@ describe("a request that makes no sense", () => {
         ["setting", { setting: { path: "site", version: "1" }, isForced: false }],
         ["create", { title: { vi: "Bài" }, parent: "" }],
         ["menu", { paths: [null] }],
-        ["publish", { path: "fb" }],
+        ["publish", { versions: { fb: 1 } }],
+        ["publish", { path: "fb", version: "1" }],
         ["presence", { path: "fb", place: "", activity: "idle" }],
         ["presence", { client: "tab-owner", path: "fb", activity: "idle" }],
         ["reports", { id: "1", isDone: true }],
@@ -113,8 +114,8 @@ describe("a request that makes no sense", () => {
     test("is told apart from one that somebody may not make, and from one that comes too often", async () => {
         const version = "1";
 
-        expect(await outcome(ask("publish", { path: "fb", version }, WRITER))).toEqual([403, "forbidden"]);
-        expect(await outcome(ask("publish", { path: "none", version }))).toEqual([409, "outdated"]);
+        expect(await outcome(ask("publish", { versions: { fb: version } }, WRITER))).toEqual([403, "forbidden"]);
+        expect(await outcome(ask("publish", { versions: { none: version } }))).toEqual([409, "outdated"]);
 
         for (let i = 0; i < 10; i += 1) {
             expect(await outcome(ask("sign-in", { email: WRITER, proof: "x" }, ""))).toEqual([409, "wrongSignIn"]);

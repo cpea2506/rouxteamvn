@@ -280,7 +280,7 @@ describe("old drafts", () => {
     test("go once there are more than 20, but never what was on the site", async () => {
         const [first] = copies();
 
-        await ask(OWNER, "publish", { path: PATH, version: await write(3) });
+        await ask(OWNER, "publish", { versions: { [PATH]: await write(3) } });
         const online = copies().at(-1)!.id;
 
         await write(24);
@@ -365,7 +365,7 @@ describe("who may do what", () => {
         paragraphs(lesson)[0]!.vi = text("Bản nháp");
         const { version } = await save(WRITER, lesson);
 
-        const refused = await ask(WRITER, "publish", { path: PATH, version });
+        const refused = await ask(WRITER, "publish", { versions: { [PATH]: version } });
 
         expect(refused).toMatchObject({ failure: "forbidden" });
 
@@ -381,7 +381,7 @@ describe("who may do what", () => {
         expect(before!.published).not.toBe(version);
         expect(before!.author).toBe("writer");
 
-        await ask(OWNER, "publish", { path: PATH, version });
+        await ask(OWNER, "publish", { versions: { [PATH]: version } });
         const [after] = (await new Lessons(db).menu()).filter(({ path }) => path === PATH);
 
         expect(after!.published).toBe(version);
@@ -395,7 +395,7 @@ describe("who may do what", () => {
         lesson.banner.vi = "Muộn hơn";
         await save(WRITER, lesson);
 
-        const late = await ask(OWNER, "publish", { path: PATH, version: seen.version });
+        const late = await ask(OWNER, "publish", { versions: { [PATH]: seen.version } });
 
         expect(late).toMatchObject({ failure: "meanwhile" });
     });
@@ -428,9 +428,55 @@ describe("who may do what", () => {
         paragraphs(lesson)[0]!.vi = [{ text: "xem", href: `/${path}` }];
         const { version } = await save(OWNER, lesson);
 
-        const refused = await ask(OWNER, "publish", { path: PATH, version });
+        const refused = await ask(OWNER, "publish", { versions: { [PATH]: version } });
 
         expect(refused).toEqual({ failure: "linking", detail: path });
+    });
+
+    describe("with several lessons at once", () => {
+        /** Makes a lesson under another and leads to it from there, so neither can go online alone. */
+        const pair = async (): Promise<Record<string, string>> => {
+            const make = async (parent: string) =>
+                (await ask<{ path: string }>(OWNER, "create", { title: { vi: "Bài mới", en: "" }, parent })).path;
+
+            const outer = await make("fb");
+            const inner = await make(outer);
+            const lesson = await open(OWNER, outer);
+
+            lesson.blocks.push({ ...paragraphs(await open())[0]!, vi: [{ text: "xem", href: `/${inner}` }] });
+
+            return {
+                [outer]: (await save(OWNER, lesson)).version,
+                [inner]: (await open(OWNER, inner)).version,
+            };
+        };
+
+        const onlineOf = async (versions: Record<string, string>) =>
+            (await new Lessons(db).menu())
+                .filter(({ path }) => Object.hasOwn(versions, path))
+                .map(({ published }) => published);
+
+        test("lets them lead to each other and builds the site once", async () => {
+            const versions = await pair();
+
+            await ask(OWNER, "publish", { versions });
+            expect((await onlineOf(versions)).toSorted()).toEqual(Object.values(versions).toSorted());
+            expect(rebuilds).toBe(1);
+        });
+
+        test("publishes none of them when one has changed since", async () => {
+            const versions = await pair();
+            const lesson = await open(WRITER);
+
+            lesson.banner.vi = "Muộn hơn";
+            const seen = { ...versions, [PATH]: lesson.version };
+
+            await save(WRITER, lesson);
+
+            expect(await ask(OWNER, "publish", { versions: seen })).toMatchObject({ failure: "meanwhile" });
+            expect(await onlineOf(versions)).toEqual([null, null]);
+            expect(rebuilds).toBe(0);
+        });
     });
 
     test("does not publish a link to a lesson that was deleted, in the text or in a button", async () => {
@@ -446,7 +492,7 @@ describe("who may do what", () => {
 
         const { version } = await save(OWNER, lesson);
 
-        expect(await ask(OWNER, "publish", { path: PATH, version })).toEqual({
+        expect(await ask(OWNER, "publish", { versions: { [PATH]: version } })).toEqual({
             failure: "linking",
             detail: "da-xoa, cung-da-xoa",
         });
@@ -463,7 +509,7 @@ describe("who may do what", () => {
 
         const { version } = await save(OWNER, lesson);
 
-        expect(await ask(OWNER, "publish", { path: PATH, version })).toBeArray();
+        expect(await ask(OWNER, "publish", { versions: { [PATH]: version } })).toBeArray();
         expect(rebuilds).toBe(1);
     });
 
@@ -471,7 +517,7 @@ describe("who may do what", () => {
         const create = async (vi: string, parent: string) => {
             const { path } = await ask<{ path: string }>(OWNER, "create", { title: { vi, en: "" }, parent });
 
-            return { path, version: (await open(OWNER, path)).version };
+            return { path, versions: { [path]: (await open(OWNER, path)).version } };
         };
 
         const upper = await create("Phần mới", "");

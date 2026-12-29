@@ -481,9 +481,10 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
             return lessons.menu(email);
         case "POST /api/publish": {
             publisher();
-            const { path, version } = await body(COPY);
+            const { versions } = await body({ versions: "fields" });
 
-            await lessons.publish(path, version);
+            having(versions, Object.fromEntries(Object.keys(versions).map((path) => [path, "text" as const])));
+            await lessons.publish(versions as Record<string, string>);
             await host.rebuild();
 
             return lessons.menu(email);

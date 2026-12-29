@@ -415,7 +415,8 @@ export const store = {
         request<Lesson>(`/api/lesson?${new URLSearchParams({ path, ...(version && { version }) })}`),
     /** Keeps a lesson. A forced one wins where somebody else changed the same place. */
     save: (lesson: Lesson, isForced = false) => send<SaveResult>("/api/save", { lesson, isForced }),
-    publish: (path: string, version: string) => send<LessonLink[]>("/api/publish", { path, version }),
+    /** Puts saved copies on the site, by the paths of their lessons. */
+    publish: (versions: Record<string, string>) => send<LessonLink[]>("/api/publish", { versions }),
     /** Builds the site again from what is published, after a build that failed. */
     build: () => send<null>("/api/build", {}),
     /** Returns where a website is, if it lets a lesson show it. */

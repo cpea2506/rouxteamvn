@@ -59,20 +59,20 @@ export class SettingPages extends Drafts<Content> {
             throw new StudioError("linking", missing.join(", "));
         }
 
-        await this.release(path, version);
+        await this.release({ [path]: version });
     }
 }
 
 /**
- * Returns the pages that are not on the site, where links to them would end at nothing. The home page and the one
- * that is just being published always count as there.
+ * Returns the pages that are not on the site, where links to them would end at nothing. The home page and those
+ * that are just being published always count as there.
  */
-export async function missingPages(db: Database, pages: string[], own = ""): Promise<string[]> {
+export async function missingPages(db: Database, pages: string[], own: string[] = []): Promise<string[]> {
     const { results } = await db
         .prepare("SELECT path FROM lessons WHERE published IS NOT NULL")
         .all<{ path: string }>();
 
-    const online = new Set(["", own, ...results.map(({ path }) => path)]);
+    const online = new Set(["", ...own, ...results.map(({ path }) => path)]);
 
     return [...new Set(pages)].filter((path) => !online.has(path));
 }

@@ -38,6 +38,8 @@
         /** How many tasks are left. */
         tasks: number;
         onsettings: () => void;
+        /** Offers to publish every draft, for who may do that. */
+        onpublishall?: () => void;
     }
 
     let {
@@ -57,6 +59,7 @@
         reports,
         tasks,
         onsettings,
+        onpublishall,
     }: Props = $props();
 
     let dialog = $state<NewLesson>();
@@ -83,6 +86,8 @@
     /** Counts what waits on a page and on those under it, whose own marks are out of sight. */
     const draftsAt = (root: string): number =>
         lessons.filter((each) => isDraft(each) && `${each.path}/`.startsWith(`${root}/`)).length;
+
+    const draftCount = $derived(lessons.filter(isDraft).length);
 
     const siblings = $derived(childrenOf(parentOf(path)));
     const index = $derived(siblings.findIndex((each) => each.path === path));
@@ -197,6 +202,12 @@
 />
 <!-- What belongs to Studio and not to the site stays in sight below the list. -->
 <div class="foot">
+    {#if onpublishall && draftCount}
+        <button type="button" class="item" aria-haspopup="dialog" onclick={onpublishall}>
+            <Icon name="up" size={18} />{say("publishAll")}
+            <span class="count">{draftCount}<span class="unseen">{say("draftShort")}</span></span>
+        </button>
+    {/if}
     {@render own("tasks", "check", tasks, say("tasksLeft"))}
     {@render own("reports", "mail", reports, say("reportsWaiting"))}
     {@render own("stats", "stats")}

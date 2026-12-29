@@ -97,7 +97,7 @@ describe("publishing", () => {
     ])("tells when %s, and can start it again", async (_, own, detail) => {
         answerHook = () => new Response("", { status: 503 });
 
-        const response = await post("publish", { path: PATH, version: draftOf(PATH) }, envOf(own()));
+        const response = await post("publish", { versions: { [PATH]: draftOf(PATH) } }, envOf(own()));
 
         expect([response.status, await response.json()]).toEqual([409, { failure: "build", detail }]);
 
@@ -108,7 +108,7 @@ describe("publishing", () => {
     });
 
     test("starts no build for a lesson that was not published", async () => {
-        const response = await post("publish", { path: PATH, version: "0" });
+        const response = await post("publish", { versions: { [PATH]: "0" } });
 
         expect(response.status).toBe(409);
         expect(calls).toEqual([]);

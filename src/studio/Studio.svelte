@@ -29,6 +29,7 @@
     import PeopleDialog from "./PeopleDialog.svelte";
     import ReportsPage from "./ReportsPage.svelte";
     import TasksPage from "./TasksPage.svelte";
+    import PublishAll from "./PublishAll.svelte";
     import ReviewDialog from "./ReviewDialog.svelte";
     import SettingForm from "./SettingForm.svelte";
     import SettingReview from "./SettingReview.svelte";
@@ -124,6 +125,7 @@
     let files = $state<HTMLInputElement>();
     let reviewDialog = $state<ReviewDialog>();
     let settingReview = $state<SettingReview>();
+    let publishAll = $state<PublishAll>();
     let peopleDialog = $state<PeopleDialog>();
     let confirmDialog = $state<ConfirmDialog>();
     let settingsWindow = $state<SettingsWindow>();
@@ -233,6 +235,15 @@
         }
 
         await (lesson ? reviewDialog?.show(lesson, opener) : settingReview?.show(link, opener));
+    }
+
+    /** Lists every draft before all of them go online, after saving what is on screen. */
+    async function reviewAll(): Promise<void> {
+        await session.save();
+
+        if (!session.isDirty && session.waiting.length) {
+            publishAll?.show(session.waiting);
+        }
     }
 
     function showPeople(): void {
@@ -745,6 +756,7 @@
             reports={presence.reports}
             tasks={presence.tasks}
             onsettings={() => settingsWindow?.show()}
+            onpublishall={session.isPublisher ? reviewAll : undefined}
         />
     </Pane>
 
@@ -930,6 +942,7 @@
     onopen={(path, version) => session.run(() => store.openSetting(path, version))}
     onpublish={(path, version) => session.publish(path, version)}
 />
+<PublishAll bind:this={publishAll} onpublish={(lessons) => session.publishAll(lessons)} />
 <PeopleDialog
     bind:this={peopleDialog}
     people={session.people}

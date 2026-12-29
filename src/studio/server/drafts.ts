@@ -164,17 +164,29 @@ export abstract class Drafts<T> {
         );
     }
 
-    /** Marks what was read as ready for the site, but not a change that came after it. */
-    protected async release(path: string, version: string): Promise<void> {
+    /**
+     * Marks the copies that were read as ready for the site, by their paths. One change that came after them stops
+     * them all, or the site could show lessons that do not fit together.
+     */
+    protected async release(versions: Record<string, string>): Promise<void> {
+        const copies = JSON.stringify(
+            Object.fromEntries(Object.entries(versions).map(([path, version]) => [path, Number(version)])),
+        );
+
         const [done] = await this.db.batch([
             this.db
-                .prepare(`UPDATE ${this.table} SET published = draft WHERE path = ? AND draft = ? RETURNING path`)
-                .bind(path, Number(version)),
+                .prepare(
+                    `UPDATE ${this.table} SET published = draft WHERE path IN (SELECT key FROM json_each(?1))
+         AND NOT EXISTS (SELECT 1 FROM json_each(?1) c LEFT JOIN ${this.table} l ON l.path = c.key
+           WHERE l.draft IS NOT c.value) RETURNING path`,
+                )
+                .bind(copies),
             this.db
                 .prepare(
-                    `UPDATE revisions SET is_kept = 1 WHERE id = (SELECT published FROM ${this.table} WHERE path = ?)`,
+                    `UPDATE revisions SET is_kept = 1 WHERE id IN (SELECT published FROM ${this.table}
+         WHERE path IN (SELECT key FROM json_each(?1)))`,
                 )
-                .bind(path),
+                .bind(copies),
         ]);
 
         if (!done?.results.length) {

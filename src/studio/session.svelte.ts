@@ -120,6 +120,8 @@ export class Session {
     readonly isPublisher = $derived(this.me?.role === "publisher");
     /** Administrators delete every lesson, and editors their own as long as it was never on the site. */
     readonly canRemove = $derived(this.isPublisher || Boolean(this.lesson?.isOwn && !this.lesson.published));
+    /** Lessons with a draft that readers do not see yet. */
+    readonly waiting = $derived(this.menu.filter(({ draft, published }) => draft !== published));
     readonly isDraft = $derived(Boolean(this.link && this.link.draft !== this.link.published));
     readonly isOnline = $derived(Boolean(this.link && this.release.has(this.link)));
     /** The alert as one line, for a dialog that lies over it. */
@@ -293,9 +295,17 @@ export class Session {
             if (isSettingName(path)) {
                 this.pages = await store.publishSetting(path, version);
             } else {
-                this.lessons = await store.publish(path, version);
+                this.lessons = await store.publish({ [path]: version });
             }
 
+            this.canRetry = false;
+        });
+    }
+
+    /** Puts several lessons on the site in one go, which builds it only once. */
+    publishAll(lessons: LessonLink[]): Promise<void> {
+        return this.run(async () => {
+            this.lessons = await store.publish(Object.fromEntries(lessons.map(({ path, draft }) => [path, draft])));
             this.canRetry = false;
         });
     }
