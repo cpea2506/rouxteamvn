@@ -25,17 +25,19 @@
     const crumbs = $derived(ancestors(page.path));
     const shows = (part: PagePart): boolean => !page.layout?.hides?.includes(part);
     const around = $derived(neighbours(page.path));
+    const inside = $derived(lessonsUnder(page.path));
 </script>
 
 <LessonText
     {page}
     accent={accentOf(page.path)}
     pictureOf={(file) => MEDIA[file]}
-    hasMore={lessonsUnder(page.path).length > 0}
+    hasMore={inside.length > 0}
     bind:isWhole
 >
     {#snippet top()}
-        {#if shows("crumbs")}
+        <!-- A page at the top would only say its own name twice. -->
+        {#if crumbs.length && shows("crumbs")}
             <nav class="crumbs" aria-label={t("breadcrumb")}>
                 {#each crumbs as crumb}
                     {const to = $derived(shownAt(crumb.path))}
@@ -56,6 +58,13 @@
     {/snippet}
 
     {#snippet bottom()}
+        {#if inside.length && shows("pager")}
+            <nav class="inside" aria-label={t("lessonsIn", { name: page.title })}>
+                {#each inside as { path, title } (path)}
+                    <a href={href(shownAt(path))}>{title} <Icon name="arrow-right" size={18} /></a>
+                {/each}
+            </nav>
+        {/if}
         {#if shows("report")}
             <p class="report">
                 <a {...linkTo(REPORT_LINK)} data-about="page">{t("reportMistake")}</a>
@@ -113,6 +122,22 @@
         }
     }
 
+    .inside {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+        gap: 12px;
+        max-width: var(--measure);
+        margin-top: 56px;
+
+        a {
+            @include lesson-card;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+        }
+    }
+
     .report {
         margin: 56px 0 0;
         color: var(--muted);
@@ -133,15 +158,9 @@
         border-top: 1px solid var(--line);
 
         a {
+            @include lesson-card;
             display: grid;
             gap: 4px;
-            padding: 16px 20px;
-            border: 1px solid var(--line);
-            border-radius: var(--radius);
-            line-height: var(--leading-control);
-            text-decoration: none;
-
-            @include pressable;
         }
 
         .next {
@@ -161,15 +180,6 @@
         .next & {
             justify-content: flex-end;
         }
-    }
-    @include hover-capable {
-        .pager a:hover {
-            border-color: var(--accent);
-        }
-    }
-
-    .pager a {
-        @include hover-moves(translateY(-2px));
     }
     @include narrow {
         .pager {

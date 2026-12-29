@@ -7,7 +7,7 @@
     import { dismissible } from "./dismiss.ts";
     import { t } from "./i18n.svelte.ts";
     import { navigate } from "./router.svelte.ts";
-    import { loadSearchIndex } from "./site.ts";
+    import { loadSearchIndex, titleOf } from "./site.ts";
     import { normalizeText } from "./text.ts";
     import type { SearchEntry } from "./content/types.ts";
 
@@ -206,6 +206,8 @@
                                 {#if entry.kind !== "page"}
                                     <small class={{ mono: entry.kind === "alg" }}>{entry.context}</small>
                                 {/if}
+                                <!-- Cases of several lessons share a name, and only the lesson tells them apart. -->
+                                {#if entry.kind === "alg"}<small>{titleOf(entry.path)}</small>{/if}
                             </span>
                         </button>
                     </li>

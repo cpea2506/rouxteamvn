@@ -23,7 +23,7 @@
         <li>
             <a
                 href={hrefOf(id)}
-                class={["part", { active: id === active, nested: level === 3 }]}
+                class={["part", { active: id === active, nested: level > 2, deep: level > 3 }]}
                 aria-current={id === active ? "location" : undefined}
                 onclick={onopen}
             >
@@ -66,6 +66,10 @@
 
         &.nested {
             padding-left: 24px;
+        }
+
+        &.deep {
+            padding-left: 36px;
         }
 
         &.active {

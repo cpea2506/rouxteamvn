@@ -133,7 +133,7 @@ export function ancestors(path: string): NavNode[] {
 /** Returns the headings of a page that readers can jump to. */
 export const outlineOf = (page: Page): OutlineItem[] =>
     flat(present(page)).flatMap((block): OutlineItem[] => {
-        if (block.type !== "heading" || block.level === 1 || block.level > 3 || !isListed(plainText(block.runs))) {
+        if (block.type !== "heading" || block.level === 1 || !isListed(plainText(block.runs))) {
             return [];
         }
 

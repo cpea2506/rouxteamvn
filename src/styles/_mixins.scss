@@ -827,6 +827,24 @@ $at-once: linear(0.01, 1);
     }
 }
 
+// A lesson to go on with, at the end of a page and on the home page.
+@mixin lesson-card {
+    padding: 16px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    line-height: var(--leading-control);
+    text-decoration: none;
+
+    @include pressable;
+    @include hover-moves(translateY(-2px));
+
+    @include hover-capable {
+        &:hover {
+            border-color: var(--accent, var(--ink));
+        }
+    }
+}
+
 // The lessons of one section start below its name, which ties them together without a line.
 @mixin lesson-indent {
     margin-left: 12px;
