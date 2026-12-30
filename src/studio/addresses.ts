@@ -12,7 +12,7 @@ export const OWN_PAGES = {
 export type OwnPage = keyof typeof OWN_PAGES;
 
 /** Pages of the site that are no lessons. Their names in the database stay what they are. */
-export const SETTING_PAGES: Record<SettingName, string> = { site: "~menu-va-chan-trang" };
+const SETTING_PAGES: Record<SettingName, string> = { site: "~menu-va-chan-trang" };
 
 const named = <Name extends string>(pages: Record<Name, string>, address: string): Name | undefined =>
     (Object.keys(pages) as Name[]).find((name) => pages[name] === address);

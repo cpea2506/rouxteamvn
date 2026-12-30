@@ -3,7 +3,7 @@ import { SLOTS, applyMoves, permutationOf, solvedFacelets, type Facelets, type V
 import { parseAlg, type Axis } from "../cube/notation.ts";
 
 /** What Studio keeps of a goal, as names with spaces between them. */
-export interface GoalText {
+interface GoalText {
     pieces: string;
     placed: string;
     moves: string;
@@ -68,7 +68,7 @@ export const kindOf = (slot: number): number => SLOTS[slot]?.position.filter((ea
 
 const cubieOf = (slot: number): string => SLOTS[slot]?.position.join() ?? "";
 
-export const turnsOf = (letters: readonly string[]): Turn[] =>
+const turnsOf = (letters: readonly string[]): Turn[] =>
     letters.flatMap((letter, order) =>
         ["", "2", "'"].flatMap((end) =>
             parseAlg(letter + end).map((move): Turn => {

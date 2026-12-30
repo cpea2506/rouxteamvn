@@ -57,7 +57,7 @@ export function resisted(spans: readonly Span[], from: number, offset: number): 
 }
 
 /** Returns how far another row moves to make room, by the height of the lifted one and the gap between two. */
-export function shiftFor(spans: readonly Span[], at: number, from: number, to: number): number {
+function shiftFor(spans: readonly Span[], at: number, from: number, to: number): number {
     const { top, bottom } = spans[from]!;
     const next = spans[from + 1];
     const room = next ? next.top - top : bottom - (spans[from - 1]?.bottom ?? top);

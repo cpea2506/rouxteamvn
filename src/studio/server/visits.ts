@@ -37,7 +37,7 @@ export interface Counter {
 }
 
 /** What Cloudflare and the browser tell about a reader. */
-export interface Visitor {
+interface Visitor {
     network: string;
     agent: string;
     country: string;
@@ -155,7 +155,7 @@ async function keyOf(db: Database, day: string): Promise<string> {
 const dayOf = (time: number): string => new Date(time).toISOString().slice(0, 10);
 
 /** Adds up the same names, and puts the small ones and the unknown ones together at the end. */
-export function sharesOf(rows: Share[]): Share[] {
+function sharesOf(rows: Share[]): Share[] {
     const counts = new Map<string, number>();
 
     for (const { name, count } of rows) {
