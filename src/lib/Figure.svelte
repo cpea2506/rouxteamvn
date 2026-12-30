@@ -265,9 +265,9 @@
             {#if figure.title.length}
                 <p class="title">
                     {#if address && !figure.title.some((run) => run.href)}
-                        <a href={address} data-tip={t("cubeAddress")}><Runs runs={figure.title} /></a>
+                        <a href={address} data-tip={t("cubeAddress")}><Runs runs={figure.title} isStill /></a>
                     {:else}
-                        <Runs runs={figure.title} />
+                        <Runs runs={figure.title} isStill />
                     {/if}
                     {#if isRow && others}<span class="others" aria-hidden="true">+{others}</span>{/if}
                 </p>

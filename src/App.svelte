@@ -19,6 +19,7 @@
     import SearchPalette from "./lib/SearchPalette.svelte";
     import Skeleton from "./lib/Skeleton.svelte";
     import Toc from "./lib/Toc.svelte";
+    import SpotCube from "./lib/SpotCube.svelte";
     import Tooltip from "./lib/Tooltip.svelte";
     import TopBar from "./lib/TopBar.svelte";
     import { countVisit, startVisits } from "./lib/visits.ts";
@@ -225,6 +226,7 @@
 {#snippet count(node: NavNode)}<LearnedCount {node} />{/snippet}
 
 <Tooltip />
+<SpotCube />
 <a class="skip" href="#main" onclick={skip}>{t("skipToContent")}</a>
 <TopBar {pane} onSearch={() => (isSearchOpen = true)} onPreferences={() => preferences?.show()} />
 

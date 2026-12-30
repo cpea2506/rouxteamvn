@@ -15,7 +15,7 @@
         <li>
             {#if locale}<span class="locale">{locale}</span>{/if}
             <span class="words">
-                <Runs runs={markedRuns([{ text: before }], [{ text: after }])} />
+                <Runs runs={markedRuns([{ text: before }], [{ text: after }])} isStill />
             </span>
         </li>
     {/each}

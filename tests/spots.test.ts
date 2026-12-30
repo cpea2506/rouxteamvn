@@ -1,0 +1,38 @@
+// Checks which words count as the name of a place on the cube, and what the small cube shows for them.
+import { describe, expect, test } from "bun:test";
+import { SLOTS } from "../src/lib/cube/model.ts";
+import { cubeWith, withSpots } from "../src/lib/cube/spots.ts";
+
+const spotsIn = (text: string): string[] =>
+    withSpots(text)
+        .filter((piece) => piece.isSpot)
+        .map((piece) => piece.text);
+
+describe("the names of places in a text", () => {
+    test("are found beside marks and in either order of their letters", () => {
+        expect(spotsIn("Cạnh UL ở vị trí DF, góc (UBL). UF/DB: FD")).toEqual(["UL", "DF", "UBL", "UF", "DB", "FD"]);
+    });
+
+    test("are no moves, steps, methods or parts of a word", () => {
+        expect(spotsIn("U R U' R2 F' M' UR' R'UF, FB SB LBL BLD ULUR, UD LR, uf Dr 3/1F")).toEqual([]);
+    });
+
+    test("leave every letter of the text where it was", () => {
+        const text = "UF UR: M’ U2 M’ (FB), cạnh DL.";
+
+        expect(
+            withSpots(text)
+                .map((piece) => piece.text)
+                .join(""),
+        ).toBe(text);
+    });
+});
+
+test("the small cube has colour only at the place", () => {
+    const shown = (name: string) =>
+        cubeWith(name).flatMap((face, i) => (face ? [`${face} ${SLOTS[i]!.position.join()}`] : []));
+
+    expect(shown("UL").sort()).toEqual(["L -1,1,0", "U -1,1,0"]);
+    expect(shown("LU").sort()).toEqual(shown("UL").sort());
+    expect(shown("DBR")).toHaveLength(3);
+});

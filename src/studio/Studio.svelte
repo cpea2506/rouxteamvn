@@ -8,6 +8,7 @@
     import { i18n, t } from "../lib/i18n.svelte.ts";
     import { STUDIO_NAME } from "../lib/identity.ts";
     import { provideWidgetSite } from "../lib/widgets/site.ts";
+    import SpotCube from "../lib/SpotCube.svelte";
     import Tooltip from "../lib/Tooltip.svelte";
     import { LessonPane } from "../lib/lesson-pane.svelte.ts";
     import Pane from "../lib/Pane.svelte";
@@ -979,6 +980,7 @@
 {#if stop}<Intro canPublish={session.isPublisher} />{/if}
 
 <Tooltip />
+<SpotCube />
 <Notice
     alert={isGate ? undefined : session.alert}
     isStale={session.isStale}
