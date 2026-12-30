@@ -152,7 +152,7 @@
             &.primary {
                 width: 42px;
                 height: 42px;
-                background: var(--ink);
+                background: var(--tone, var(--accent, var(--ink)));
                 color: var(--bg);
 
                 @include touch {

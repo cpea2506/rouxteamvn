@@ -4,14 +4,11 @@ import { pageIn, type PageBundle } from "./content/translations.ts";
 import { trainerCasesOf, type TrainerCase } from "./content/trainer.ts";
 import type { PracticeSet } from "./content/widgets.ts";
 import type { NavNode, Page, SearchEntry, SiteIndex } from "./content/types.ts";
-import { present } from "./content/present.ts";
 import { i18n } from "./i18n.svelte.ts";
-import type { OutlineItem } from "./Outline.svelte";
 import { nameAddresses } from "./router.svelte.ts";
-import { figuresIn, flat } from "./content/figures.ts";
+import { figuresIn } from "./content/figures.ts";
 import type { SavedCubes } from "./widgets/site.ts";
 import { sectionColor, sectionOf } from "./sections.ts";
-import { isListed, plainText } from "./text.ts";
 import { SOURCE, localized, type Locale, type Localized } from "./types.ts";
 
 const index = indexData as unknown as SiteIndex;
@@ -132,16 +129,6 @@ export function ancestors(path: string): NavNode[] {
 
     return result;
 }
-
-/** Returns the headings of a page that readers can jump to. */
-export const outlineOf = (page: Page): OutlineItem[] =>
-    flat(present(page)).flatMap((block): OutlineItem[] => {
-        if (block.type !== "heading" || block.level === 1 || !isListed(plainText(block.runs))) {
-            return [];
-        }
-
-        return [{ id: block.id, title: plainText(block.runs), level: block.level }];
-    });
 
 /** Returns the colour of the section a page belongs to. */
 export const accentOf = (path: string): string => sectionColor(index.colors[sectionOf(path)]);

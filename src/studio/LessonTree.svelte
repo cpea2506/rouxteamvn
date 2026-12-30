@@ -191,6 +191,7 @@
     hrefOf={href}
     {accentOf}
     {marks}
+    startsFolded
     tools={canReorder ? order : undefined}
     sorting={canReorder ? sorting : undefined}
     more={settings.map(({ path: each }) => ({

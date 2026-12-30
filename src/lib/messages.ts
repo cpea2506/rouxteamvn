@@ -240,6 +240,7 @@ const vi = {
     reportFailed: "Chưa gửi được. Nội dung vẫn còn ở đây, hãy thử lại sau.",
     reportCancel: "Hủy",
     algChoice: "Công thức {n}",
+    moreAlgs: "còn {n} công thức khác",
     recommendedAlg: "Công thức đề xuất",
 
     play: "Phát",
@@ -366,6 +367,7 @@ const en: Record<MessageKey, string> = {
     reportFailed: "Not sent. Your text is still here, so please try again later.",
     reportCancel: "Cancel",
     algChoice: "Algorithm {n}",
+    moreAlgs: "more algorithms: {n}",
     recommendedAlg: "Recommended algorithm",
 
     play: "Play",

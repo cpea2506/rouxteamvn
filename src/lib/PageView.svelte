@@ -7,7 +7,7 @@
     import { REPORT_LINK } from "./report.ts";
     import { href, linkTo } from "./router.svelte.ts";
     import { accentOf, ancestors, lessonsUnder, neighbours, shownAt } from "./site.ts";
-    import type { OutlineItem } from "./Outline.svelte";
+    import type { OutlineItem } from "./content/parts.ts";
     import type { Page, PagePart } from "./content/types.ts";
 
     interface Props {
@@ -92,6 +92,28 @@
 <style lang="scss">
     @use "mixins" as *;
 
+    // The colour of the section runs to every edge of the page, which cuts it off.
+    :global(article > header) {
+        --muted: var(--muted-on-glass);
+
+        position: relative;
+        padding-bottom: 32px;
+        isolation: isolate;
+
+        // Leaves a phone the room for all answers of a practice page.
+        @include narrow {
+            padding-bottom: 20px;
+        }
+
+        &::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset: -100vmax -100vmax 0;
+            background: tint(var(--accent), 18%);
+        }
+    }
+
     .crumbs {
         display: flex;
         flex-wrap: wrap;
@@ -117,7 +139,7 @@
         }
 
         [aria-current] {
-            color: var(--accent);
+            color: var(--ink);
             font-weight: 600;
         }
     }

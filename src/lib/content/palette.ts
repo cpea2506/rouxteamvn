@@ -69,7 +69,7 @@ export function isReadable(color: string): boolean {
     return lightness >= LIGHTNESS.min && lightness <= MAX_NEW_LIGHTNESS;
 }
 
-/** Returns the colour as it is drawn, pulled towards the text colour so both themes can show it. */
+/** Returns the colour as it is drawn, with the lightness that text needs in the theme. */
 export function shade(color: string | null | undefined): string | undefined {
     const hue = color ? hueOf(color) : undefined;
     const value = hue ? HUES[hue] : color?.toLowerCase();
@@ -80,7 +80,7 @@ export function shade(color: string | null | undefined): string | undefined {
         return undefined;
     }
 
-    return `color-mix(in srgb, ${value} 55%, var(--ink))`;
+    return `oklch(from ${value} var(--readable) c h)`;
 }
 
 /** Returns the colour as it was chosen, for what is drawn on a cube and not on the page. */

@@ -17,6 +17,17 @@ $phone: 480px;
 // Covers the page behind a drawer or a window, dark in both themes.
 $cover: #{"rgb(10 10 14 / 0.4)"};
 
+// Returns a chosen colour at full strength, for marks and grounds and never for text.
+// Capped, or a red would glare.
+@function vivid($color) {
+    @return #{"oklch(from #{$color} 0.68 min(c, 0.17) h)"};
+}
+
+// Returns the ground of a section. A grey one gets less of it, or it would look switched off.
+@function tint($color, $share) {
+    @return #{"color-mix(in srgb, oklch(from #{$color} 0.68 min(c, 0.17) h / calc(0.35 + 6 * c)) #{$share}, var(--bg))"};
+}
+
 // In em, so large text folds a layout as early as a small window does.
 @function em($width) {
     @return math.div($width, 16px) * 1em;
@@ -437,7 +448,7 @@ $lifting:
 
 // The large heading of a page, and the field it is written in.
 @mixin page-title {
-    font: 600 clamp(2rem, 4.2vw, 2.9rem) / var(--leading-title) var(--font-text);
+    font: 600 clamp(2rem, 4.4vw, 3.4rem) / var(--leading-title) var(--font-text);
     letter-spacing: -0.03em;
 }
 
@@ -798,7 +809,7 @@ $at-once: linear(0.01, 1);
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: var(--accent);
+            background: vivid(var(--accent));
             transform: translateY(-50%);
             content: "";
         }
@@ -809,11 +820,7 @@ $at-once: linear(0.01, 1);
     }
 
     &:global(.current) {
-        @include current;
-
-        &:not(:global(.top)) {
-            box-shadow: inset 3px 0 0 var(--accent);
-        }
+        @include current(tint(var(--accent), 20%));
     }
 
     &:active {
@@ -1113,8 +1120,8 @@ $at-once: linear(0.01, 1);
 }
 
 // The open entry of a list that leads to places. Black is kept for what was chosen.
-@mixin current {
-    background: var(--wash);
+@mixin current($ground: var(--wash)) {
+    background: $ground;
     color: var(--ink);
     font-weight: 600;
 

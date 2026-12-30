@@ -247,7 +247,7 @@
             label={say("box")}
             chosen={box && styleName(box)}
             icon={box ?? "note"}
-            word={say("box")}
+            word={width < ROOM.small ? undefined : say("box")}
             isActive={Boolean(box)}
             disabled={!canBox}
         >
@@ -323,6 +323,7 @@
             }
 
             &.tight {
+                --gap: 7px;
                 --button: 30px;
             }
 

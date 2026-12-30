@@ -309,6 +309,7 @@
 
     h1 {
         margin: 0 0 8px;
+        font-size: 2rem;
 
         // Leaves the room of the introduction that a trial goes without.
         &:has(+ [hidden]) {

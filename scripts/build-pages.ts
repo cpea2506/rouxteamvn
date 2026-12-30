@@ -93,7 +93,7 @@ function linesOf(block: Shown, locale: Locale): string[] {
 /** Writes the end of a long page as text alone, which the scripts replace with the cubes. */
 export function restOf(blocks: Shown[], locale: Locale = SOURCE): string {
     const parts = blocks.flatMap((block) => {
-        const id = "id" in block ? ` id="${Bun.escapeHTML(block.id)}"` : "";
+        const id = "id" in block && block.id ? ` id="${Bun.escapeHTML(block.id)}"` : "";
 
         const lines = linesOf(block, locale)
             .filter((line) => line.trim())

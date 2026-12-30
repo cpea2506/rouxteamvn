@@ -48,6 +48,7 @@
 
     h1 {
         margin: 0 0 28px;
+        font-size: 2rem;
         outline: none;
 
         &:has(+ .purpose) {

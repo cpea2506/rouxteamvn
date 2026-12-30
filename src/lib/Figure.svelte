@@ -22,7 +22,7 @@
         figure: FigureData;
         /** Address of this cube alone, for sharing it. */
         address?: string;
-        /** Whether a phone shows it as one row of a list, which opens to all of it. */
+        /** Whether it is one row of a list, which opens to all of it. */
         isRow?: boolean;
     }
 
@@ -106,6 +106,9 @@
     ] as const);
     // The moves tell cubes of the same name apart.
     const label = $derived([caption, current?.text].filter(Boolean).join(", ") || t("cube"));
+
+    /** How many other ways to solve the case a closed row leaves out. */
+    const others = $derived(figure.steps ? 0 : Math.max(figure.algs.length - 1, 0));
 
     const isStepped = $derived(Boolean(figure.steps) && figure.algs.length > 1);
     /** Steps to name under a cube without a card, which lists their moves. */
@@ -249,8 +252,8 @@
             type="button"
             class="opener"
             aria-expanded={isOpen}
-            aria-label={label}
-            data-tip={t(isOpen ? "fold" : "unfold")}
+            aria-label={others ? `${label}, ${t("moreAlgs", { n: others })}` : label}
+            data-tip={isOpen ? t("fold") : undefined}
             onclick={toggleRow}
         >
             <Icon name="chevron" size={18} />
@@ -265,6 +268,7 @@
                     {:else}
                         <Runs runs={figure.title} />
                     {/if}
+                    {#if isRow && others}<span class="others" aria-hidden="true">+{others}</span>{/if}
                 </p>
             {/if}
 
@@ -609,12 +613,14 @@
         overflow-wrap: anywhere;
     }
 
-    .opener {
+    .opener,
+    .others {
         display: none;
     }
 
-    // A list of many cases would be a hundred screens long on a phone, so there each is a row until it is opened.
-    @include below($phone) {
+    // A list of many cases would be a dozen screens long, so each is a row until it is opened.
+    // Paper has nothing to press and shows all of them.
+    @media screen {
         .row {
             position: relative;
 
@@ -653,7 +659,7 @@
         }
 
         .closed {
-            grid-template-columns: 104px minmax(0, 1fr);
+            grid-template-columns: clamp(104px, 10vw, 128px) minmax(0, 1fr);
             align-items: center;
             column-gap: 12px;
             padding: 8px 32px 8px 0;
@@ -671,6 +677,12 @@
                     background: color-mix(in srgb, var(--ink) 5%, transparent);
                 }
 
+                @include hover-capable {
+                    &:hover:not(:active) {
+                        background: color-mix(in srgb, var(--ink) 3%, transparent);
+                    }
+                }
+
                 :global(svg) {
                     transform: none;
                 }
@@ -678,7 +690,9 @@
 
             > figcaption {
                 grid-area: 1 / 2;
-                display: block;
+                display: grid;
+                grid-template: auto auto / minmax(0, 1fr) auto;
+                align-items: center;
             }
 
             > .stage {
@@ -695,10 +709,18 @@
             }
 
             .title {
+                grid-area: 1 / 1;
                 margin: 0;
             }
 
+            .others {
+                display: inline;
+                margin-left: 2px;
+                font: 500 var(--size-tiny) var(--font-mono);
+            }
+
             .written {
+                grid-area: 2 / 1 / auto / -1;
                 margin: 0;
             }
 
@@ -712,36 +734,37 @@
                 display: none;
             }
 
-            // Only what the reader has marked, above the arrow.
+            // Lies over the button that is the row, and reaches a finger without making the row higher.
             .bar {
-                position: absolute;
-                grid-area: auto;
-                top: 10px;
-                right: 6px;
+                z-index: 1;
+                grid-area: 1 / 2;
                 margin: 0;
+
+                @include touch {
+                    margin: -8px -8px -8px 0;
+                }
+            }
+
+            .tools {
+                --button: 30px;
+                gap: 0;
+
+                > :not(:is(.open, .favourite, .learned)) {
+                    display: none;
+                }
+            }
+
+            // A mark not set yet waits for the pointer or the keyboard, where there is one.
+            @include precise-pointer {
+                &:not(:hover, :focus-within) .open {
+                    opacity: 0;
+                }
             }
 
             // The row is one button, so its moves need no room for a finger.
             .move {
                 min-width: 0;
                 padding: 0 2px;
-            }
-
-            .icon-button {
-                width: 18px;
-                min-width: 0;
-                height: 18px;
-                min-height: 0;
-                padding: 0;
-
-                &:not(.favourite):not(.learned) {
-                    display: none;
-                }
-
-                :global(svg) {
-                    width: 16px;
-                    height: 16px;
-                }
             }
         }
     }

@@ -12,7 +12,14 @@ export type Shown =
     | ({ type: "columns"; columns: { blocks: Shown[] }[]; mark?: Mark } & ColumnsStyle)
     | { type: "outline"; ordered: boolean; start?: number; items: (OutlineItem | { runs: Run[] })[] }
     | { type: "note"; lines: Run[][]; color?: string }
-    | { type: "line"; look: Exclude<Look, "moves" | "note" | "result">; runs: Run[]; align?: Align }
+    | {
+          type: "line";
+          look: Exclude<Look, "moves" | "note" | "result">;
+          runs: Run[];
+          align?: Align;
+          /** Address of a line that introduces cubes, which readers can jump to. */
+          id?: string;
+      }
     | { type: "result"; runs: Run[]; color?: string }
     | { type: "moves"; lines: Run[][]; color?: string };
 
@@ -120,6 +127,30 @@ function shape(blocks: DisplayBlock[]): Shown[] {
     return shown;
 }
 
+function firstIdIn(block: Shown): string | undefined {
+    if (block.type === "gallery") {
+        return block.figures[0]?.id;
+    }
+
+    return "id" in block && block.type !== "heading" ? block.id : undefined;
+}
+
+/** Gives each line that introduces cubes an address, made from the first cube below it, which keeps its own. */
+function addressed(blocks: Shown[]): Shown[] {
+    const all = [...blocks];
+
+    for (let i = all.length - 2; i >= 0; i -= 1) {
+        const block = all[i]!;
+        const id = firstIdIn(all[i + 1]!);
+
+        if (block.type === "line" && block.look === "label" && id) {
+            all[i] = { ...block, id: `${id}-group` };
+        }
+    }
+
+    return all;
+}
+
 const shown = new WeakMap<DisplayBlock[], Shown[]>();
 
 /** Shapes a page once because the page and its outline both read the same blocks. */
@@ -127,7 +158,7 @@ export const present = ({ blocks, layout }: Pick<Page, "blocks" | "layout">): Sh
     let result = shown.get(blocks);
 
     if (!result) {
-        result = steadyHeadings(shape(blocks), !layout?.hides?.includes("title"));
+        result = addressed(steadyHeadings(shape(blocks), !layout?.hides?.includes("title")));
         shown.set(blocks, result);
     }
 

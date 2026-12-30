@@ -32,17 +32,44 @@
         /** Lets the rows be put into another order. */
         sorting?: Attachment<HTMLElement>;
         onopen?: () => void;
+        /** Shows only the lessons around the open one, until somebody folds the list in their own way. */
+        startsFolded?: boolean;
         /** Stays in sight below the lessons, however long their list is. */
         more?: readonly MoreLink[];
     }
 
-    let { nodes, path, hrefOf, accentOf, marks, count, tools, sorting, onopen, more = [] }: Props = $props();
+    let {
+        nodes,
+        path,
+        hrefOf,
+        accentOf,
+        marks,
+        count,
+        tools,
+        sorting,
+        onopen,
+        startsFolded = false,
+        more = [],
+    }: Props = $props();
 
     const FOLDED = "folded";
 
     let scroller = $state<HTMLElement>();
     /** The lessons whose own lessons are out of sight, by their addresses. */
     let folded = $state.raw<readonly string[]>((readSaved(FOLDED) ?? "").split(" ").filter(Boolean));
+
+    const parentsIn = (list: NavNode[]): string[] =>
+        list.flatMap(({ path: each, children }) => (children.length ? [each, ...parentsIn(children)] : []));
+
+    let isNew = untrack(() => startsFolded) && readSaved(FOLDED) === null;
+
+    // The lessons can arrive after the list.
+    $effect.pre(() => {
+        if (isNew && nodes.length) {
+            isNew = false;
+            folded = parentsIn(nodes).filter((each) => each !== path && !path.startsWith(`${each}/`));
+        }
+    });
 
     function fold(paths: readonly string[]): void {
         folded = paths;
@@ -66,10 +93,16 @@
         const open = path;
 
         untrack(() => {
-            const left = folded.filter((each) => !open.startsWith(`${each}/`));
+            // The first look of the list is nobody's choice, so it is worked out anew each time.
+            const isChosen = readSaved(FOLDED) !== null;
+            const left = folded.filter((each) => !open.startsWith(`${each}/`) && (isChosen || each !== open));
 
             if (left.length < folded.length) {
-                fold(left);
+                folded = left;
+
+                if (isChosen) {
+                    save(FOLDED, left.join(" "));
+                }
             }
         });
 

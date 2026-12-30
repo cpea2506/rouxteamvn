@@ -7,6 +7,7 @@
     import LearnedCount from "./lib/LearnedCount.svelte";
     import Pane from "./lib/Pane.svelte";
     import { LessonPane } from "./lib/lesson-pane.svelte.ts";
+    import { outlineOf } from "./lib/content/parts.ts";
     import { keepPlace, lastPlace } from "./lib/last-place.ts";
     import { leadsTo } from "./lib/links.ts";
     import { tabTitle } from "./lib/identity.ts";
@@ -34,7 +35,6 @@
         loadCubes,
         loadTrainerCases,
         nav,
-        outlineOf,
         pageOf,
         settings,
         shownAt,
@@ -303,20 +303,21 @@
         gap: 56px;
         width: 100%;
         min-width: 0;
-        max-width: 1600px;
-        margin: 0 auto;
-        padding: 0 32px;
+
+        // Room beside the text and not around the page, so the colour at its top reaches both sides.
+        padding-inline: max(32px, calc(50% - var(--widest, 1600px) / 2 + 32px));
+        overflow: clip;
 
         &.outlined {
             grid-template-columns: minmax(0, 1fr) 208px;
         }
 
         &.medium {
-            max-width: 1228px;
+            --widest: 1228px;
         }
 
         &.narrow {
-            max-width: 928px;
+            --widest: 928px;
         }
     }
 
@@ -340,8 +341,15 @@
         }
     }
 
+    // Begins about where the text does, below the colour at the top of the page.
     .toc {
-        padding-top: 48px;
+        padding-top: 13rem;
+    }
+
+    @include narrow {
+        main {
+            padding-top: 24px;
+        }
     }
 
     .home {
@@ -371,7 +379,7 @@
     @include below($tree) {
         .page {
             display: block;
-            padding: 0 16px;
+            padding-inline: 16px;
         }
     }
 </style>

@@ -50,8 +50,9 @@ A page without a translation shows the original at the translated address, and n
   [`Blocks.svelte`](../src/lib/Blocks.svelte) picks the component for each.
 - [`reading.ts`](../src/lib/reading.ts) tells which part of a lesson is being read. The outline beside the text marks it,
   and in a window without room for one a bar over the text names it, with arrows to the parts around it.
+  Besides the headings it lists each line in the look "label" that leads to a dozen cubes or more.
 - [`offline.ts`](../src/offline.ts) keeps the pages somebody has opened, so they also work without internet.
-- A list of several cases is one row each on a phone, which opens to the whole cube
+- A list of several cases is one row each, which opens to the whole cube
   ([`Figure.svelte`](../src/lib/Figure.svelte)). The styles alone decide on it, so nothing moves when the scripts arrive.
 - The lesson and the heading read last are kept in the browser
   ([`last-place.ts`](../src/lib/last-place.ts)), and the part "Continue reading" leads back there.

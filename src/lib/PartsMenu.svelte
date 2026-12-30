@@ -1,6 +1,7 @@
 <script lang="ts">
     import Icon from "./Icon.svelte";
-    import Outline, { type OutlineItem } from "./Outline.svelte";
+    import Outline from "./Outline.svelte";
+    import type { OutlineItem } from "./content/parts.ts";
     import { t } from "./i18n.svelte.ts";
     import { href, route } from "./router.svelte.ts";
 
@@ -54,7 +55,7 @@
         z-index: 5;
         display: none;
         align-items: center;
-        margin: -20px calc(-1 * var(--gutter)) 20px;
+        margin: -40px calc(-1 * var(--gutter)) 20px;
         padding: 2px var(--gutter);
         border-bottom: 1px solid var(--line);
 

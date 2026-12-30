@@ -698,8 +698,13 @@
 
             @include pressable;
 
+            // Quiet, so that only the button to play stands out.
             &.on {
-                @include chosen;
+                border-color: var(--ink);
+                background: var(--surface);
+                color: var(--ink);
+
+                @include forced-choice;
             }
 
             @include hover-capable {

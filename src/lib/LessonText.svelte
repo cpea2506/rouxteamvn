@@ -56,13 +56,15 @@
 </script>
 
 <article class={{ growing: !isWhole, unruled: page.layout?.hides?.includes("rules") }} style:--accent={accent}>
-    {@render top?.()}
-
     {#if showsTitle}
-        <h1 id="page-title" tabindex="-1">{page.banner}</h1>
-        {#if page.credits}<Credits {...page.credits} />{/if}
-    {:else if !isTitled}
-        <h1 id="page-title" class="unseen" tabindex="-1">{page.title}</h1>
+        <header>
+            {@render top?.()}
+            <h1 id="page-title" tabindex="-1">{page.banner}</h1>
+            {#if page.credits}<Credits {...page.credits} />{/if}
+        </header>
+    {:else}
+        {@render top?.()}
+        {#if !isTitled}<h1 id="page-title" class="unseen" tabindex="-1">{page.title}</h1>{/if}
     {/if}
 
     {@render intro?.()}
@@ -120,31 +122,31 @@
         }
 
         // Reading text keeps a comfortable line, while cubes and the line over a heading use the whole column.
-        > :is(h1, .empty),
+        :is(h1, .empty),
         > :global(:is(h1, h3, h4, p, ul, ol, .moves, .note, .embed)) {
             max-width: var(--measure);
         }
     }
 
-    // The names stand close to the title, and the text begins below them as it would below the title.
-    h1 + :global(dl) {
-        margin-top: -24px;
-
-        + :global(h2) {
-            margin-top: 0;
-        }
-    }
-
-    h1 {
+    header {
         margin-bottom: 40px;
 
-        + :global(h2) {
+        // The title above it parts it already, or the menu of the page below that.
+        + :global(h2),
+        + :global(.parts + h2) {
             margin-top: 0;
+            padding-top: 0;
+            border-top: 0;
         }
 
         // The words that say what the page is for stand close to its title.
         + :global(.lead) {
-            margin-top: -20px;
+            margin-top: -16px;
+        }
+
+        // The names stand close to the title.
+        > :global(dl) {
+            margin: 16px 0 0;
         }
     }
 

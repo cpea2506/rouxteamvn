@@ -1,12 +1,6 @@
-<script module lang="ts">
-    export interface OutlineItem {
-        id: string;
-        title: string;
-        level: number;
-    }
-</script>
-
 <script lang="ts">
+    import type { OutlineItem } from "./content/parts.ts";
+
     interface Props {
         items: OutlineItem[];
         /** Id of the part being read. */
@@ -23,7 +17,8 @@
         <li>
             <a
                 href={hrefOf(id)}
-                class={["part", { active: id === active, nested: level > 2, deep: level > 3 }]}
+                class={["part", { active: id === active }]}
+                style:--depth={level - 1}
                 aria-current={id === active ? "location" : undefined}
                 onclick={onopen}
             >
@@ -47,7 +42,7 @@
         display: block;
         width: 100%;
         margin-left: -1px;
-        padding: 3px 12px;
+        padding: 3px 12px 3px calc(12px * var(--depth));
         border: 0;
         border-left: 2px solid transparent;
         background: none;
@@ -62,14 +57,6 @@
 
         @include touch {
             padding-block: 12px;
-        }
-
-        &.nested {
-            padding-left: 24px;
-        }
-
-        &.deep {
-            padding-left: 36px;
         }
 
         &.active {

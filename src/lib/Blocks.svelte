@@ -42,7 +42,11 @@
         <p class={block.align}><Runs runs={block.runs} /></p>
     {:else if block.type === "line"}
         {const count = $derived(counts && block.look === "big" ? countIn(block.runs) : undefined)}
-        <p class={[block.look, block.align]} style:--tone={block.look === "badge" ? toneOf(block.runs) : undefined}>
+        <p
+            id={block.id}
+            class={[block.look, block.align]}
+            style:--tone={block.look === "badge" ? toneOf(block.runs) : undefined}
+        >
             {#if count === undefined}
                 <Runs runs={block.runs} />
             {:else}
@@ -84,7 +88,7 @@
         <iframe {title} {...frame} class={[frame.class, block.mark]} loading="lazy" allowfullscreen></iframe>
     {:else if block.type === "gallery"}
         {const isRow = $derived(isList(block.figures))}
-        <div class={["gallery", { alone: block.figures.length === 1 }]}>
+        <div class={["gallery", { alone: block.figures.length === 1, cases: isRow }]}>
             {#each block.figures as figure (figure.id)}
                 <Figure {figure} address={addressOf(figure.id)} {isRow} />
             {/each}

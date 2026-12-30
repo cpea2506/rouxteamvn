@@ -1,6 +1,7 @@
 <script lang="ts">
     import { tick } from "svelte";
-    import Outline, { type OutlineItem } from "./Outline.svelte";
+    import Outline from "./Outline.svelte";
+    import type { OutlineItem } from "./content/parts.ts";
     import { isCalm } from "./calm.ts";
     import { t } from "./i18n.svelte.ts";
     import { href, route } from "./router.svelte.ts";

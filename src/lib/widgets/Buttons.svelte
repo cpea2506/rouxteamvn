@@ -34,6 +34,10 @@
     a {
         @include button;
 
+        // The colour of the step it belongs to.
+        border-color: var(--tone, var(--ink));
+        background: var(--tone, var(--ink));
+
         // Short ones are as wide as their neighbours, and two still fit beside each other on a phone.
         min-width: min(10rem, 45%);
         max-width: 100%;

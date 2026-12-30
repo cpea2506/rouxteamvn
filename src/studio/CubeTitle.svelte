@@ -42,7 +42,7 @@
     {#if i18n.locale === SOURCE}
         <GrowingField maxlength={MAX_TITLE} bind:value={() => typed, type} />
     {:else}
-        <GrowingField maxlength={MAX_TITLE} bind:value={() => translated, translate} />
+        <GrowingField maxlength={MAX_TITLE} placeholder={title} bind:value={() => translated, translate} />
     {/if}
 </label>
 

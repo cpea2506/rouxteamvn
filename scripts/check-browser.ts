@@ -177,9 +177,16 @@ const trials: Record<string, Trial> = {
 
         const figure = page.locator("figure", { has: page.locator(".controls .primary") }).first();
         const canvas = figure.locator("canvas").first();
+        const opener = figure.locator(".opener");
         const picture = () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
 
         await figure.scrollIntoViewIfNeeded();
+
+        // A case in a list is a row until it is opened.
+        if (await opener.isVisible()) {
+            await opener.click();
+        }
+
         await page.waitForTimeout(500);
 
         const start = await picture();
