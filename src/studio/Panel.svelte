@@ -1,11 +1,8 @@
 <script lang="ts">
     import { NodeSelection } from "prosemirror-state";
     import Icon from "../lib/Icon.svelte";
-    import { plain } from "../lib/content/runs.ts";
     import { IMAGE_SIZES, MAX_DESCRIPTION } from "../lib/content/types.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
-    import { hasVietnamese } from "../lib/text.ts";
-    import { LOCALES } from "../lib/types.ts";
     import ButtonPanel from "./ButtonPanel.svelte";
     import ColorPick from "../lib/ColorPick.svelte";
     import ColumnsPanel from "./ColumnsPanel.svelte";
@@ -20,7 +17,7 @@
     import { findCube, setAttrs } from "./blocks.ts";
     import { rowOf } from "./buttons.ts";
     import { columnsOf } from "./columns.ts";
-    import { cubeOf, cubesIn, widgetOf, type Other } from "./document.ts";
+    import { cubeOf, cubesIn, widgetOf } from "./document.ts";
     import { MAX_TITLE, twinOf } from "./draft.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
     import type { Topic } from "./guide.ts";
@@ -69,21 +66,6 @@
     /** Whether somebody chose a place, since a lesson opens with a cursor nobody sees. */
     const isSeen = $derived(editor.hasCursor || editor.state.selection instanceof NodeSelection);
     const columns = $derived(isSeen ? columnsOf(editor.state) : undefined);
-
-    /** The text being written as it reads in the other languages, where moves and names need none. */
-    const versions = $derived.by(() => {
-        const { parent } = editor.state.selection.$from;
-
-        if (!isSeen || !("other" in parent.attrs) || !parent.textContent.trim()) {
-            return [];
-        }
-
-        const other = parent.attrs.other as Other | null;
-
-        return LOCALES.filter((locale) => locale !== i18n.locale)
-            .map((locale) => ({ locale, text: plain(other?.[locale] ?? []) }))
-            .filter(({ text }) => text || hasVietnamese(parent.textContent));
-    });
 
     /** What is selected with all it stands in, of which the panel shows one at a time. */
     const levels = $derived.by(() => {
@@ -206,13 +188,6 @@
     </section>
 {/if}
 
-{#each versions as { locale, text } (locale)}
-    <section class="version">
-        <p class="note">{say("otherVersion")} <span class="locale">{locale}</span></p>
-        <p class={{ note: !text }} lang={text ? locale : undefined}>{text || say("noVersion")}</p>
-    </section>
-{/each}
-
 {#snippet pagePart()}
     <Tabs
         label={say("lesson")}
@@ -295,32 +270,6 @@
 
     .remove {
         justify-self: start;
-    }
-
-    // Stays in sight below a long form, since it is read while the text is written.
-    .version {
-        position: sticky;
-        bottom: -24px;
-        gap: 6px;
-        max-height: 40%;
-        margin-top: 24px;
-        padding-block: 16px 24px;
-        overflow: auto;
-        overscroll-behavior: contain;
-        border-top: 1px solid var(--line);
-        background: var(--surface);
-        line-height: var(--leading-note);
-
-        p {
-            margin: 0;
-            overflow-wrap: anywhere;
-            white-space: pre-line;
-        }
-    }
-
-    .locale {
-        font: var(--size-tiny) var(--font-mono);
-        text-transform: uppercase;
     }
 
     label,

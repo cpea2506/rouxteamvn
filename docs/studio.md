@@ -88,8 +88,7 @@ the name changes. A test fails when there is no such name.
 
 ## Two languages
 
-The panel shows the passage under the cursor as it reads in the other language. Before a lesson is published, the
-review lists translations that stayed the same while their Vietnamese was rewritten
+Before a lesson is published, the review lists translations that stayed the same while their Vietnamese was rewritten
 ([`changes.ts`](../src/studio/changes.ts)). It compares with the published copy, so nothing extra is stored.
 
 ## Settings
