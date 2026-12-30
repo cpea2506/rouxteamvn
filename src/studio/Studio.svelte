@@ -672,17 +672,19 @@
     }
 
     onMount(() => {
-        void session.start();
+        let stopPresence: (() => void) | undefined;
+
+        // The first beat ends being new here, so the account has to be read before it.
+        void session.start().finally(() => (stopPresence = presence.start()));
 
         const stopRouter = startRouter();
-        const stopPresence = presence.start();
 
         addEventListener("keydown", onKeydown);
         addEventListener("beforeunload", onLeave);
 
         return () => {
             stopRouter();
-            stopPresence();
+            stopPresence?.();
             removeEventListener("keydown", onKeydown);
             removeEventListener("beforeunload", onLeave);
         };

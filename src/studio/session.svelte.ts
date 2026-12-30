@@ -27,6 +27,7 @@ import {
 } from "./lessons.ts";
 import { placeIn } from "./company.ts";
 import { OWN_PAGES, ownPageAt } from "./addresses.ts";
+import { startIntro } from "./intro.svelte.ts";
 import type { StudioKey } from "./messages.ts";
 import { own } from "./preferences.svelte.ts";
 import { Presence } from "./presence.svelte.ts";
@@ -222,6 +223,10 @@ export class Session {
             [this.me] = await Promise.all([store.me(), this.refresh()]);
             own.follow(this.me.preferences);
             void this.release.find(this.site);
+
+            if (this.me.isNew) {
+                startIntro();
+            }
 
             if (this.me.backup?.isLate) {
                 this.alert = { key: "failedBackup" };

@@ -136,10 +136,9 @@ function expect(isTrue: boolean, what: string): void {
     }
 }
 
-/** Opens a lesson in Studio, without the tour that lies over it for somebody new. */
+/** Opens a lesson in Studio on a second visit, since the tour lies over it on the first. */
 async function openStudio(page: Page, studio: string, path: string): Promise<void> {
-    await page.goto(`${studio}/studio/`);
-    await page.evaluate(() => localStorage.setItem("studio-intro", "seen"));
+    await Promise.all([page.waitForResponse("**/api/presence"), page.goto(`${studio}/studio/`)]);
     await page.goto(`${studio}/studio/${path}`);
     await page.locator(".document .ProseMirror > p").first().waitFor();
 }

@@ -319,8 +319,10 @@ describe("who may come in", () => {
 
     test("the list tells who is here, who was, and who never came", async () => {
         expect(await memberOf(WRITER)).toMatchObject({ isHere: false, seen: null });
+        expect(await ask<Me>(WRITER, "me")).toMatchObject({ isNew: true });
 
         await ask(WRITER, "presence", beat("tab-writer"));
+        expect(await ask<Me>(WRITER, "me")).toMatchObject({ isNew: false });
         const here = await memberOf(WRITER);
 
         expect(here).toMatchObject({ isHere: true });

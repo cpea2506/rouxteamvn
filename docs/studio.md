@@ -81,7 +81,7 @@ A test fails when a part has none of these, or when a control of the toolbar, th
 It opens on a first lesson, in six steps from an empty page to a cube that plays. The steps are in
 [`first.ts`](../src/studio/first.ts), and each is ticked by what the lesson really holds, never by a press on
 `Next`. The introduction in [`Intro.svelte`](../src/studio/Intro.svelte) points at the four main places. It comes up
-once, never takes the focus, and can be seen again from that first page.
+only on the first visit of an account, never takes the focus, and can be seen again from that first page.
 
 Instructions name a control as `{@key}`, with the key of its name in `src/studio/messages.ts`, so they follow when
 the name changes. A test fails when there is no such name.

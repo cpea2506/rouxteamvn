@@ -297,6 +297,8 @@ export interface Me extends Person {
     canSignOut: boolean;
     /** What this person chose, which they find again on every computer. */
     preferences: Following;
+    /** Whether this person was never in Studio before, on any computer. */
+    isNew: boolean;
     backup?: Backup;
 }
 

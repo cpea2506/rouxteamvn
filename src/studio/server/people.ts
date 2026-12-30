@@ -7,6 +7,7 @@ import { IS_THERE } from "./presence.ts";
 /** Somebody who may come in, with what they chose. */
 export interface Admitted extends Person {
     preferences: Following;
+    isNew: boolean;
 }
 
 /** Whether somebody else is left who can manage Studio, for a statement whose first value is an address. */
@@ -25,12 +26,18 @@ export class People {
 
     /** Finds somebody who may come in, which leaves out those who are switched off or were never added. */
     async admitted(email: string): Promise<Admitted | undefined> {
-        const [person] = await this.rows<Person & { preferences: string }>(
-            "SELECT email, role, name, preferences FROM people WHERE email = ? AND NOT is_off",
+        const [person] = await this.rows<Person & { preferences: string; isNew: number }>(
+            "SELECT email, role, name, preferences, seen IS NULL AS isNew FROM people WHERE email = ? AND NOT is_off",
             email,
         );
 
-        return person && { ...person, preferences: JSON.parse(person.preferences) as Following };
+        return (
+            person && {
+                ...person,
+                preferences: JSON.parse(person.preferences) as Following,
+                isNew: Boolean(person.isNew),
+            }
+        );
     }
 
     async all(now = Date.now()): Promise<Member[]> {
