@@ -12,6 +12,7 @@
     import { leadsTo } from "./lib/links.ts";
     import { tabTitle } from "./lib/identity.ts";
     import { i18n, said, t } from "./lib/i18n.svelte.ts";
+    import { inOwnColors } from "./lib/own-colors.svelte.ts";
     import PageView from "./lib/PageView.svelte";
     import PreferencesWindow from "./lib/PreferencesWindow.svelte";
     import ReportForm from "./lib/ReportForm.svelte";
@@ -106,7 +107,7 @@
     const headings = $derived.by(() => {
         const all = shape && shows("outline") ? outlineOf(shape) : [];
 
-        return all.length > 1 ? all : [];
+        return all.length > 1 ? all.map((each) => ({ ...each, title: inOwnColors(each.title) })) : [];
     });
     /** Id of the part being read, which nobody has reached at the top of a page. */
     let part = $state("");

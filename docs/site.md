@@ -56,6 +56,9 @@ A page without a translation shows the original at the translated address, and n
   ([`Figure.svelte`](../src/lib/Figure.svelte)). The styles alone decide on it, so nothing moves when the scripts arrive.
 - The lesson and the heading read last are kept in the browser
   ([`last-place.ts`](../src/lib/last-place.ts)), and the part "Continue reading" leads back there.
+- Lessons name the usual colours. For a reader who changed one, [`color-words.ts`](../src/lib/color-words.ts) puts the
+  nearest word in its place as the text is shown, so authors keep writing `trắng` and `white`. Search, link
+  previews and Studio keep the usual words.
 - Favourites, learned algorithms and settings stay in the browser. A reader can take the marks to another device in a
   link, whose last part never reaches a server.
 

@@ -13,6 +13,8 @@ class Stickers {
     ownView = $state.raw<ViewMode>("back");
     /** Set where a cube is shown as readers will see it. */
     isUsual = $state(false);
+    /** Set in Studio, where an author has to see the words that are saved. */
+    keepsWords = false;
     readonly colors = $derived(this.isUsual ? STICKER_COLORS : this.own);
     /** Faces in another colour than the one that lessons name. */
     readonly changed = $derived(FACES.filter((face) => this.colors[face] !== STICKER_COLORS[face]));

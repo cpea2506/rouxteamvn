@@ -218,6 +218,7 @@ const vi = {
     colorR: "cam",
     colorF: "lục",
     colorB: "lam",
+    colorBlack: "đen",
 
     copyAlg: "Sao chép công thức",
     copied: "Đã sao chép",
@@ -345,6 +346,7 @@ const en: Record<MessageKey, string> = {
     colorR: "orange",
     colorF: "green",
     colorB: "blue",
+    colorBlack: "black",
 
     copyAlg: "Copy algorithm",
     copied: "Copied",

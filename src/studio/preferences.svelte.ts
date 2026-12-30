@@ -30,6 +30,7 @@ class Own extends Chosen<Preferences> {
     constructor() {
         super(PREFERENCES);
         bindShortcuts(this.shortcuts, isMac);
+        stickers.keepsWords = true;
     }
 
     /** Takes over what the person chose on other computers, except where this one has a newer choice. */

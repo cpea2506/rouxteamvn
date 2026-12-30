@@ -11,6 +11,7 @@
     import { lookOf } from "./cube/snapshot.ts";
     import { sizeOf } from "./cube/model.ts";
     import { isMove, isRotation, parseAlg, straight } from "./cube/notation.ts";
+    import { inOwnColors } from "./own-colors.svelte.ts";
     import { plainText } from "./text.ts";
     import { t } from "./i18n.svelte.ts";
     import { curveOf, glideTime } from "./motion.ts";
@@ -83,7 +84,7 @@
     let cube = $state<CubeView>();
     const activeIndex = $derived(cube?.moveAt() ?? -1);
 
-    const caption = $derived(plainText(figure.title));
+    const caption = $derived(inOwnColors(plainText(figure.title)));
     const current = $derived(figure.algs[selected] ?? figure.algs[0]);
     const look = $derived(lookOf(figure));
     const size = $derived(sizeOf(look.initial));

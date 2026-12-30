@@ -2,8 +2,7 @@
     import { withStickers } from "./color-words.ts";
     import { shade } from "./content/palette.ts";
     import type { Run } from "./content/types.ts";
-    import { stickers } from "./cube/colors.svelte.ts";
-    import { t } from "./i18n.svelte.ts";
+    import { ownColors } from "./own-colors.svelte.ts";
     import { linkTo } from "./router.svelte.ts";
 
     interface Props {
@@ -12,7 +11,7 @@
 
     let { runs }: Props = $props();
 
-    const own = $derived(new Map(stickers.changed.map((face) => [t(`color${face}`), stickers.colors[face]])));
+    const own = $derived(ownColors());
 
     const NBSP = "\u00a0";
 
