@@ -390,3 +390,8 @@ $step-picture: 280px;
 .ProseMirror-hideselection *::selection {
     background: none;
 }
+
+// Its address would be that of Studio, where a reader cannot come.
+:root .copy-link {
+    display: none;
+}

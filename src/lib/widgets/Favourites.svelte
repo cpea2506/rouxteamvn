@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { onDestroy, untrack } from "svelte";
+    import { untrack } from "svelte";
     import Blocks from "../Blocks.svelte";
+    import { Copying } from "../copying.svelte.ts";
     import Icon from "../Icon.svelte";
     import LoadFailed from "../LoadFailed.svelte";
     import Skeleton from "../Skeleton.svelte";
@@ -20,8 +21,7 @@
 
     const hasMarks = $derived(favourites.all().size + learned.all().size > 0);
     let added = $state.raw<{ favourites: number; learned: number }>();
-    let isCopied = $state(false);
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const copying = new Copying();
 
     // A link from another device brings marks along, which join those that are here already.
     $effect.pre(() => {
@@ -39,19 +39,8 @@
     async function copy(): Promise<void> {
         const anchor = anchorOf({ favourites: [...favourites.all()], learned: [...learned.all()] });
 
-        try {
-            await navigator.clipboard.writeText(new URL(href(route.path, anchor), document.baseURI).href);
-        } catch {
-            // The browser refused, and a button that stays the same says so.
-            return;
-        }
-
-        isCopied = true;
-        clearTimeout(timer);
-        timer = setTimeout(() => (isCopied = false), 2000);
+        await copying.copy(new URL(href(route.path, anchor), document.baseURI).href);
     }
-
-    onDestroy(() => clearTimeout(timer));
 
     const blocksOf = ({ path, title, figures }: SavedCubes): Shown[] =>
         inGrids([
@@ -82,8 +71,8 @@
 {#if hasMarkLinks && hasMarks}
     <div class="take">
         <button type="button" class="button" onclick={copy}>
-            <Icon name={isCopied ? "check" : "link"} size={18} />
-            <span aria-live="polite">{t(isCopied ? "copied" : "copyMarks")}</span>
+            <Icon name={copying.isDone ? "check" : "link"} size={18} />
+            <span aria-live="polite">{t(copying.isDone ? "copied" : "copyMarks")}</span>
         </button>
         <p>{t("copyMarksNote")}</p>
     </div>

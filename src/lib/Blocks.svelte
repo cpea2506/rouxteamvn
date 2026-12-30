@@ -1,6 +1,7 @@
 <script lang="ts">
     import Blocks from "./Blocks.svelte";
     import Columns from "./Columns.svelte";
+    import CopyLink from "./CopyLink.svelte";
     import Count from "./Count.svelte";
     import Figure from "./Figure.svelte";
     import Runs from "./Runs.svelte";
@@ -9,6 +10,7 @@
     import { isLinked, toneOf, type Shown } from "./content/present.ts";
     import type { FigureData } from "./content/types.ts";
     import { countIn } from "./content/values.ts";
+    import { inOwnColors } from "./own-colors.svelte.ts";
     import { plainText } from "./text.ts";
     import Widget from "./widgets/Widget.svelte";
 
@@ -35,8 +37,15 @@
     {#if block.type === "heading" && block.level === 1}
         <h1 id="page-title" class={block.align} tabindex="-1"><Runs runs={block.runs} /></h1>
     {:else if block.type === "heading"}
-        <svelte:element this={`h${block.level}`} id={block.id} class={[block.align, { linked: isLinked(block.runs) }]}>
+        {const leads = $derived(isLinked(block.runs))}
+        <svelte:element
+            this={`h${block.level}`}
+            id={block.id}
+            class={[block.align, { linked: leads }]}
+            aria-label={leads ? undefined : inOwnColors(plainText(block.runs))}
+        >
             <Runs runs={block.runs} />
+            {#if !leads}<CopyLink address={addressOf(block.id)} />{/if}
         </svelte:element>
     {:else if block.type === "paragraph"}
         <p class={block.align}><Runs runs={block.runs} /></p>
@@ -52,6 +61,7 @@
             {:else}
                 <Count text={plainText(block.runs)} target={count} />
             {/if}
+            {#if block.id}<CopyLink address={addressOf(block.id)} />{/if}
         </p>
     {:else if block.type === "result"}
         <p class="result" style={boxStyle(block.color)}><Runs runs={block.runs} /></p>

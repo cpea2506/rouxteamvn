@@ -11,6 +11,7 @@
     import { lookOf } from "./cube/snapshot.ts";
     import { sizeOf } from "./cube/model.ts";
     import { isMove, isRotation, parseAlg, straight } from "./cube/notation.ts";
+    import { Copying } from "./copying.svelte.ts";
     import { inOwnColors } from "./own-colors.svelte.ts";
     import { plainText } from "./text.ts";
     import { t } from "./i18n.svelte.ts";
@@ -39,7 +40,6 @@
         offset: number;
     }
 
-    const COPIED_MS = 1400;
     const FILLS = { favourite: "currentColor", learned: "var(--ok)" } as const;
 
     let { figure, address, isRow = false }: Props = $props();
@@ -81,7 +81,7 @@
         ),
     );
 
-    let isCopied = $state(false);
+    const copying = new Copying();
     let cube = $state<CubeView>();
     const activeIndex = $derived(cube?.moveAt() ?? -1);
 
@@ -191,26 +191,16 @@
         (group.children[selected] as HTMLElement | undefined)?.focus();
     }
 
-    let copyTimer: ReturnType<typeof setTimeout>;
-
     async function copy(): Promise<void> {
         if (!current) {
             return;
         }
 
-        try {
-            await navigator.clipboard.writeText(
-                straight(isStepped ? figure.algs.map(({ text }) => text).join("\n") : current.text),
-            );
-        } catch {
-            // The browser refused, and a button that stays the same says so.
-            return;
-        }
+        const text = isStepped ? figure.algs.map((alg) => alg.text).join("\n") : current.text;
 
-        navigator.vibrate?.(10);
-        isCopied = true;
-        clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => (isCopied = false), COPIED_MS);
+        if (await copying.copy(straight(text))) {
+            navigator.vibrate?.(10);
+        }
     }
 </script>
 
@@ -309,10 +299,10 @@
                             type="button"
                             class="icon-button"
                             onclick={copy}
-                            aria-label={isCopied ? t("copied") : t("copyAlg")}
-                            data-tip={isCopied ? t("copied") : t("copyAlg")}
+                            aria-label={copying.isDone ? t("copied") : t("copyAlg")}
+                            data-tip={copying.isDone ? t("copied") : t("copyAlg")}
                         >
-                            <Icon name={isCopied ? "check" : "copy"} />
+                            <Icon name={copying.isDone ? "check" : "copy"} />
                         </button>
                     {/if}
                     {#if hasAlgs}

@@ -9,7 +9,21 @@
 
     // The id wins over the styles that belong to a component.
     #app {
-        :is(.topbar, .tree, footer, .toc, .parts, .crumbs, .pager, .tools, .choices, .views, .controls, .embed) {
+        :is(
+            .topbar,
+            .tree,
+            footer,
+            .toc,
+            .parts,
+            .crumbs,
+            .pager,
+            .tools,
+            .choices,
+            .views,
+            .controls,
+            .embed,
+            .copy-link
+        ) {
             display: none;
         }
 
