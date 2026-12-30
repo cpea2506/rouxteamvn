@@ -28,12 +28,14 @@
     let dialog = $state<HTMLDialogElement>();
     let input = $state<HTMLInputElement>();
     let query = $state("");
+
     /** The result that Enter opens, which is the first one again for other words. */
     let active = $derived.by(() => {
         void query;
 
         return 0;
     });
+
     let entries = $state.raw<SearchEntry[]>([]);
     let hasFailed = $state(false);
 

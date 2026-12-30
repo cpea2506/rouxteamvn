@@ -318,6 +318,7 @@
             @include below(1490px) {
                 --button: 32px;
             }
+
             @include below($tree) {
                 --button: 30px;
             }

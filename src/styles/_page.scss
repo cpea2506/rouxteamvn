@@ -219,11 +219,13 @@ $card: 48px;
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
+
     @container (min-width: #{$from + 0.1px}) and (max-width: #{3 * ($cube + $card) + 2 * $gap}) {
         #{$rows}:has(.gallery):has(> .column:nth-child(3)) {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
+
     @container (min-width: #{$from + 0.1px}) and (max-width: #{2 * ($cube + $card) + $gap}) {
         #{$rows}:has(.gallery):has(> .column:nth-child(2)) {
             grid-template-columns: minmax(0, 1fr);
@@ -265,9 +267,11 @@ $card: 48px;
             --cube: #{$cube-touch};
         }
     }
+
     #{$columns}.lined > .row:has(.gallery) {
         --least: calc(var(--cube) + 16px);
     }
+
     #{$columns}.card > .row:has(.gallery) {
         --least: calc(var(--cube) + #{$card});
     }
@@ -311,11 +315,13 @@ $card: 48px;
     #{$columns}:not(.rows, .steps) > .wrapped:has(.gallery) {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px - var(--cube) + var(--least)), 1fr));
     }
+
     #{$columns}.card > .row > .column {
         padding: 24px;
         border-radius: var(--radius-lg);
         background: var(--wash);
     }
+
     #{$columns}.lined > .row {
         gap: 0;
 
@@ -324,6 +330,7 @@ $card: 48px;
             border-bottom: 1px solid var(--line-strong);
         }
     }
+
     #{$columns}:is(.rows, .steps) > .row {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -340,6 +347,7 @@ $card: 48px;
             }
         }
     }
+
     #{$columns}.rows > .row > .column {
         padding: 20px 40px 20px 0;
 
@@ -523,15 +531,18 @@ $card: 48px;
             padding: 24px 20px 28px;
         }
     }
+
     @container (min-width: #{$beside + 0.1px}) and (max-width: #{$many}) {
         #{$columns}:not(.rows, .steps) > .many:not(.wrapped) {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
     @include cube-rows($columns, $cube, $gap, $beside);
+
     @include touch {
         @include cube-rows($columns, $cube-touch, $gap, $beside);
     }
+
     @container (max-width: #{$beside}) {
         #{$columns} > .row:not(.wrapped) {
             grid-template-columns: minmax(0, 1fr);

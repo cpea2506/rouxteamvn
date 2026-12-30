@@ -203,6 +203,7 @@
             justify-content: flex-end;
         }
     }
+
     @include narrow {
         .pager {
             grid-template-columns: 1fr;

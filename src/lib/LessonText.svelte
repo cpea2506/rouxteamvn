@@ -103,6 +103,7 @@
     .growing {
         min-height: 200vh;
     }
+
     @keyframes enter {
         from {
             opacity: 0;
@@ -157,6 +158,7 @@
     .empty {
         @include empty;
     }
+
     @include narrow {
         article {
             font-size: 1rem;

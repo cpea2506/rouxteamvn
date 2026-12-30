@@ -29,6 +29,7 @@
     const speed = $derived(`${pace.value}×`);
 
     const stageStarts = $derived(stages.map((_, i) => stages.slice(0, i).reduce((sum, stage) => sum + stage.moves, 0)));
+
     const activeStage = $derived(
         stageStarts.findLastIndex((start) => start <= Math.min(Math.floor(progress + 1e-6), length - 1)),
     );

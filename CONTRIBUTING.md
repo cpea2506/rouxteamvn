@@ -6,7 +6,7 @@ Thank you for helping. Small, focused changes are the easiest to review.
 
 ```sh
 bun install --frozen-lockfile
-bun run hooks    # keeps secrets out of your commits
+bun run hooks    # checks each commit for secrets, lint and format
 bun run sample && bun run content
 bun run dev      # http://localhost:3000
 ```

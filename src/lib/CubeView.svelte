@@ -8,6 +8,7 @@
     const FRONT_SHARE = 0.86;
     /** As long as the back view takes to fade. */
     const GLIDE_MS = 180;
+
     const VIEW_OPTIONS = [
         { mode: "back", icon: "back-view", label: "viewBack", hint: "viewBackHint" },
         {
@@ -132,11 +133,13 @@
 
         return player.progress;
     });
+
     const isPlaying = $derived.by(() => {
         void revision;
 
         return player.isPlaying;
     });
+
     const movesDone = $derived(Math.round(progress));
     /** The move in progress or the last one applied, and nothing before the first move. */
     const activeMove = $derived(progress < 1e-6 ? -1 : Math.ceil(progress - 1e-6) - 1);
@@ -151,6 +154,7 @@
 
     const spin = new Spin(rotateBy);
     const grab = new Grab(spin, rotateBy);
+
     const playback = new Playback({
         player: () => player,
         pace: () => pace.value,

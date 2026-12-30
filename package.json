@@ -23,7 +23,8 @@
         "lint": "eslint .",
         "check:browser": "bun scripts/check-browser.ts",
         "check:tracked": "bun scripts/check-tracked.ts",
-        "hooks": "git config hook.tracked.command \"bun run check:tracked\" && git config hook.tracked.event pre-commit",
+        "check:staged": "git diff --cached --name-only -z --diff-filter=d | xargs -0 -r prettier --check --ignore-unknown && git diff --cached --name-only -z --diff-filter=d -- '*.ts' '*.js' '*.svelte' | xargs -0 -r eslint",
+        "hooks": "git config hook.tracked.command \"bun run check:tracked\" && git config hook.tracked.event pre-commit && git config hook.staged.command \"bun run check:staged\" && git config hook.staged.event pre-commit",
         "check": "svelte-check --tsconfig ./tsconfig.json",
         "content": "bun scripts/build-content.ts"
     },

@@ -33,6 +33,7 @@
         hasPlayed: progress.hasPlayed,
         hasRead: progress.hasRead,
     });
+
     const done = $derived(STEPS.map((step) => step.isDone(trial)));
     const step = $derived(STEPS[progress.at]);
     const isLast = $derived(progress.at === STEPS.length - 1);

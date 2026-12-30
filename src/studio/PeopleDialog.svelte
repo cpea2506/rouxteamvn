@@ -57,10 +57,12 @@
     let isBusy = $state(false);
 
     const isWriting = $derived(Boolean(form && JSON.stringify(form) !== opened));
+
     /** A password only fits the address it was made for. */
     const needsPassword = $derived(
         Boolean(form && (!form.old || form.isReset || form.email.trim().toLowerCase() !== form.old)),
     );
+
     /** Told before anything is sent, right at the field it is about. */
     const isTaken = $derived.by(() => {
         const address = form?.email.trim().toLowerCase();
@@ -86,6 +88,7 @@
               })
             : "",
     );
+
     const mail = $derived(
         letter
             ? `mailto:${encodeURIComponent(letter.email)}?${Object.entries({

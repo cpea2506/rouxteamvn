@@ -104,12 +104,14 @@
     const shape = $derived(page ?? (isLoading && bundle ? pageOf(bundle) : undefined));
     const layout = $derived(shape?.layout);
     const shows = (part: PagePart): boolean => !layout?.hides?.includes(part);
+
     /** Headings to jump to, of which a single one is no list. */
     const headings = $derived.by(() => {
         const all = shape && shows("outline") ? outlineOf(shape) : [];
 
         return all.length > 1 ? all.map((each) => ({ ...each, title: inOwnColors(each.title) })) : [];
     });
+
     /** Id of the part being read, which nobody has reached at the top of a page. */
     let part = $state("");
 
@@ -379,6 +381,7 @@
             display: none;
         }
     }
+
     @include below($tree) {
         .page {
             display: block;

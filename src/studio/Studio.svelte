@@ -75,6 +75,7 @@
     /** The page the address last asked for. */
     let requested = $state("");
     let latest = "";
+
     /**
      * The address of a page of Studio itself, which lies over the lesson. It stays until the page after it is
      * there, or the lesson from before would flash up in between.
@@ -90,10 +91,12 @@
 
         return latest;
     });
+
     const apart = $derived(ownPageAt(over));
     const topic = $derived(over.split("/")[1] ?? "");
     /** Whether a page of Studio is open to somebody the server knows, before which it has nothing to show. */
     const isShown = (page: OwnPage): boolean => apart === page && Boolean(session.me);
+
     /** Set for an address that leads nowhere, which that of a page others deleted while it is open does not. */
     const isMissing = $derived(
         Boolean(target && session.lessons.length) &&
@@ -102,8 +105,10 @@
             target !== requested &&
             ![...session.pages, ...session.lessons].some(({ path }) => path === target),
     );
+
     /** Whether the page that was open before is out of sight. */
     const isAside = $derived(Boolean(apart) || isMissing);
+
     /** The editor in sight, if there is one. */
     const inSight = $derived.by(() => {
         if (apart === "guide") {
@@ -112,6 +117,7 @@
 
         return isAside || form.path ? undefined : editor;
     });
+
     /** Only told beside a lesson, whose parts it points at. */
     const stop = $derived(isAside || form.path || !session.path ? undefined : stopOf());
 

@@ -22,6 +22,7 @@
     let written = $state.raw(
         untrack(() => unfinished.scrambles[own] ?? { text: draft.scramble, scramble: draft.scramble }),
     );
+
     // Undo changes the cube from outside, whose moves then count again.
     const typed = $derived(written.scramble === draft.scramble ? written.text : draft.scramble);
 

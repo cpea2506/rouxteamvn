@@ -80,6 +80,7 @@
             ),
         ),
     );
+
     let isCopied = $state(false);
     let cube = $state<CubeView>();
     const activeIndex = $derived(cube?.moveAt() ?? -1);
@@ -105,6 +106,7 @@
             toggle: () => learned.toggle(figure.id),
         },
     ] as const);
+
     // The moves tell cubes of the same name apart.
     const label = $derived([caption, current?.text].filter(Boolean).join(", ") || t("cube"));
 
@@ -112,6 +114,7 @@
     const others = $derived(figure.steps ? 0 : Math.max(figure.algs.length - 1, 0));
 
     const isStepped = $derived(Boolean(figure.steps) && figure.algs.length > 1);
+
     /** Steps to name under a cube without a card, which lists their moves. */
     const stages = $derived(
         figure.frame && isStepped
@@ -121,6 +124,7 @@
               }))
             : [],
     );
+
     const played = $derived(isStepped ? playedAlg(figure.algs, true) : (current?.alg ?? ""));
 
     function lengthOf(alg: string): number {

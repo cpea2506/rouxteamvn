@@ -53,6 +53,7 @@
     const marked = $derived(
         lesson && live && isMarking ? markedBlocks(i18n.locale, live.blocks, lesson.blocks) : undefined,
     );
+
     /** Names what stands around the text, which the preview shows without it. */
     const layoutIn = ({ layout }: Lesson): string =>
         `${say("layout")}: ${[
@@ -65,15 +66,19 @@
             ? [{ before: layoutIn(live), after: layoutIn(lesson) }]
             : [],
     );
+
     const sharedIn = ({ description }: Lesson): string => `${say("shareText")}: ${description ?? "–"}`;
+
     const sharedChange = $derived(
         lesson && live && live.description !== lesson.description
             ? [{ before: sharedIn(live), after: sharedIn(lesson) }]
             : [],
     );
+
     const changes = $derived(
         lesson && live ? [...sharedChange, ...layoutChange, ...changesBetween(i18n.locale, live, lesson)] : [],
     );
+
     const outdated = $derived(lesson && live ? outdatedBetween(live, lesson) : []);
     const isRecoloured = $derived(Boolean(live) && live?.color !== lesson?.color);
     const hasSummary = $derived(changes.length > 0 || outdated.length > 0 || isRecoloured);

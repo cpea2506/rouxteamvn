@@ -8,6 +8,29 @@ import globals from "globals";
 import ts from "typescript-eslint";
 import svelteConfig from "./svelte.config.js";
 
+const padding = stylistic.rules["padding-line-between-statements"];
+
+/** The rule for blank lines, which on its own passes over the scripts of Svelte components. */
+const paddingInSvelte = {
+    ...padding,
+    create(context) {
+        const asInProgram = (node) =>
+            node.parent?.type === "SvelteScriptElement"
+                ? Object.create(node, { parent: { value: { type: "Program" } } })
+                : node;
+
+        const checks = padding.create(context);
+
+        const inSvelte = Object.entries(checks).map(([event, check]) => [event, (node) => check(asInProgram(node))]);
+
+        return {
+            ...Object.fromEntries(inSvelte),
+            SvelteScriptElement: checks.BlockStatement,
+            "SvelteScriptElement:exit": checks["BlockStatement:exit"],
+        };
+    },
+};
+
 export default defineConfig(
     includeIgnoreFile(fileURLToPath(new URL(".gitignore", import.meta.url))),
     globalIgnores(["src/content/"]),
@@ -26,7 +49,12 @@ export default defineConfig(
             },
         },
         linterOptions: { reportUnusedDisableDirectives: "error" },
-        plugins: { "@stylistic": stylistic },
+        plugins: {
+            "@stylistic": {
+                ...stylistic,
+                rules: { ...stylistic.rules, "padding-line-between-statements": paddingInSvelte },
+            },
+        },
         rules: {
             // Prettier keeps blank lines but never adds them.
             "@stylistic/padding-line-between-statements": [

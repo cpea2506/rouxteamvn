@@ -72,6 +72,7 @@
 
     const entries = $derived(ENTRIES.filter(isTold));
     const entry = $derived(entries.find((each) => slugOf(each) === id));
+
     const chapters = $derived([
         { name: "", topics: [{ id: FIRST, name: say("firstLesson"), icon: "steps" as IconName }] },
         ...CHAPTERS.map(({ name, topics }) => ({
@@ -83,6 +84,7 @@
             ),
         })),
     ]);
+
     /** Whether there is something to try. A picture has to be found for it first. */
     const hasBench = $derived(Boolean(entry && (entry.samples.length || entry.id === "picture")));
     const properties = $derived(entry?.properties.filter(isTold) ?? []);
@@ -94,6 +96,7 @@
 
         return 0;
     });
+
     let isRead = $state(false);
     /** Whether the topic is tried instead of read. Stays as it is from one topic to the next. */
     let isTrying = $state(false);
@@ -114,6 +117,7 @@
               ]
             : [];
     });
+
     const sample = $derived(samples[at] ?? samples[0]);
 
     /** Selects what the sample is about, so its settings are open from the start. */

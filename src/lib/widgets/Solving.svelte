@@ -41,6 +41,7 @@
 
     /** Goals of one name stand behind one choice, in the order they were written. */
     const names = $derived([...new Set(goals.map(({ name }) => said(name)))]);
+
     const parts = $derived(
         goals.flatMap(({ name, part }, i) =>
             current && said(name) === said(current.name) ? [{ value: i, label: said(part) || said(name) }] : [],

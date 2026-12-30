@@ -42,6 +42,7 @@
         access: "access",
         about: "info",
     };
+
     const GROUPS = Object.keys(ICONS) as Group[];
     const ALG = "r U R' U' r' F R F'";
 
@@ -62,6 +63,7 @@
     const isUsual = $derived(
         !Object.keys(changedIn(Object.fromEntries(names.map((name) => [name, own.all[name]])))).length,
     );
+
     const isAllUsual = $derived(
         !Object.keys(changedIn(own.all)).length && JSON.stringify(own.shortcuts) === JSON.stringify(SHORTCUTS),
     );

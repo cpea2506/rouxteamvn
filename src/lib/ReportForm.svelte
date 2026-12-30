@@ -23,6 +23,7 @@
     const cube = $derived(
         place.anchor && document.getElementById(place.anchor)?.querySelector("figcaption .title")?.textContent.trim(),
     );
+
     const name = $derived([place.path ? titleOf(place.path) : SITE.name, cube].filter(Boolean).join(" › "));
 
     /** Opens the form for the page on screen, or for the one before it, which is what a link in a text means. */
