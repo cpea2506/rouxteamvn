@@ -168,7 +168,7 @@ const range = (from: number, to: number): Named[] => [value(`${from} – ${to}`)
 /** What turning on an option does, where its name alone does not say it. */
 const SWITCHES: Partial<Record<StudioKey, Localized<string>>> = {
     showScramble: w(
-        "Người xem thấy scramble ngay dưới rubik để tự xáo theo.",
+        "Người xem thấy scramble ngay dưới rubik để tự tráo theo.",
         "Readers see the scramble right below the cube, so they can set up their own.",
     ),
     still: w(
