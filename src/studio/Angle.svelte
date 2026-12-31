@@ -2,23 +2,22 @@
     import CubeView from "../lib/CubeView.svelte";
     import { CUBE_FRAMES } from "../lib/content/types.ts";
     import type { Facelets } from "../lib/cube/model.ts";
+    import { MAX_PITCH } from "../lib/cube/view.ts";
     import Segments from "../lib/Segments.svelte";
-    import { CORNERS, isSeenFrom, type CubeDraft, type Problem } from "./draft.ts";
+    import { CORNERS, isSeenFrom, type CubeDraft } from "./draft.ts";
     import { say } from "./messages.ts";
+    import { resultOf } from "./sum.ts";
 
     interface Props {
         draft: CubeDraft;
         /** The cube at its start, which each angle shows. */
         initial: Facelets;
         faded: readonly number[];
-        /** Why the last change was not kept, which shows beside the setting it is about. */
-        problem: Problem | undefined;
         onchange: (changes: Partial<CubeDraft>) => void;
     }
 
-    let { draft, initial, faded, problem, onchange }: Props = $props();
+    let { draft, initial, faded, onchange }: Props = $props();
 
-    const badAngle = $derived(problem === "view" ? "pitch" : undefined);
     const shownAngle = (field: "yaw" | "pitch"): number => Math.round(draft.camera[field] * 10) / 10;
 
     const angleOf = (corner: string | null) => CORNERS.find((each) => each.corner === corner);
@@ -31,9 +30,27 @@
         }
     }
 
+    /** Shows the angle the cube has afterwards, which is the old one where the text gives none. */
+    function enter(input: HTMLInputElement, field: "yaw" | "pitch", step = 0): void {
+        setAngle(field, resultOf(input.value) + step);
+        input.value = String(shownAngle(field));
+    }
+
+    /** Steps with the arrow keys, which a field for numbers would do but one for sums does not. */
+    function press(event: KeyboardEvent & { currentTarget: HTMLInputElement }, field: "yaw" | "pitch"): void {
+        const step = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+
+        if (step) {
+            event.preventDefault();
+            enter(event.currentTarget, field, step);
+        }
+    }
+
     function setAngle(field: "yaw" | "pitch", value: number): void {
         if (Number.isFinite(value)) {
-            onchange({ camera: { ...draft.camera, [field]: value } });
+            const kept = field === "pitch" ? Math.max(-MAX_PITCH, Math.min(MAX_PITCH, value)) : value;
+
+            onchange({ camera: { ...draft.camera, [field]: kept } });
         }
     }
 </script>
@@ -55,22 +72,12 @@
     <div class="numbers">
         {#each ["yaw", "pitch"] as const as field}
             <label>
-                <span class={{ bad: field === badAngle }}>
-                    {say(field === badAngle ? "problemView" : field)}
-                </span>
+                <span>{say(field)}</span>
                 <input
-                    type="number"
-                    step="any"
-                    required
+                    autocomplete="off"
                     value={shownAngle(field)}
-                    aria-invalid={field === badAngle}
-                    oninput={(event) => setAngle(field, event.currentTarget.valueAsNumber)}
-                    onblur={(event) => {
-                        // An emptied field was never kept, so it shows the angle the cube still has.
-                        if (!event.currentTarget.value) {
-                            event.currentTarget.value = String(shownAngle(field));
-                        }
-                    }}
+                    onchange={({ currentTarget }) => enter(currentTarget, field)}
+                    onkeydown={(event) => press(event, field)}
                 />
             </label>
         {/each}
@@ -109,20 +116,12 @@
 
         label {
             @include labelled;
-
-            > .bad {
-                color: var(--bad);
-            }
         }
     }
 
-    input[type="number"] {
+    input {
         @include field;
 
         font-family: var(--font-mono);
-
-        &:invalid {
-            border-color: var(--bad);
-        }
     }
 </style>

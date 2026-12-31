@@ -582,7 +582,11 @@ export const ENTRIES: Entry[] = [
             ...onTab(
                 "angle",
                 { label: "angle", values: CORNERS.map(({ name }) => name) },
-                { label: "yaw", values: [value("0° – 359°")] },
+                {
+                    label: "yaw",
+                    values: [value("0° – 359°")],
+                    about: w("Gõ được cả phép tính, ví dụ 45 + 90.", "Takes a sum as well, such as 45 + 90."),
+                },
                 { label: "pitch", values: [value("−85° – 85°")] },
                 {
                     label: "frame",

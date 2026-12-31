@@ -229,7 +229,7 @@
     />
 </div>
 <div class="tab" hidden={panel.cube !== "display"}>
-    {#if panel.cube === "display"}<Angle {draft} {initial} {faded} {problem} onchange={change} />{/if}
+    {#if panel.cube === "display"}<Angle {draft} {initial} {faded} onchange={change} />{/if}
     <Playback {draft} mode={mode ?? stickers.view} onchange={change} />
 </div>
 

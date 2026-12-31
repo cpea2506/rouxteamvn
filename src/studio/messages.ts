@@ -366,7 +366,6 @@ const vi = {
     scramble: "Scramble",
     showScramble: "Hiện trên trang",
     problemGrey: "Rubik phải còn ít nhất hai ô có màu nên chưa đổi được.",
-    problemView: "±85",
     problemScramble: "Scramble có bước xoay không hợp lệ",
 
     "page-site": "Menu và chân trang",
@@ -992,7 +991,6 @@ const en: Record<StudioKey, string> = {
     scramble: "Scramble",
     showScramble: "Show on the page",
     problemGrey: "At least two stickers must keep their colour, so nothing was changed.",
-    problemView: "±85",
     problemScramble: "The scramble has an invalid move",
 
     "page-site": "Menu and footer",
