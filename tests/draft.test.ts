@@ -19,6 +19,7 @@ import {
     problemOf,
     reachOf,
     startOf,
+    tidyAlg,
     toggled,
     unsolvedAlgs,
     type CubeDraft,
@@ -32,6 +33,18 @@ const draftFrom = (fields: Record<string, string>) => draftOf(fields);
 const press = (draft: CubeDraft, tool: Mark, name: string, scope: Scope = "sticker", movesDone = 0): CubeDraft => ({
     ...draft,
     ...toggled(draft, tool, scope, slotOf(name), movesDone),
+});
+
+test.each([
+    ["RUR'U'", 3, "R U R' U'"],
+    ["R2U2'M'(RU)", 3, "R2 U2' M' (R U)"],
+    ["RwU", 3, "r U"],
+    ["R U Rr F", 3, "R U Rr F"],
+    ["R U hello", 3, "R U hello"],
+    ["Rr U", 4, "Rr U"],
+    ["R U (full)", 3, "R U (full)"],
+] as const)("moves in a row get their spaces, and mistakes stay as they are, from %p", (typed, size, tidy) => {
+    expect(tidyAlg(typed, size)).toBe(tidy);
 });
 
 describe("an arrow", () => {
