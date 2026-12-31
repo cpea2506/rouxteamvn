@@ -70,6 +70,12 @@ test.each([
     expect(letsShow(new Headers(headers), SITE)).toBe(isAllowed);
 });
 
+test("a video plays that Google Sites added its own settings to", () => {
+    expect(frameOf("https://www.youtube.com/embed/x6k59nmg3NA?embed_config=%7B%7D&start=5").src).toBe(
+        "https://www.youtube-nocookie.com/embed/x6k59nmg3NA?start=5",
+    );
+});
+
 test("a frame never opens an address that can hold a script", () => {
     expect(frameOf(NEW)).toMatchObject({ src: NEW, title: "new.test" });
     expect(() => frameOf("javascript:alert(1)")).toThrow();

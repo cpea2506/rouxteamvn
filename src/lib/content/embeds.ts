@@ -13,6 +13,11 @@ function privatePlayer(src: string): string {
         url.hostname = "www.youtube-nocookie.com";
     }
 
+    // Google Sites added this for itself, and YouTube plays nothing on another site that sends it.
+    if (url.hostname === "www.youtube-nocookie.com") {
+        url.searchParams.delete("embed_config");
+    }
+
     if (url.hostname === "player.vimeo.com") {
         url.searchParams.set("dnt", "1");
     }
