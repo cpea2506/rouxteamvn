@@ -71,6 +71,7 @@ test("no control of the page, the panel and the list is left out", () => {
     const plain =
         `column addColumn allColumns addRow algorithmOf stepName removeAlgorithm addAlgorithm arrowFrom arrowTo cancel
         choose colorOf columns create cube draftShort draftsInside embed guide indent insert layout lessonsIn levels moveEarlier moveLater
+        moveUpOnline moveDownOnline
         motionHelp newLesson numbers bullets openPage outdent parts preview problemGrey reportsWaiting tasksLeft sameCase stepsUnsolved stickerByName
         dissolve topLevel unfold unknownMove unsolved wideHelp noFields`.split(/\s+/);
 

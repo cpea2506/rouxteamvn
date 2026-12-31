@@ -160,8 +160,8 @@
         type="button"
         class="icon-button"
         disabled={index <= 0}
-        aria-label={say("moveUp")}
-        data-tip={say("moveUp")}
+        aria-label={say("moveUpOnline")}
+        data-tip={say("moveUpOnline")}
         onclick={({ currentTarget }) => shift(currentTarget, -1)}
     >
         <Icon name="up" size={16} />
@@ -170,8 +170,8 @@
         type="button"
         class="icon-button"
         disabled={index >= siblings.length - 1}
-        aria-label={say("moveDown")}
-        data-tip={say("moveDown")}
+        aria-label={say("moveDownOnline")}
+        data-tip={say("moveDownOnline")}
         onclick={({ currentTarget }) => shift(currentTarget, 1)}
     >
         <Icon name="down" size={16} />

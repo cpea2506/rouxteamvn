@@ -1223,8 +1223,8 @@ export const ENTRIES: Entry[] = [
             ),
             forAdmins(
                 w(
-                    "Kéo một bài lên hoặc xuống để đổi thứ tự. Bạn cũng có thể mở bài rồi bấm các mũi tên cạnh tên bài.",
-                    "Drag a lesson up or down to reorder it, or open it and use the arrows next to its name.",
+                    "Kéo một bài lên hoặc xuống để đổi thứ tự. Bạn cũng có thể mở bài rồi bấm các mũi tên cạnh tên bài. Thứ tự mới lên trang web ngay.",
+                    "Drag a lesson up or down to reorder it, or open it and use the arrows next to its name. The new order is on the site at once.",
                 ),
             ),
             w(
