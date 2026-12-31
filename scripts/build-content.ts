@@ -24,8 +24,15 @@ interface Shrunk {
 
 /** Makes a picture small for the web, under a new name and with its size on the page. */
 async function shrunk(file: string): Promise<Shrunk> {
-    const picture = new Bun.Image(readFileSync(new URL(`../${PUBLISHED_MEDIA}/${file}`, import.meta.url)));
-    const { width, height } = await picture.metadata();
+    const original = readFileSync(new URL(`../${PUBLISHED_MEDIA}/${file}`, import.meta.url));
+    const picture = new Bun.Image(original);
+    const { width, height, format } = await picture.metadata();
+
+    // Only its first picture would be left, so a GIF stays as it is.
+    if (format === "gif") {
+        return { name: `media/${file}`, width, height, bytes: original };
+    }
+
     const name = `media/${file.replace(/\.\w+$/, "")}.webp`;
 
     return { name, width, height, bytes: await picture.webp({ quality: QUALITY }).bytes() };

@@ -17,13 +17,14 @@ async function drawn(image: ImageBitmap, scale: number, type: string): Promise<B
  * smaller. A GIF stays as it is, because it would stop moving.
  */
 export async function readyPicture(picture: File): Promise<File> {
-    if (picture.type === "image/gif") {
-        return picture;
-    }
-
+    // A file that is no picture would stop every later build of the site.
     const image = await createImageBitmap(picture).catch(() => {
         throw new StudioError("picture");
     });
+
+    if (picture.type === "image/gif") {
+        return picture;
+    }
 
     let blob = await drawn(image, 1, picture.type);
 
