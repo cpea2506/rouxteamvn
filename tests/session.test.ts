@@ -162,6 +162,19 @@ describe("a save of somebody else", () => {
     });
 });
 
+test("a removed link comes back without a keyboard", async () => {
+    const session = await opened();
+
+    expect(session.form.canUndo).toBe(false);
+    session.form.change(linksOf(""), "menu");
+    expect(session.form.canUndo).toBe(true);
+    session.form.step(false);
+    expect(session.form.content).toEqual(SETTING.content);
+    expect(session.form.canUndo).toBe(false);
+    session.form.step(true);
+    expect(session.form.content).toEqual(linksOf(""));
+});
+
 describe("a draft that saves itself", () => {
     test("stays quiet about something that is not finished, which a press on save tells", async () => {
         const session = make();

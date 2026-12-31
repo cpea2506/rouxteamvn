@@ -17,10 +17,11 @@ export class SettingEditor {
     /** The content as it was last saved, by anybody. */
     private base: Content = {};
     private saved = $state("");
-    private past: Content[] = [];
+    private past = $state.raw<Content[]>([]);
     private future: Content[] = [];
     private last = { place: "", at: 0 };
 
+    readonly canUndo = $derived(this.past.length > 0);
     readonly isDirty = $derived(Boolean(this.path) && stable(this.content) !== this.saved);
 
     open({ path, version, content }: Setting): void {
@@ -42,7 +43,7 @@ export class SettingEditor {
         const now = Date.now();
 
         if (place !== this.last.place || now - this.last.at > PAUSE) {
-            this.past.push(this.content);
+            this.past = [...this.past, this.content];
         }
 
         this.last = { place, at: now };
@@ -51,11 +52,11 @@ export class SettingEditor {
     }
 
     step(isForward: boolean): void {
-        const [from, to] = isForward ? [this.future, this.past] : [this.past, this.future];
-        const next = from.pop();
+        const next = (isForward ? this.future : this.past).at(-1);
 
         if (next) {
-            to.push(this.content);
+            this.past = isForward ? [...this.past, this.content] : this.past.slice(0, -1);
+            this.future = isForward ? this.future.slice(0, -1) : [...this.future, this.content];
             this.content = next;
             this.last = { place: "", at: 0 };
         }
