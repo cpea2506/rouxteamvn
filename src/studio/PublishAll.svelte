@@ -16,15 +16,18 @@
     let dialog = $state<HTMLDialogElement>();
     /** What was there when the list opened, so nothing goes online that was not in it. */
     let lessons = $state.raw<LessonLink[]>([]);
+    /** Paths of those that go online, which are all of them until somebody leaves one out. */
+    let chosen = $state<string[]>([]);
 
     export function show(waiting: LessonLink[]): void {
         lessons = waiting;
+        chosen = waiting.map(({ path }) => path);
         dialog?.showModal();
     }
 
     function publish(): void {
         dialog?.close();
-        onpublish(lessons);
+        onpublish(lessons.filter(({ path }) => chosen.includes(path)));
     }
 </script>
 
@@ -33,6 +36,14 @@
     <ul>
         {#each lessons as { path, title, author, published } (path)}
             <li>
+                <label class="check">
+                    <input
+                        type="checkbox"
+                        value={path}
+                        aria-label={title[i18n.locale] || title.vi}
+                        bind:group={chosen}
+                    />
+                </label>
                 <a href={href(path)} onclick={() => dialog?.close()}>{title[i18n.locale] || title.vi}</a>
                 <small>{published ? author : `${say("neverOnline")} · ${author}`}</small>
             </li>
@@ -40,8 +51,8 @@
     </ul>
     <div class="buttons">
         <button type="button" class="button ghost" onclick={() => dialog?.close()}>{say("cancel")}</button>
-        <button type="button" class="button" onclick={publish}>
-            {say("publishCount", { count: lessons.length })}
+        <button type="button" class="button" disabled={!chosen.length} onclick={publish}>
+            {say("publishCount", { count: chosen.length })}
         </button>
     </div>
 </dialog>
@@ -73,6 +84,10 @@
         align-items: center;
         justify-content: space-between;
         border-bottom: 1px solid var(--line);
+    }
+
+    .check {
+        @include check;
     }
 
     a {

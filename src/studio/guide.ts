@@ -1268,8 +1268,8 @@ export const ENTRIES: Entry[] = [
             forAdmins(w("Kiểm tra bản xem trước rồi bấm {@publish}.", "Check the preview, then click {@publish}.")),
             forAdmins(
                 w(
-                    "Muốn đăng mọi bản nháp cùng lúc, bấm {@publishAll} ở cuối danh sách bài.",
-                    "To publish every draft at once, click {@publishAll} at the end of the lesson list.",
+                    "Muốn đăng mọi bản nháp cùng lúc, bấm {@publishAll} ở cuối danh sách bài. Bỏ dấu tích ở bài nào chưa muốn đăng.",
+                    "To publish every draft at once, click {@publishAll} at the end of the lesson list. Untick those that should wait.",
                 ),
             ),
         ],
