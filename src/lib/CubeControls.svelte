@@ -1,3 +1,7 @@
+<script module lang="ts">
+    export { blankControls };
+</script>
+
 <script lang="ts">
     import Icon from "./Icon.svelte";
     import { t } from "./i18n.svelte.ts";
@@ -34,6 +38,17 @@
         stageStarts.findLastIndex((start) => start <= Math.min(Math.floor(progress + 1e-6), length - 1)),
     );
 </script>
+
+<!-- As large as the controls of a cube, however they wrap, for one that is not built yet. -->
+{#snippet blankControls(hasMoves: boolean)}
+    <div class="controls" aria-hidden="true">
+        {#if hasMoves}<div class="group"><i></i><i class="primary"></i><i></i></div>{/if}
+        <div class="group">
+            <i></i>
+            {#if hasMoves}<i></i>{/if}
+        </div>
+    </div>
+{/snippet}
 
 <div class="controls" role="group" aria-label={t("controls")}>
     {#if length}
@@ -137,7 +152,7 @@
         border-radius: var(--radius-window);
         background: var(--surface);
 
-        button {
+        :is(button, i) {
             display: grid;
             place-items: center;
             width: 36px;

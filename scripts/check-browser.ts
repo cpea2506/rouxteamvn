@@ -99,6 +99,21 @@ const pathAt = (address: string): string =>
 
 const playedLesson = (): string => lessonWith("a cube to play", (page) => page.includes('"algs":[{'));
 
+/** Finds the lesson with the most cubes. */
+function longestLesson(): string {
+    const { order, addresses } = readIndex();
+
+    const cubesOn = (path: string) => {
+        const file = new URL(`pages/${path.replaceAll("/", "__")}.json`, APP);
+
+        return existsSync(file) ? readFileSync(file, "utf8").split('"type":"figure"').length : 0;
+    };
+
+    const path = order.toSorted((a, b) => cubesOn(b) - cubesOn(a))[0] ?? "";
+
+    return addresses.vi[path] ?? path;
+}
+
 const lastLesson = (): string => lessonWith("text", (page) => page.includes('"type":"paragraph"'), true);
 
 const partedLesson = (): string =>
@@ -211,6 +226,27 @@ const trials: Record<string, Trial> = {
         await figure.locator("button.active:is(.move, .sequence button)").waitFor({ state: "detached" });
         await page.waitForTimeout(500);
         expect((await picture()) === start, "The cube did not go back to its start");
+    },
+    "cubes far below wait, and nothing moves once they are built": async (page, site) => {
+        // A low window, since the sample lessons are short.
+        await page.setViewportSize({ width: 390, height: 300 });
+        await page.goto(`${site}/${longestLesson()}/`);
+
+        const waiting = page.locator("main .cube-view[role=img]");
+
+        const heights = () =>
+            page.locator("main figure").evaluateAll((all) => all.map((each) => each.getBoundingClientRect().height));
+
+        await page.locator("main article:not(.growing)").waitFor();
+        await page.locator("main figure").first().scrollIntoViewIfNeeded();
+        await page.locator("main .cube-view[role=group]").first().waitFor();
+        expect((await waiting.count()) > 0, "Every cube is built at once");
+
+        const before = await heights();
+
+        await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+        expect(!(await waiting.count()), "A printed page lacks some cubes");
+        expect(String(await heights()) === String(before), "A card changed its height when its cube was built");
     },
     "the language changes and stays": async (page, site) => {
         await page.goto(site);

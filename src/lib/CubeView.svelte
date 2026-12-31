@@ -2,6 +2,9 @@
     import type { Arrow, ArrowEnd, ArrowStyle, Spot, ViewMode } from "./content/types.ts";
     import { DEFAULT_VIEW, MAX_PITCH, type View } from "./cube/view.ts";
     import { CubePlayer } from "./cube/player.ts";
+    import CubeControls, { blankControls } from "./CubeControls.svelte";
+
+    export { blankCube };
 
     const KEY_ROTATE_STEP = 10;
     /** Share of the canvas a cube with several views keeps, which leaves the corner to the back view. */
@@ -41,7 +44,6 @@
     import { Grab } from "./cube/grab.ts";
     import { drawBack, drawFront, release, type Scene } from "./cube/canvas.ts";
     import { stickerAt } from "./cube/hit.ts";
-    import CubeControls from "./CubeControls.svelte";
     import { Playback } from "./cube/playback.ts";
     import { Spin } from "./cube/spin.ts";
     import { sizeOf } from "./cube/model.ts";
@@ -287,6 +289,12 @@
         }
     }
 
+    /** Draws the cube out of sight as well, since a printed page holds every one. */
+    export function print(): void {
+        isVisible = true;
+        draw();
+    }
+
     onMount(() => {
         const observer = new IntersectionObserver(
             ([entry]) => {
@@ -318,12 +326,6 @@
             cancelAnimationFrame(resizeFrame);
             resizeFrame = requestAnimationFrame(draw);
         });
-
-        // A printed page holds every cube, also those that were never in sight.
-        const print = () => {
-            isVisible = true;
-            draw();
-        };
 
         addEventListener("beforeprint", print);
 
@@ -551,6 +553,14 @@
         }
     }
 </script>
+
+<!-- Holds the place of a cube that is not built yet, at exactly its size, so nothing moves once it is. -->
+{#snippet blankCube(label: string, size: "card" | "hero", isStill: boolean, hasMoves: boolean)}
+    <div class={["cube-view", size, { still: isStill }]} role="img" aria-label={label}>
+        <div class="stage"><canvas></canvas></div>
+        {#if !isStill}{@render blankControls(hasMoves)}{/if}
+    </div>
+{/snippet}
 
 <div class={["cube-view", size, { still }]} bind:this={root} role="group" aria-label={label}>
     <div class="stage">

@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { tick, untrack } from "svelte";
-    import CubeView from "./CubeView.svelte";
+    import { flushSync, tick, untrack } from "svelte";
+    import CubeView, { blankCube } from "./CubeView.svelte";
     import Icon from "./Icon.svelte";
     import Runs from "./Runs.svelte";
     import { isCalm } from "./calm.ts";
@@ -16,6 +16,7 @@
     import { plainText } from "./text.ts";
     import { t } from "./i18n.svelte.ts";
     import { curveOf, glideTime } from "./motion.ts";
+    import { whenNear } from "./near.ts";
     import { route } from "./router.svelte.ts";
     import { walk } from "./walk.ts";
     import { slidable } from "./slide.ts";
@@ -83,6 +84,8 @@
 
     const copying = new Copying();
     let cube = $state<CubeView>();
+    /** Stays once it is so, or a cube would forget how it was turned. */
+    let isNear = $state(false);
     const activeIndex = $derived(cube?.moveAt() ?? -1);
 
     const caption = $derived(inOwnColors(plainText(figure.title)));
@@ -165,6 +168,23 @@
         tokens.some(({ move }) => move >= 0 && move + offset === activeIndex) ? activeIndex - offset : 0;
 
     const isLinked = $derived(lines.length > 0 && lines.every(({ offset }) => offset >= 0));
+
+    const cubeSize = $derived(figure.frame === "none" ? "hero" : "card");
+    const showMoves = $derived(!isLinked && !figure.frame);
+    const hasMoves = $derived(lengthOf(played) > 0);
+    /** Whether text stands below the cube, whose height only the text itself tells. */
+    const hasText = $derived(!figure.still && hasMoves && (showMoves || stages.length > 0));
+    const isBuilt = $derived(isNear || hasText);
+
+    function build(isPrinted: boolean): void {
+        isNear = true;
+
+        // The paper does not wait, and a cube made during the event no longer hears of it.
+        if (isPrinted) {
+            flushSync();
+            cube?.print();
+        }
+    }
 
     function choose(at: number): void {
         selected = at;
@@ -356,19 +376,23 @@
         </figcaption>
     {/if}
 
-    <div class="stage">
-        {#key `${figure.still} ${figure.frame}`}
-            <CubeView
-                bind:this={cube}
-                alg={played}
-                {...look}
-                {label}
-                size={figure.frame === "none" ? "hero" : "card"}
-                autoplay={figure.plays}
-                {stages}
-                showMoves={!isLinked && !figure.frame}
-            />
-        {/key}
+    <div class="stage" {@attach !isBuilt && whenNear(build)}>
+        {#if isBuilt}
+            {#key `${figure.still} ${figure.frame}`}
+                <CubeView
+                    bind:this={cube}
+                    alg={played}
+                    {...look}
+                    {label}
+                    size={cubeSize}
+                    autoplay={figure.plays}
+                    {stages}
+                    {showMoves}
+                />
+            {/key}
+        {:else}
+            {@render blankCube(label, cubeSize, Boolean(figure.still), hasMoves)}
+        {/if}
     </div>
 </figure>
 

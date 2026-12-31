@@ -162,7 +162,12 @@ the camera.
 
 ## Many cubes on one page
 
-A cube draws only near the screen, which an `IntersectionObserver` tells. When it leaves, it pauses and its
+A card builds its cube once it comes within 800 pixels of the window ([`near.ts`](../src/lib/near.ts)). Until then
+`blankCube` holds the place with the same elements and styles, so nothing moves when the cube arrives. The title and the
+moves are there from the start, for a search in the page and for links. A cube that is built stays, or it would forget
+how it was turned. Printing builds all of them.
+
+A cube also draws only near the screen, which an `IntersectionObserver` tells. When it leaves, it pauses and its
 canvas shrinks to nothing, because phones limit the memory of all canvases together. The frame loop stops
 as soon as nothing moves.
 
