@@ -387,8 +387,12 @@ $step-picture: 280px;
     transition-timing-function: var(--ease);
 }
 
-.ProseMirror-hideselection *::selection {
-    background: none;
+// Kept to the chosen block, since a class of the whole editor would restyle every cube of a lesson.
+.ProseMirror-selectednode,
+.ProseMirror-selectednode * {
+    &::selection {
+        background: none;
+    }
 }
 
 // Its address would be that of Studio, where a reader cannot come.
