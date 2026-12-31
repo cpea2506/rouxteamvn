@@ -471,7 +471,8 @@ const trials: Record<string, Trial> = {
         await page.locator(`a[href$="~menu-va-chan-trang/"][aria-current]`).waitFor();
         await page.locator(`a[href$="~viec-can-lam/"]`).click();
 
-        const note = page.locator("main textarea:visible");
+        // The title of a lesson is a field as well, and stays in sight until the page has opened.
+        const note = page.locator("main .own form textarea");
         const words = `Việc ${Date.now()}`;
 
         await note.fill(words);
