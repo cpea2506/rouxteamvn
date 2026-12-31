@@ -2,9 +2,9 @@
     import { isCalm } from "./calm.ts";
     import CubeView from "./CubeView.svelte";
     import { stickers } from "./cube/colors.svelte.ts";
-    import { applyMoves, solvedFacelets } from "./cube/model.ts";
+    import { applyMoves } from "./cube/model.ts";
     import { parseAlg } from "./cube/notation.ts";
-    import { cubeWith, facesOf, viewOf } from "./cube/spots.ts";
+    import { cubeTurning, cubeWith, facesOf, viewOf } from "./cube/spots.ts";
     import { t } from "./i18n.svelte.ts";
     import { route } from "./router.svelte.ts";
     import { barsEnd, isBehindBars } from "./scroll.ts";
@@ -174,13 +174,12 @@
             {/each}
         </ul>
     {:else if move}
-        {const moves = $derived(parseAlg(move))}
         {#key openings}
             <!-- All but L show from one side, or the front would change along a row of keys. -->
             <!-- Without movement the turned layer has to tell. -->
             <CubeView
                 alg={isCalm() ? "" : move}
-                initial={isCalm() ? applyMoves(solvedFacelets(), moves) : solvedFacelets()}
+                initial={isCalm() ? applyMoves(cubeTurning(move), parseAlg(move)) : cubeTurning(move)}
                 view={viewOf(/^l/i.test(move) ? "L" : "R")}
                 label={move}
                 mode="cube"

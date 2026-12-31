@@ -1,5 +1,6 @@
 // Finds the names of edges and corners in a text, such as UL and UBL, and shows where on the cube they are.
-import { solvedFacelets, type Face, type Facelets } from "./model.ts";
+import { SLOTS, isInLayer, solvedFacelets, type Face, type Facelets } from "./model.ts";
+import { parseAlg } from "./notation.ts";
 import { slotOf, slotsOfPiece } from "./stickers.ts";
 import { DEFAULT_VIEW, type View } from "./view.ts";
 
@@ -32,6 +33,13 @@ export function cubeWith(name: string): Facelets {
     const lit = new Set(slotsOfPiece(slotOf(name)));
 
     return solvedFacelets().map((face, i) => (lit.has(i) ? face : null));
+}
+
+/** Returns a cube with colour only on the layers that a move turns. */
+export function cubeTurning(move: string): Facelets {
+    const moves = parseAlg(move);
+
+    return solvedFacelets().map((face, i) => (moves.some((each) => isInLayer(SLOTS[i]!.position, each)) ? face : null));
 }
 
 /** Returns the side to look from, which always has the front in sight. */

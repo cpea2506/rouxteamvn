@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { SLOTS } from "../src/lib/cube/model.ts";
 import { withMoveSets } from "../src/lib/cube/notation.ts";
-import { cubeWith, withSpots } from "../src/lib/cube/spots.ts";
+import { cubeTurning, cubeWith, withSpots } from "../src/lib/cube/spots.ts";
 
 const spotsIn = (text: string): string[] =>
     withSpots(text)
@@ -36,6 +36,14 @@ test("the small cube has colour only at the place", () => {
     expect(shown("UL").sort()).toEqual(["L -1,1,0", "U -1,1,0"]);
     expect(shown("LU").sort()).toEqual(shown("UL").sort());
     expect(shown("DBR")).toHaveLength(3);
+});
+
+test("the small cube of a move has colour only on what turns", () => {
+    const coloured = (move: string) => cubeTurning(move).filter(Boolean).length;
+
+    // A side with its edge, a slice, both of them together, and the whole cube.
+    expect(["R", "M'", "r2", "x"].map(coloured)).toEqual([9 + 12, 12, 9 + 24, 54]);
+    expect(cubeTurning("U").every((face, i) => Boolean(face) === (SLOTS[i]!.position[1] === 1))).toBe(true);
 });
 
 describe("the sets of moves in a text", () => {

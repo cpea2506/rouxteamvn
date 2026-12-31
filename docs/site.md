@@ -67,8 +67,8 @@ A page without a translation shows the original at the translated address, and n
 - An edge or a corner that a text names, such as `UL` or `UBL`, has the colour of each face under its letter. A mouse on it
   or a press shows the place on a small cube. [`spots.ts`](../src/lib/cube/spots.ts) finds the names, so authors only write them.
   A heading, a link and the title of a cube show such a name as plain text, and everybody can turn this off in the settings.
-- A set of moves, such as `<R, U, M, r>`, shows as one key for each move, which plays on the same small cube. Anything
-  else between the brackets stays as it is written. [`notation.ts`](../src/lib/cube/notation.ts) finds the sets.
+- A set of moves, such as `<R, U, M, r>`, shows as one key for each move, which plays on the same small cube
+  with only the turning layers in colour. Anything else between the brackets stays as it is written. [`notation.ts`](../src/lib/cube/notation.ts) finds the sets.
 - Favourites, learned algorithms and settings stay in the browser. A reader can take the marks to another device in a
   link, whose last part never reaches a server.
 
