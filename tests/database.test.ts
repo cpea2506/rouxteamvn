@@ -562,6 +562,25 @@ describe("the menu", () => {
         expect(await create("Tên cũ")).toEqual({ path: "ten-cu-2" });
     });
 
+    test("makes a lesson that has nothing from a deleted one of the same name", async () => {
+        const body = { title: { vi: "Làm lại", en: "" }, parent: "" };
+        const { path } = await ask<{ path: string }>(OWNER, "create", body);
+
+        await ask(OWNER, "remove", { path, version: (await open(OWNER, path)).version });
+
+        const again = await ask<{ path: string }>(WRITER, "create", body);
+        const made = (await ask<LessonLink[]>(WRITER, "menu")).find((each) => each.path === again.path);
+
+        expect(again.path).toBe("lam-lai-2");
+        expect(made).toMatchObject({ isOwn: true, author: "writer" });
+    });
+
+    test("keeps no lesson without a name", async () => {
+        const lesson = await open();
+
+        expect(await save(OWNER, { ...lesson, title: { vi: " ", en: "Name" } })).toMatchObject({ failure: "unnamed" });
+    });
+
     test("puts a new lesson last, also after another one was deleted", async () => {
         const create = (vi: string) => ask<{ path: string }>(OWNER, "create", { title: { vi, en: "" }, parent: "" });
         const first = await create("Một thử");

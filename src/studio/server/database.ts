@@ -147,7 +147,14 @@ export class Lessons extends Drafts<Stored> {
             "SELECT path, position FROM lessons ORDER BY position",
         );
 
-        const path = newPath(title, parent, await this.menu());
+        const used = await this.rows<{ path: string }>("SELECT DISTINCT path FROM revisions");
+
+        const path = newPath(
+            title,
+            parent,
+            await this.menu(),
+            used.map((each) => each.path),
+        );
 
         const lesson = checked(path, {
             title: localized((locale) => title[locale].trim() || title[SOURCE]),

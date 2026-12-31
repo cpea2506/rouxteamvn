@@ -342,6 +342,8 @@ export function newPath(
     title: Localized<string>,
     parent: string,
     lessons: readonly Pick<LessonLink, "path" | "title">[],
+    /** Paths of every page there ever was, whose authors and reports are not those of a new one. */
+    used: readonly string[] = [],
 ): string {
     const name = slug(title[SOURCE]);
 
@@ -369,7 +371,7 @@ export function newPath(
 
     let path = start + name;
 
-    for (let i = 2; menu.includes(path); i += 1) {
+    for (let i = 2; menu.includes(path) || used.includes(path); i += 1) {
         path = `${start}${name}-${i}`;
     }
 
