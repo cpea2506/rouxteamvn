@@ -63,6 +63,7 @@
                 {@render setting("cubeStyle")}
                 {@render setting("cubeFinish")}
                 {@render setting("cubeView")}
+                {@render setting("places")}
                 <div class="cubes">
                     <div class="faces">
                         {#each FACES as name (name)}{@render setting(name)}{/each}

@@ -10,7 +10,7 @@
 
     interface Props {
         runs: Run[];
-        /** Whether names of places and moves only show, as beside a cube that has them already. */
+        /** Whether names of places and moves cannot be pressed, as in a heading or beside a cube that has them already. */
         isStill?: boolean;
     }
 
@@ -44,19 +44,19 @@
 <!-- Google Sites underlines every link, so underline without a target is dropped, not copied. -->
 <!-- Whitespace inside inline elements is visible text, so keep this block's formatting as is. -->
 <!-- prettier-ignore -->
-{#snippet words({ plain }: Run, text: string, isLinked = false)}{#each withStickers(text, own) as { text: part, sticker }}{#if sticker}<span class="named">{part}<span class="sticker" style:background={sticker}></span></span>{:else if plain}{part}{:else}{@render sets(part, isLinked)}{/if}{/each}{/snippet}
+{#snippet words(text: string, isLinked = false)}{#each withStickers(text, own) as { text: part, sticker }}{#if sticker}<span class="named">{part}<span class="sticker" style:background={sticker}></span></span>{:else}{@render sets(part, isLinked)}{/if}{/each}{/snippet}
 
 <!-- prettier-ignore -->
 {#snippet sets(text: string, isLinked: boolean)}{#each withMoveSets(text) as { text: part, moves }}{#if moves}<span class="set">{#each moves as move, i}{i ? " " : ""}{#if isStill || isLinked}<span class="key">{move}</span>{:else}<button type="button" class="key" aria-haspopup="dialog" data-move={move}>{move}</button>{/if}{/each}</span>{:else}{@render places(part, isLinked)}{/if}{/each}{/snippet}
 
 <!-- prettier-ignore -->
-{#snippet places(text: string, isLinked: boolean)}{#each withSpots(text) as { text: part, isSpot }}{#if !isSpot}{part}{:else if isStill || isLinked}<span class="place">{@render letters(part)}</span>{:else}<button type="button" class="place" aria-haspopup="dialog" data-spot={part}>{@render letters(part)}</button>{/if}{/each}{/snippet}
+{#snippet places(text: string, isLinked: boolean)}{#each withSpots(text) as { text: part, isSpot }}{#if !isSpot || isStill || isLinked || !stickers.hasPlaces}{part}{:else}<button type="button" class="place" aria-haspopup="dialog" data-spot={part}>{@render letters(part)}</button>{/if}{/each}{/snippet}
 
 <!-- prettier-ignore -->
 {#snippet letters(name: string)}{#each facesOf(name) as face}<span class="face" style:--face={stickers.colors[face]}>{face}</span>{/each}{/snippet}
 
 <!-- prettier-ignore -->
-{#snippet piece(run: Run, i: number)}{const link = $derived(linkOf(run))}{#if link}<a {...link} class={{ bold: run.bold, italic: run.italic }} style:color={shade(run.color)}>{@render words(run, textAt(i), true)}</a>{:else if run.bold || run.italic || shade(run.color)}<svelte:element this={run.bold ? "strong" : run.italic ? "em" : "span"} class={{ bold: run.bold, italic: run.italic }} style:color={shade(run.color)}>{@render words(run, textAt(i))}</svelte:element>{:else}{@render words(run, textAt(i))}{/if}{/snippet}
+{#snippet piece(run: Run, i: number)}{const link = $derived(linkOf(run))}{#if link}<a {...link} class={{ bold: run.bold, italic: run.italic }} style:color={shade(run.color)}>{@render words(textAt(i), true)}</a>{:else if run.bold || run.italic || shade(run.color)}<svelte:element this={run.bold ? "strong" : run.italic ? "em" : "span"} class={{ bold: run.bold, italic: run.italic }} style:color={shade(run.color)}>{@render words(textAt(i))}</svelte:element>{:else}{@render words(textAt(i))}{/if}{/snippet}
 
 <!-- prettier-ignore -->
 {#each runs as run, i}{#if run.mark}<svelte:element this={run.mark === "added" ? "ins" : "del"}>{@render piece(run, i)}</svelte:element>{:else}{@render piece(run, i)}{/if}{/each}

@@ -31,13 +31,12 @@ const otherThan = (shown: Locale, words: Words): Other | null =>
 export const mapOther = (other: Other | null, change: (runs: Run[], locale: Locale) => Run[]): Other | null =>
     other && otherFrom((locale) => other[locale] && change(other[locale], locale));
 
-function marksOf({ bold, italic, color, href, plain }: Run): Mark[] {
+function marksOf({ bold, italic, color, href }: Run): Mark[] {
     return [
         ...(href ? [marks.link.create({ href })] : []),
         ...(color ? [marks.color.create({ color })] : []),
         ...(bold ? [marks.strong.create()] : []),
         ...(italic ? [marks.em.create()] : []),
-        ...(plain ? [marks.plain.create()] : []),
     ];
 }
 
@@ -111,14 +110,13 @@ export const documentOf = (
 ): Node => nodes.doc.create({ locale, ...names }, nodesOf(locale, blocks));
 
 /** Lists the fields in one order, because runs are compared as text. */
-function runOf({ text, bold, italic, color, href, plain, value }: Run): Run {
+function runOf({ text, bold, italic, color, href, value }: Run): Run {
     return {
         text,
         ...(bold ? { bold } : {}),
         ...(italic ? { italic } : {}),
         ...(color ? { color } : {}),
         ...(href ? { href } : {}),
-        ...(plain ? { plain } : {}),
         ...(value ? { value } : {}),
     };
 }
@@ -140,7 +138,6 @@ export function runsOf(node: Node): Run[] {
                 italic: Boolean(find("em")),
                 color: find("color")?.attrs.color,
                 href: find("link")?.attrs.href,
-                plain: Boolean(find("plain")),
                 value: child.attrs.name,
             }),
         );

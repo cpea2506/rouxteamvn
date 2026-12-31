@@ -19,8 +19,6 @@ export interface Run {
     /** Name of a hue, or a colour of the writer's own. */
     color?: string;
     href?: string;
-    /** Set where the names of edges and corners go without their colours. */
-    plain?: boolean;
     /** Set for text that the site writes itself, such as how many pages it has. */
     value?: SiteValue;
     mark?: Mark;

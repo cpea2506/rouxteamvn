@@ -59,15 +59,21 @@ export class Chosen<All extends Preferences> {
     }
 
     protected apply(): void {
-        const { motion, contrast, textSize, volume, cubeStyle, cubeFinish, cubeView } = this.kept;
+        const { motion, contrast, textSize, volume, cubeStyle, cubeFinish, cubeView, places } = this.kept;
 
         if (typeof document !== "undefined") {
-            Object.assign(document.documentElement.dataset, { motion, contrast, text: textSize });
+            Object.assign(document.documentElement.dataset, {
+                motion,
+                contrast,
+                text: textSize,
+                places: places ? "" : "off",
+            });
         }
 
         sound.volume = volume / 100;
         stickers.own = colorsOf(this.kept);
         stickers.ownStyle = styleOf(cubeStyle, cubeFinish);
         stickers.ownView = cubeView;
+        stickers.ownPlaces = places;
     }
 }

@@ -35,7 +35,7 @@
 
 {#each blocks as block}
     {#if block.type === "heading" && block.level === 1}
-        <h1 id="page-title" class={block.align} tabindex="-1"><Runs runs={block.runs} /></h1>
+        <h1 id="page-title" class={block.align} tabindex="-1"><Runs runs={block.runs} isStill /></h1>
     {:else if block.type === "heading"}
         {const leads = $derived(isLinked(block.runs))}
         <svelte:element
@@ -45,7 +45,7 @@
             aria-label={leads ? undefined : inOwnColors(plainText(block.runs))}
             tabindex="-1"
         >
-            <Runs runs={block.runs} />
+            <Runs runs={block.runs} isStill />
             {#if !leads}<CopyLink address={addressOf(block.id)} />{/if}
         </svelte:element>
     {:else if block.type === "paragraph"}

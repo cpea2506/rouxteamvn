@@ -249,6 +249,11 @@ button {
         @include still;
     }
 
+    &[data-places="off"] {
+        --place-line: 0px;
+        --place-space: normal;
+    }
+
     &[data-motion="calm"] {
         @include still;
     }

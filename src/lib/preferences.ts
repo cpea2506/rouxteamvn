@@ -14,6 +14,7 @@ export interface Preferences extends FaceColors {
     cubeStyle: CubeStyleName;
     cubeFinish: CubeFinish;
     cubeView: ViewMode;
+    places: boolean;
     sound: boolean;
     volume: number;
     motion: "auto" | "calm";
@@ -38,6 +39,7 @@ export const PREFERENCES: { [Name in keyof Preferences]: Setting } = {
         only: ({ cubeStyle }) => (hasFinish(cubeStyle as CubeStyleName) ? undefined : "stickers"),
     },
     cubeView: choice("views", ["back", "see-through", "cube"], (view) => VIEW_NAMES[view]),
+    places: toggle("places", true),
     faceU: face("U"),
     faceD: face("D"),
     faceF: face("F"),

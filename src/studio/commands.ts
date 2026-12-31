@@ -367,60 +367,33 @@ function wordRange({ parent, parentOffset, pos }: ResolvedPos): { from: number; 
 
 interface NamedSpot {
     from: number;
-    to: number;
     name: string;
-    isPlain: boolean;
 }
 
-/** Finds the names of edges and corners in a range, one piece of text at a time like the page. */
-export function spotsIn(doc: Node, { from, to } = { from: 0, to: doc.content.size }): NamedSpot[] {
+/** Finds the names of edges and corners that have their colours on the page, one piece of text at a time like there. */
+export function spotsIn(doc: Node): NamedSpot[] {
     const found: NamedSpot[] = [];
 
-    doc.nodesBetween(from, to, ({ text = "", marks: own }, pos) => {
-        let at = pos;
+    doc.descendants((node, pos) => {
+        let from = pos;
 
-        for (const { text: name, isSpot } of withSpots(text)) {
-            const end = at + name.length;
+        if (marks.link.isInSet(node.marks)) {
+            return false;
+        }
 
-            if (isSpot && at < to && end > from) {
-                found.push({ from: at, to: end, name, isPlain: Boolean(marks.plain.isInSet(own)) });
+        for (const { text: name, isSpot } of withSpots(node.text ?? "")) {
+            if (isSpot) {
+                found.push({ from, name });
             }
 
-            at = end;
+            from += name.length;
         }
+
+        return node.type !== nodes.heading;
     });
 
     return found;
 }
-
-/** Finds the names in the selected text, or the one at the cursor. */
-export const chosenSpots = ({ doc, selection }: EditorState): NamedSpot[] =>
-    spotsIn(doc, selection.empty ? wordRange(selection.$from) : selection);
-
-/** Shows the chosen names of edges and corners with their colours or without. */
-export const colorSpots =
-    (isColored: boolean): Command =>
-    (state, dispatch) => {
-        const spots = chosenSpots(state);
-
-        if (!spots.length) {
-            return false;
-        }
-
-        const { tr } = state;
-
-        for (const { from, to } of spots) {
-            if (isColored) {
-                tr.removeMark(from, to, marks.plain);
-            } else {
-                tr.addMark(from, to, marks.plain.create());
-            }
-        }
-
-        dispatch?.(tr);
-
-        return true;
-    };
 
 function markRange($pos: ResolvedPos, name: string): { from: number; to: number } {
     const type = marks[name]!;

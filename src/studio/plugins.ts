@@ -335,17 +335,15 @@ function decorationsOf(state: EditorState): DecorationSet {
         found.push(Decoration.inline(link.from, link.to, { class: "at-link" }));
     }
 
-    for (const { from, name, isPlain } of spotsIn(doc)) {
-        if (!isPlain) {
-            found.push(
-                ...facesOf(name).map((face, i) =>
-                    Decoration.inline(from + i, from + i + 1, {
-                        class: "face",
-                        style: `--face: ${STICKER_COLORS[face]}`,
-                    }),
-                ),
-            );
-        }
+    for (const { from, name } of spotsIn(doc)) {
+        found.push(
+            ...facesOf(name).map((face, i) =>
+                Decoration.inline(from + i, from + i + 1, {
+                    class: "face",
+                    style: `--face: ${STICKER_COLORS[face]}`,
+                }),
+            ),
+        );
     }
 
     return DecorationSet.create(doc, found);

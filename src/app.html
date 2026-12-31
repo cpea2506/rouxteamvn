@@ -32,6 +32,7 @@
                     text: p.textSize || "",
                     contrast: p.contrast || "",
                     motion: p.motion || "",
+                    places: p.places === false ? "off" : "",
                     list: localStorage.getItem("list-away") ? "away" : "",
                 });
             } catch (e) {}

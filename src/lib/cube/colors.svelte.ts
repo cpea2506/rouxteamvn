@@ -11,6 +11,8 @@ class Stickers {
     own = $state.raw<StickerColors>(STICKER_COLORS);
     ownStyle = $state.raw<CubeStyle>(CUBE_STYLES.classic);
     ownView = $state.raw<ViewMode>("back");
+    /** Whether texts show what is meant by the names of edges and corners. */
+    ownPlaces = $state(true);
     /** Set where a cube is shown as readers will see it. */
     isUsual = $state(false);
     /** Set in Studio, where an author has to see the words that are saved. */
@@ -19,6 +21,7 @@ class Stickers {
     /** Faces in another colour than the one that lessons name. */
     readonly changed = $derived(FACES.filter((face) => this.colors[face] !== STICKER_COLORS[face]));
     readonly style = $derived<CubeStyle>(this.isUsual ? CUBE_STYLES.classic : this.ownStyle);
+    readonly hasPlaces = $derived(this.isUsual || this.ownPlaces);
     /** Where no other view was chosen on the cube itself. */
     readonly view = $derived<ViewMode>(this.isUsual ? "back" : this.ownView);
 }

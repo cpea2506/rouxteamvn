@@ -312,12 +312,6 @@ export const schema = new Schema({
             parseDOM: [{ tag: "em" }, { tag: "i" }, { style: "font-style=italic" }],
             toDOM: () => ["em", 0],
         },
-        // Ends with the name it is on, so names typed after it have their colours.
-        plain: {
-            inclusive: false,
-            parseDOM: [{ tag: "span[data-plain]" }],
-            toDOM: () => ["span", { "data-plain": "" }, 0],
-        },
     },
 });
 

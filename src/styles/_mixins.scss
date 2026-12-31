@@ -783,9 +783,9 @@ $at-once: linear(0.01, 1);
 @mixin face-letter {
     padding-bottom: 2px;
     --under: color-mix(in oklab, var(--face) 78%, var(--muted));
-    background: linear-gradient(oklch(from var(--under) min(l, var(--lightest)) c h) 0 0) center bottom / 100% 2px
-        no-repeat;
-    letter-spacing: 0.04em;
+    background: linear-gradient(oklch(from var(--under) min(l, var(--lightest)) c h) 0 0) center bottom / 100%
+        var(--place-line, 2px) no-repeat;
+    letter-spacing: var(--place-space, 0.04em);
 }
 
 @mixin text-link {
