@@ -1,39 +1,28 @@
 // Sends the server what no page of Studio would, and counts how much a stranger can make it do.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import type { LocalDatabase } from "../scripts/content/local-database.ts";
+import { sampleLessons } from "../scripts/content/sample.ts";
 import { StudioError, type Company, type Failure } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { SignIn } from "../src/studio/server/sign-in.ts";
 import { countTry, networkOf } from "../src/studio/server/tries.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const WRITER = "writer@example.com";
 const STUDIO = "https://studio.test";
 const PROOF = "p".repeat(43);
 
-let folder = "";
 let db: LocalDatabase;
 let rebuild: () => Promise<void>;
 
 beforeEach(async () => {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
-    db = openLocal(join(folder, "studio.sqlite"), OWNER, () => ({
-        lessons: sampleLessons,
-        settings: sampleSettings,
-        pictures: samplePictures,
-    }));
+    db = openSample(OWNER);
     rebuild = async () => undefined;
     await ask("people/add", { email: WRITER, role: "editor", name: "Minh", proof: PROOF });
 });
 
-afterEach(() => {
-    db.sqlite.close();
-    rmSync(folder, { recursive: true, force: true });
-});
+afterEach(() => db.sqlite.close());
 
 const ask = (path: string, body: unknown, email: string | undefined = OWNER): Promise<Response> =>
     answer(

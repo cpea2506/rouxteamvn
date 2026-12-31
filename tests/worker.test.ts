@@ -1,13 +1,10 @@
 // Runs Studio as Cloudflare does, with everything it would ask on the web answered here.
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { SignIn, sealed } from "../src/studio/server/sign-in.ts";
 import { lastBackup } from "../src/studio/server/notes.ts";
 import worker from "../src/studio/server/worker.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const STUDIO = "https://studio.test";
@@ -19,7 +16,6 @@ const DAY = 86_400_000;
 
 type Env = Parameters<typeof worker.fetch>[1];
 
-let folder = "";
 let db: LocalDatabase;
 let cookie = "";
 let calls: string[] = [];
@@ -27,12 +23,7 @@ let answerHook: () => Response;
 let asked: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
 
 beforeEach(async () => {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
-    db = openLocal(join(folder, "web.sqlite"), OWNER, () => ({
-        lessons: sampleLessons,
-        settings: sampleSettings,
-        pictures: samplePictures,
-    }));
+    db = openSample(OWNER);
     db.sqlite.run("UPDATE people SET password = ?", [await sealed(PROOF)]);
     cookie = `__Host-studio-session=${await new SignIn(db).enter(OWNER, PROOF, "")}`;
     calls = [];
@@ -58,7 +49,6 @@ beforeEach(async () => {
 afterEach(() => {
     asked.mockRestore();
     db.sqlite.close();
-    rmSync(folder, { recursive: true, force: true });
 });
 
 const envOf = (own: Partial<Env> = {}): Env => ({

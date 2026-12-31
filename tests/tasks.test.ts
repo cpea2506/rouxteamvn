@@ -1,19 +1,16 @@
 // Keeps what the team wants to get done, for everybody who is signed in and nobody else.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import type { LocalDatabase } from "../scripts/content/local-database.ts";
+import { sampleLessons } from "../scripts/content/sample.ts";
 import { MAX_TASK, type Task } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const WRITER = "writer@example.com";
 const STUDIO = "https://studio.test";
 const PATH = sampleLessons.find(({ path }) => path !== "home")!.path;
 
-let folder = "";
 let db: LocalDatabase;
 
 async function ask<T>(email: string, path: string, body?: object): Promise<T> {
@@ -31,19 +28,11 @@ async function ask<T>(email: string, path: string, body?: object): Promise<T> {
 const add = (email: string, text: string, path = "") => ask<Task[]>(email, "tasks/add", { text, path });
 
 beforeEach(async () => {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
-    db = openLocal(join(folder, "studio.sqlite"), OWNER, () => ({
-        lessons: sampleLessons,
-        settings: sampleSettings,
-        pictures: samplePictures,
-    }));
+    db = openSample(OWNER);
     await ask(OWNER, "people/add", { email: WRITER, role: "editor", name: "Minh", proof: "a".repeat(43) });
 });
 
-afterEach(() => {
-    db.sqlite.close();
-    rmSync(folder, { recursive: true, force: true });
-});
+afterEach(() => db.sqlite.close());
 
 test("everybody sees a task with who wrote it, but not the address", async () => {
     await add(WRITER, "  Quay lại video  ", PATH);

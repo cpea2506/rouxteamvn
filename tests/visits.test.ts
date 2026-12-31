@@ -1,15 +1,13 @@
 // Counts opened pages from the site to Studio, with a database that stands in for Analytics Engine.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { Database as Sqlite } from "bun:sqlite";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import type { LocalDatabase } from "../scripts/content/local-database.ts";
+import { sampleLessons } from "../scripts/content/sample.ts";
 import type { Visit } from "../src/lib/visits.ts";
 import { OTHER, type Readers } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { Visits, browserOf, type Counter } from "../src/studio/server/visits.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const SITE = "https://site.test";
@@ -21,7 +19,6 @@ const PATH = sampleLessons.find(({ path }) => path !== "home")!.path;
 const PHONE = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36";
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/19.0 Safari/605.1.15";
 
-let folder = "";
 let db: LocalDatabase;
 let points: Sqlite;
 let isTooFast = false;
@@ -69,24 +66,18 @@ const visit = (own: Partial<Visit> = {}): Visit => ({
 const from = (network: string, agent = PHONE, country = "VN") => ({ network, agent, country });
 
 beforeEach(() => {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
     isTooFast = false;
     points = new Sqlite(":memory:");
     points.run(
         `CREATE TABLE visits (timestamp, index1, blob1, blob2, blob3, blob4, blob5, blob6, blob7, double1, double2)`,
     );
 
-    db = openLocal(join(folder, "studio.sqlite"), OWNER, () => ({
-        lessons: sampleLessons,
-        settings: sampleSettings,
-        pictures: samplePictures,
-    }));
+    db = openSample(OWNER);
 });
 
 afterEach(() => {
     db.sqlite.close();
     points.close();
-    rmSync(folder, { recursive: true, force: true });
 });
 
 describe("counting", () => {

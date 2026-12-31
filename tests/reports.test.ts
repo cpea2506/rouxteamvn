@@ -1,15 +1,13 @@
 // Takes what readers report from the site and from nowhere else, and shows it to those who are signed in.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import type { LocalDatabase } from "../scripts/content/local-database.ts";
+import { sampleLessons } from "../scripts/content/sample.ts";
 import { MAX_REPORT, REPORT_LINK } from "../src/lib/report.ts";
 import type { Company, Report } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { Reports } from "../src/studio/server/reports.ts";
 import { upgraded } from "../src/studio/shared/upgrade.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const WRITER = "writer@example.com";
@@ -17,23 +15,14 @@ const SITE = "https://site.test";
 const STUDIO = "https://studio.test";
 const PATH = sampleLessons.find(({ path }) => path !== "home")!.path;
 
-let folder = "";
 let db: LocalDatabase;
 
 beforeEach(async () => {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
-    db = openLocal(join(folder, "studio.sqlite"), OWNER, () => ({
-        lessons: sampleLessons,
-        settings: sampleSettings,
-        pictures: samplePictures,
-    }));
+    db = openSample(OWNER);
     await work(OWNER, "people/add", { email: WRITER, role: "editor", name: "Minh", proof: "a".repeat(43) });
 });
 
-afterEach(() => {
-    db.sqlite.close();
-    rmSync(folder, { recursive: true, force: true });
-});
+afterEach(() => db.sqlite.close());
 
 const host = () => ({ db, site: `${SITE}/`, rebuild: async () => undefined });
 

@@ -1,30 +1,21 @@
 // Checks which websites a lesson may show.
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { frameOf } from "../src/lib/content/embeds.ts";
 import type { Lesson } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { letsShow } from "../src/studio/server/embeds.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const SITE = new URL("https://roux.test/");
 const NEW = "https://new.test/tool";
 
-let folder = "";
 let db: LocalDatabase;
 let web: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
 
 beforeEach(() => {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
-    db = openLocal(join(folder, "lessons.sqlite"), OWNER, () => ({
-        lessons: sampleLessons,
-        settings: sampleSettings,
-        pictures: samplePictures,
-    }));
+    db = openSample(OWNER);
     db.sqlite.query("INSERT INTO people (email, role) VALUES (?, 'editor')").run("writer@example.com");
     web = spyOn(globalThis, "fetch").mockImplementation((() =>
         Promise.resolve(new Response("ok"))) as unknown as typeof fetch);
@@ -33,7 +24,6 @@ beforeEach(() => {
 afterEach(() => {
     web.mockRestore();
     db.sqlite.close();
-    rmSync(folder, { recursive: true, force: true });
 });
 
 async function ask<T>(path: string, body?: unknown, email = OWNER): Promise<T> {

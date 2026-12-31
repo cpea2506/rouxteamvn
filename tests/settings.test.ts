@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openLocal, publishedIn, type LocalDatabase, type Seed } from "../scripts/content/local-database.ts";
+import { openLocal, publishedIn, type LocalDatabase } from "../scripts/content/local-database.ts";
 import { settingsOf } from "../scripts/content/published.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import { sampleLessons, sampleSettings } from "../scripts/content/sample.ts";
 import { flat } from "../src/lib/content/figures.ts";
 import { SETTING_NAMES, type SiteContent } from "../src/lib/content/settings.ts";
 import type { WidgetKind, Widgets } from "../src/lib/content/widgets.ts";
@@ -16,17 +16,17 @@ import type { Lesson, LessonBlock, LessonLink, SaveResult, Setting, SettingLink 
 import { answer } from "../src/studio/server/api.ts";
 import { bundleOf, headingOf } from "../src/studio/shared/pages.ts";
 import { SETTINGS, WIDGETS, pagesIn, tidiedAll } from "../src/studio/settings.ts";
+import { openSample, sampleSeed } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const WRITER = "writer@example.com";
-const seed = (): Seed => ({ lessons: sampleLessons, settings: sampleSettings, pictures: samplePictures });
 
 let folder = "";
 let db: LocalDatabase;
 
 beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), "roux-"));
-    db = openLocal(join(folder, "lessons.sqlite"), OWNER, seed);
+    db = openSample(OWNER);
     db.sqlite.query("INSERT INTO people (email, role) VALUES (?, 'publisher')").run(WRITER);
 });
 
@@ -261,7 +261,7 @@ test("adds the pages to a database from before they were kept", () => {
 
     // The second time finds the pages there, and must not add them again.
     const counts = [1, 2].map(() => {
-        const opened = openLocal(file, OWNER, seed);
+        const opened = openLocal(file, OWNER, sampleSeed);
         const { length } = publishedIn(opened).settings;
 
         opened.sqlite.close();
@@ -292,7 +292,7 @@ test("lets everybody go on who has written in a database from before there was a
 
     old.close();
 
-    const opened = openLocal(file, OWNER, seed);
+    const opened = openLocal(file, OWNER, sampleSeed);
     const people = opened.sqlite.query("SELECT email, role, name, is_off, seen, preferences FROM people").all();
 
     opened.sqlite.close();

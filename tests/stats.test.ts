@@ -1,36 +1,25 @@
 // Counts what the lessons lack, and shows it to those who are signed in.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
+import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { sampleReaders } from "../scripts/content/sample-readers.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import { sampleLessons } from "../scripts/content/sample.ts";
 import { type LessonBlock, type LessonStats } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { lessonStats } from "../src/studio/server/stats.ts";
 import type { VisitLog } from "../src/studio/server/visits.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const [first] = sampleLessons;
 const PATH = first!.path;
 
-let folder = "";
 let db: LocalDatabase;
 
 beforeEach(() => {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
-    db = openLocal(join(folder, "studio.sqlite"), OWNER, () => ({
-        lessons: sampleLessons,
-        settings: sampleSettings,
-        pictures: samplePictures,
-    }));
+    db = openSample(OWNER);
 });
 
-afterEach(() => {
-    db.sqlite.close();
-    rmSync(folder, { recursive: true, force: true });
-});
+afterEach(() => db.sqlite.close());
 
 const paragraph = (vi: string, en: string | null): LessonBlock => ({
     type: "paragraph",

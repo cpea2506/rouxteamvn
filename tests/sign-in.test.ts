@@ -1,18 +1,16 @@
 // Lets in who knows the password and nobody else, and keeps them in until they leave or somebody ends it.
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { accountsIn, changesOf, newerThan, sqlFor, type Known } from "../scripts/content/accounts.ts";
-import { openLocal, type LocalDatabase } from "../scripts/content/local-database.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import type { LocalDatabase } from "../scripts/content/local-database.ts";
+import { samplePictures } from "../scripts/content/sample.ts";
 import type { Me, Member } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import type { Database as Racing } from "../src/studio/server/drafts.ts";
 import { SignIn, cookieOf } from "../src/studio/server/sign-in.ts";
 import worker from "../src/studio/server/worker.ts";
 import { isWeak, MIN_PASSWORD, newPassword, proofOf } from "../src/studio/shared/password.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const WRITER = "writer@example.com";
@@ -20,26 +18,14 @@ const DAY = 86_400_000;
 /** What the browser sends for a password, which only has to look like one here. */
 const proof = (letter: string): string => letter.repeat(43);
 
-let folder = "";
 let db: LocalDatabase;
 
-const openAt = (name: string): LocalDatabase =>
-    openLocal(join(folder, name), OWNER, () => ({
-        lessons: sampleLessons,
-        settings: sampleSettings,
-        pictures: samplePictures,
-    }));
-
 beforeEach(async () => {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
-    db = openAt("web.sqlite");
+    db = openSample(OWNER);
     await asOwner("people/add", { email: WRITER, role: "editor", name: "Minh", proof: proof("a") });
 });
 
-afterEach(() => {
-    db.sqlite.close();
-    rmSync(folder, { recursive: true, force: true });
-});
+afterEach(() => db.sqlite.close());
 
 const init = (body: unknown, headers: Record<string, string> = {}): RequestInit =>
     body === undefined
@@ -390,7 +376,7 @@ describe("copying accounts to the web", () => {
     };
 
     test("adds who has a password, once, and leaves out the account of the own computer", async () => {
-        const own = openAt("own.sqlite");
+        const own = openSample(OWNER);
 
         db.sqlite.run("DELETE FROM people WHERE email = ?", [WRITER]);
         expect(push(own.sqlite, db.sqlite)).toEqual([]);
@@ -398,7 +384,7 @@ describe("copying accounts to the web", () => {
     });
 
     test("lets the new person sign in, also with a quote in the name", async () => {
-        const own = openAt("own.sqlite");
+        const own = openSample(OWNER);
         const request = init({ email: "ha@example.com", role: "publisher", name: "Hà O'Hara", proof: proof("h") });
 
         await answer(new Request("https://studio.test/api/people/add", request), { ...host(), db: own, email: OWNER });
@@ -426,7 +412,7 @@ describe("copying accounts to the web", () => {
     });
 
     test("never replaces a password that was set later on the web", async () => {
-        const own = openAt("own.sqlite");
+        const own = openSample(OWNER);
         const add = { email: WRITER, role: "editor", name: "", proof: proof("o") };
 
         await answer(new Request("https://studio.test/api/people/add", init(add)), {

@@ -1,55 +1,30 @@
 // Lets two people work on the lessons at once, and tries what each of them may do.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { openLocal, publishedIn, type LocalDatabase } from "../scripts/content/local-database.ts";
+import { publishedIn, type LocalDatabase } from "../scripts/content/local-database.ts";
 import { totalsIn } from "../scripts/content/published.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import { sampleLessons } from "../scripts/content/sample.ts";
 import type { Lesson, LessonBlock, LessonLink, Me, Member, SaveResult } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { Lessons } from "../src/studio/server/database.ts";
 import { People } from "../src/studio/server/people.ts";
 import { checked } from "../src/studio/server/rules.ts";
 import { merged, mergedLesson } from "../src/studio/shared/merge.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const WRITER = "writer@example.com";
 const PATH = "fb/ghep-canh";
 
-let folder = "";
 let db: LocalDatabase;
 let rebuilds = 0;
 
-/** Opens a database in a folder of its own, filled with the sample lessons or from a copy. */
-async function start(copy?: Uint8Array): Promise<void> {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
-    const file = join(folder, "lessons.sqlite");
-
-    if (copy) {
-        await Bun.write(file, copy);
-    }
-
-    db = openLocal(file, OWNER, () => ({ lessons: sampleLessons, settings: sampleSettings, pictures: samplePictures }));
-}
-
-function stop(): void {
-    db.sqlite.close();
-    rmSync(folder, { recursive: true, force: true });
-}
-
-// Filling a database takes a while, so each test copies one.
-await start();
-db!.sqlite.query("INSERT INTO people (email, role) VALUES (?, 'editor')").run(WRITER);
-const image = db!.sqlite.serialize();
-
-stop();
-
-beforeEach(async () => {
-    await start(image);
+beforeEach(() => {
+    db = openSample(OWNER);
+    db.sqlite.query("INSERT INTO people (email, role) VALUES (?, 'editor')").run(WRITER);
     rebuilds = 0;
 });
-afterEach(stop);
+
+afterEach(() => db.sqlite.close());
 
 const ask = async <T>(email: string, path: string, body?: unknown): Promise<T> => {
     const request = new Request(`http://studio.test/api/${path}`, {

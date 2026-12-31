@@ -1,14 +1,12 @@
 // Lets people see who else is there and who made a page, without showing more of them than a name.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { openLocal, publishedIn, type LocalDatabase } from "../scripts/content/local-database.ts";
-import { sampleLessons, samplePictures, sampleSettings } from "../scripts/content/sample.ts";
+import { publishedIn, type LocalDatabase } from "../scripts/content/local-database.ts";
+import { samplePictures } from "../scripts/content/sample.ts";
 import type { Beat, Company, Lesson, LessonLink, Me, Member, PersonChange, SaveResult } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { heard } from "../src/studio/server/presence.ts";
 import { creditsOf } from "../src/studio/shared/pages.ts";
+import { openSample } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";
 const WRITER = "writer@example.com";
@@ -16,23 +14,14 @@ const PATH = "fb/ghep-canh";
 /** What a browser sends for a password. */
 const PROOF = "p".repeat(43);
 
-let folder = "";
 let db: LocalDatabase;
 
 beforeEach(async () => {
-    folder = mkdtempSync(join(tmpdir(), "roux-"));
-    db = openLocal(join(folder, "lessons.sqlite"), OWNER, () => ({
-        lessons: sampleLessons,
-        settings: sampleSettings,
-        pictures: samplePictures,
-    }));
+    db = openSample(OWNER);
     await ask(OWNER, "people/add", { email: WRITER, role: "editor", proof: PROOF });
 });
 
-afterEach(() => {
-    db.sqlite.close();
-    rmSync(folder, { recursive: true, force: true });
-});
+afterEach(() => db.sqlite.close());
 
 async function ask<T>(email: string, path: string, body?: unknown): Promise<T> {
     const init = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
