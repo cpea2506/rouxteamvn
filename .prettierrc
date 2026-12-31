@@ -1,5 +1,4 @@
 {
-    "singleQuote": false,
     "tabWidth": 4,
     "printWidth": 120,
     "plugins": ["prettier-plugin-curly", "prettier-plugin-svelte"]

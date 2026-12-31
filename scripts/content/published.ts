@@ -93,7 +93,7 @@ export const publishedPictures = (): Picture[] =>
     }));
 
 /** Returns the path a page is opened at, which the home page does without. */
-export const addressOf = (path: string): string => (path === HOME ? "" : path);
+const addressOf = (path: string): string => (path === HOME ? "" : path);
 
 export const publishedBundles = (lessons: PublishedLesson[]): PageBundle[] =>
     lessons.map(({ path, created, creator = "", maintainer = "", content }) =>

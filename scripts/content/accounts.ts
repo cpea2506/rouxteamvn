@@ -3,7 +3,7 @@ import type { Database as Sqlite } from "bun:sqlite";
 import type { Role } from "../../src/studio/lessons.ts";
 
 /** An account with what its password is checked against, which nobody can turn back into the password. */
-export interface Account {
+interface Account {
     email: string;
     role: Role;
     name: string;

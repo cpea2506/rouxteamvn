@@ -5,7 +5,7 @@ import { forAdmins } from "./guide.ts";
 import type { Topic } from "./topics.ts";
 
 /** A situation, and what happens in it. */
-export interface Case {
+interface Case {
     isForAdmins?: boolean;
     when: Localized<string>;
     then: Localized<string>;

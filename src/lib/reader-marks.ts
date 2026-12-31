@@ -14,7 +14,7 @@ export const toggledMark = (marks: ReadonlySet<string>, id: string): string =>
     JSON.stringify(marks.has(id) ? [...marks].filter((each) => each !== id) : [...marks, id]);
 
 /** The marks of a reader, by the ids of the cubes. */
-export interface Marks {
+interface Marks {
     favourites: readonly string[];
     learned: readonly string[];
 }

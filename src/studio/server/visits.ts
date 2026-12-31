@@ -91,7 +91,7 @@ const BROWSERS: [string, RegExp][] = [
 
 export const browserOf = (agent: string): string => BROWSERS.find(([, sign]) => sign.test(agent))?.[0] ?? OTHER;
 
-export function deviceOf(agent: string, hasTouch: boolean): Device {
+function deviceOf(agent: string, hasTouch: boolean): Device {
     const isTablet = /iPad|Tablet/.test(agent) || (agent.includes("Android") && !agent.includes("Mobile"));
 
     if (isTablet || (hasTouch && agent.includes("Macintosh"))) {

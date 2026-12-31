@@ -85,7 +85,7 @@ export function loadBundle(path: string): Promise<PageBundle | undefined> {
 const localizedPages = new WeakMap<PageBundle, Partial<Localized<Page>>>();
 
 /** Returns a page in the language of the reader, which stays the same object as long as both do. */
-export function pageOf(bundle: PageBundle): Page {
+function pageOf(bundle: PageBundle): Page {
     const { locale } = i18n;
     const pages = localizedPages.get(bundle) ?? {};
 

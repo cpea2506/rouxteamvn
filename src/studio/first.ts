@@ -12,7 +12,7 @@ export interface Trial {
     hasRead: boolean;
 }
 
-export interface Step {
+interface Step {
     name: Localized<string>;
     how: Localized<string>;
     /** Moves to type in this step. */

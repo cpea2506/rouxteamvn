@@ -9,11 +9,6 @@
     import { route } from "./router.svelte.ts";
     import { barsEnd, isBehindBars } from "./scroll.ts";
 
-    /** What browsers take already and the types of TypeScript 5 do not know yet. */
-    interface Opener {
-        showPopover(options: { source: HTMLElement }): void;
-    }
-
     const ANCHOR = "anchor-name";
     /** Pause before the cube opens, so a pointer that passes by brings up none. */
     const PAUSE = 250;
@@ -51,7 +46,7 @@
         openings += 1;
         bars = barsEnd();
         // Knowing its button, the browser leads the Tab key from there into the cube.
-        (panel as unknown as Opener | undefined)?.showPopover({ source: next });
+        panel?.showPopover({ source: next });
     }
 
     function onHover(event: PointerEvent): void {

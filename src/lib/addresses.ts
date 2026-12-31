@@ -5,7 +5,7 @@ import { LOCALES, SOURCE, TRANSLATIONS, localized, type Locale, type Localized }
 /** Address of each page by its path, without slashes around it. */
 export type Addresses = Localized<Record<string, string>>;
 
-export interface Named {
+interface Named {
     path: string;
     title: Partial<Localized<string>>;
 }

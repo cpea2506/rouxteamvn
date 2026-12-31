@@ -10,6 +10,6 @@ const read = <T>(file: string) => JSON.parse(readFileSync(new URL(file, APP), "u
 // The JSON is typed by shape only, so the cast to the page types lives here once.
 const { titles } = read<SiteIndex>("index.json");
 
-export const bundles = Object.keys(titles[SOURCE]).map((path) => read<PageBundle>(`pages/${stemOf(path)}.json`));
+const bundles = Object.keys(titles[SOURCE]).map((path) => read<PageBundle>(`pages/${stemOf(path)}.json`));
 
 export const pages: Record<string, Page> = Object.fromEntries(bundles.map(({ page }) => [page.path, page]));

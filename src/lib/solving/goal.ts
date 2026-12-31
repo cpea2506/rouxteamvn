@@ -149,7 +149,7 @@ function middlesOf(pieces: readonly number[]): string[] {
     );
 }
 
-export interface Look {
+interface Look {
     initial: Facelets;
     /** Whether most of what is to be solved belongs on the right. */
     isRight: boolean;

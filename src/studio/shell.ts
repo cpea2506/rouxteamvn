@@ -5,7 +5,7 @@ import type { LessonEditor } from "./editor.svelte.ts";
 import type { Session } from "./session.svelte.ts";
 
 /** What the pages of Studio share with the lesson that stays open behind them. */
-export interface Shell {
+interface Shell {
     session: Session;
     site: WidgetSite;
     /** What is tried out in the guide and as a first lesson, which is never saved. */

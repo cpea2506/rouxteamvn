@@ -62,7 +62,7 @@ export interface Sample {
     blocks: LessonBlock[];
 }
 
-export interface Entry extends Audience {
+interface Entry extends Audience {
     id: Topic;
     name: Localized<string>;
     purpose: Localized<string>;

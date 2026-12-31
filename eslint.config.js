@@ -3,7 +3,7 @@ import js from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
 import prettier from "eslint-config-prettier/flat";
 import svelte from "eslint-plugin-svelte";
-import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
+import { defineConfig, includeIgnoreFile } from "eslint/config";
 import globals from "globals";
 import ts from "typescript-eslint";
 
@@ -32,7 +32,6 @@ const paddingInSvelte = {
 
 export default defineConfig(
     includeIgnoreFile(fileURLToPath(new URL(".gitignore", import.meta.url))),
-    globalIgnores(["src/content/"]),
     js.configs.recommended,
     ts.configs.recommendedTypeChecked,
     svelte.configs.recommended,
