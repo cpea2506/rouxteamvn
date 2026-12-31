@@ -85,6 +85,8 @@
         mode?: ViewMode;
         /** Shows a picture of the start, with nothing to press or to turn. */
         still?: boolean;
+        /** Always names the sides, which other cubes do only while somebody uses them. */
+        isLettered?: boolean;
     }
 
     let {
@@ -103,6 +105,7 @@
         camera = $bindable(),
         mode = $bindable(),
         still = false,
+        isLettered = false,
     }: Props = $props();
 
     let canvas = $state<HTMLCanvasElement>();
@@ -150,6 +153,16 @@
 
     /** From 0 in the corner opposite the back view to 1 in the middle, where the cube glides without it. */
     const centring = new Tween(untrack(middle), { easing: cubicOut });
+
+    let isPointed = $state(false);
+    let isFocused = $state(false);
+    let isTouched = false;
+
+    /** How clearly the letters of the sides show, since a page full of them is hard to read. */
+    const lettering = new Tween(
+        untrack(() => Number(isLettered)),
+        { easing: cubicOut },
+    );
 
     const spin = new Spin(rotateBy);
     const grab = new Grab(spin, rotateBy);
@@ -218,6 +231,7 @@
             isSeeThrough: activeMode === "see-through",
             held,
             next: isAiming ? [{ ...pointing, from: held, to: aim! }] : [],
+            lettered: lettering.current,
         });
 
         if (backCanvas && activeMode === "back") {
@@ -378,9 +392,27 @@
     });
 
     $effect(() => {
-        void [activeMode, arrows, editor?.held, centring.current, stickers.colors, stickers.style];
+        const next = Number(isLettered || isPointed || isFocused);
+
+        // A page can hold hundreds of cubes, and none has to start by fading to where it is.
+        if (lettering.target !== next) {
+            void lettering.set(next, { duration: isCalm() ? 0 : GLIDE_MS });
+        }
+    });
+
+    $effect(() => {
+        void [activeMode, arrows, editor?.held, centring.current, lettering.current, stickers.colors, stickers.style];
         untrack(draw);
     });
+
+    function onEnter({ pointerType }: PointerEvent): void {
+        isPointed = true;
+        isTouched = pointerType === "touch";
+    }
+
+    /** Goes on with the letters after a tap, while a mouse that has left takes them along. */
+    const onFocus = ({ target }: FocusEvent): void =>
+        void (isFocused = isTouched || (target as Element).matches(":focus-visible"));
 
     function takeOver(): void {
         playback.takeOver();
@@ -559,7 +591,16 @@
     </div>
 {/snippet}
 
-<div class={["cube-view", size, { still }]} bind:this={root} role="group" aria-label={label}>
+<div
+    class={["cube-view", size, { still }]}
+    bind:this={root}
+    role="group"
+    aria-label={label}
+    onpointerenter={onEnter}
+    onpointerleave={() => (isPointed = false)}
+    onfocusin={onFocus}
+    onfocusout={() => (isFocused = false)}
+>
     <div class="stage">
         {#if still}
             <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
@@ -570,7 +611,7 @@
                 bind:this={canvas}
                 tabindex="0"
                 role="application"
-                aria-label={`${label}. ${t("cubeHelp")}`}
+                aria-label={`${label}. ${hasMoves ? `${t("cubePlayHelp")} ` : ""}${t("cubeHelp")}`}
                 onpointerdown={onPointerDown}
                 onpointermove={onPointerMove}
                 onpointerup={endDrag}

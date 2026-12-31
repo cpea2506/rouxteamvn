@@ -257,8 +257,8 @@ const vi = {
     controls: "Điều khiển",
     moves: "Các bước xoay",
     cube: "Rubik",
-    cubeHelp:
-        "Kéo để xoay rubik. Phím cách: phát hoặc tạm dừng. Phím mũi tên: lùi hoặc tiến một bước. Shift + mũi tên: xoay rubik.",
+    cubeHelp: "Kéo hoặc Shift + mũi tên: xoay rubik.",
+    cubePlayHelp: "Phím cách: phát hoặc tạm dừng. Phím mũi tên: lùi hoặc tiến một bước.",
 
     trainerQuestion: "Đây là trường hợp nào?",
     trainerSets: "Bộ câu hỏi",
@@ -386,8 +386,8 @@ const en: Record<MessageKey, string> = {
     controls: "Controls",
     moves: "Moves",
     cube: "Cube",
-    cubeHelp:
-        "Drag to rotate the cube. Space: play or pause. Arrow keys: step through moves. Shift + arrow keys: rotate the cube.",
+    cubeHelp: "Drag or Shift + arrow keys: rotate the cube.",
+    cubePlayHelp: "Space: play or pause. Arrow keys: step through moves.",
 
     trainerQuestion: "Which case is this?",
     trainerSets: "Question set",

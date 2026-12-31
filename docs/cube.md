@@ -61,6 +61,12 @@ A case is stored as moves, never as a drawn position. Without a scramble, its st
 inverted algorithm applied, so the picture and the moves cannot disagree. With a scramble, the start is what the
 scramble gives, and Studio warns when the algorithm does not solve it.
 
+## How to hold it
+
+The letters of the sides in sight stand beside the cube, with `F` in bold. They are always there on the small cube that a
+name opens. Every other cube shows them only while somebody points at it, turns it or moves to it by keyboard, since a
+page can hold hundreds.
+
 ## Drawing
 
 `drawCube` runs these steps for each frame.

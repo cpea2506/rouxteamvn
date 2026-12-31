@@ -69,7 +69,14 @@
 <div class="spot" popover="auto" bind:this={panel}>
     {#if name}
         {#key name}
-            <CubeView initial={cubeWith(name)} view={viewOf(name)} label={name} mode="see-through" showMoves={false} />
+            <CubeView
+                initial={cubeWith(name)}
+                view={viewOf(name)}
+                label={name}
+                mode="see-through"
+                showMoves={false}
+                isLettered
+            />
         {/key}
         <ul>
             {#each faces as face}
