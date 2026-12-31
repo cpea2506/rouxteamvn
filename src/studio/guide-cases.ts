@@ -1,7 +1,8 @@
 // Tells what Studio does where somebody might expect something else, topic by topic.
 import { MAX_COLUMNS } from "../lib/content/types.ts";
 import type { Localized } from "../lib/types.ts";
-import { forAdmins, type Topic } from "./guide.ts";
+import { forAdmins } from "./guide.ts";
+import type { Topic } from "./topics.ts";
 
 /** A situation, and what happens in it. */
 export interface Case {

@@ -1,8 +1,8 @@
 <script lang="ts">
     import Icon from "../lib/Icon.svelte";
     import { href } from "../lib/router.svelte.ts";
-    import { guideAt, type Topic } from "./guide.ts";
     import { say } from "./messages.ts";
+    import { guideAt, type Topic } from "./topics.ts";
 
     interface Props {
         topic: Topic;

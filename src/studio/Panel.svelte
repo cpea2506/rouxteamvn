@@ -20,7 +20,7 @@
     import { cubeOf, cubesIn, widgetOf } from "./document.ts";
     import { MAX_TITLE, twinOf } from "./draft.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
-    import type { Topic } from "./guide.ts";
+    import type { Topic } from "./topics.ts";
     import type { LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
     import { PAGE_TABS, panel } from "./panel.svelte.ts";

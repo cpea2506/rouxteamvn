@@ -75,7 +75,8 @@ nothing is saved, beside a list of what the tool can be set to. That list is rea
 [`settings.ts`](../src/studio/settings.ts) and the types, so a new field or choice is in it without more work.
 It leaves out what explains itself where it is used. What is wrapped in `forAdmins` shows only to administrators.
 [`guide.ts`](../src/studio/guide.ts) holds the examples, when to use the tool, how, and what happens then, in chapters
-that follow where the controls are. [`guide-cases.ts`](../src/studio/guide-cases.ts) tells what may surprise somebody.
+that follow where the controls are. [`topics.ts`](../src/studio/topics.ts) names its pages, which links to them need
+while the guide itself only loads once it is opened. [`guide-cases.ts`](../src/studio/guide-cases.ts) tells what may surprise somebody.
 A test fails when a part has none of these, or when a control of the toolbar, the panel or the list is not mentioned.
 
 It opens on a first lesson, in six steps from an empty page to a cube that plays. The steps are in
@@ -115,15 +116,15 @@ leaves when that did not work or is turned off.
 
 ## Adding to it
 
-| New                      | Where                                                                                                                               |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Choice in a field        | Its list in `types.ts` or `widgets.ts`, its two names in `messages.ts` and its style                                                |
-| Kind of motion           | Its name and frames in `content/motion.ts`, its two names in `messages.ts`                                                          |
-| Colour                   | `content/palette.ts`, its two names in `messages.ts`                                                                                |
-| Setting of Studio        | `preferences.ts` and its two names in `messages.ts`, with a help text unless it is plain                                            |
-| Shortcut                 | `shortcuts.ts`, what it does in `plugins.ts` or `Studio.svelte`, and `ShortcutList`                                                 |
-| Part with a form         | `content/widgets.ts`, a component in `src/lib/widgets/`, `settings.ts`, `icons.ts`, and an entry in `guide.ts` and `guide-cases.ts` |
-| Practice for another set | Nothing in code. The part takes any lesson, and its answers, words and hints are typed in                                           |
+| New                      | Where                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Choice in a field        | Its list in `types.ts` or `widgets.ts`, its two names in `messages.ts` and its style                                                             |
+| Kind of motion           | Its name and frames in `content/motion.ts`, its two names in `messages.ts`                                                                       |
+| Colour                   | `content/palette.ts`, its two names in `messages.ts`                                                                                             |
+| Setting of Studio        | `preferences.ts` and its two names in `messages.ts`, with a help text unless it is plain                                                         |
+| Shortcut                 | `shortcuts.ts`, what it does in `plugins.ts` or `Studio.svelte`, and `ShortcutList`                                                              |
+| Part with a form         | `content/widgets.ts`, a component in `src/lib/widgets/`, `settings.ts`, `icons.ts`, and an entry in `topics.ts`, `guide.ts` and `guide-cases.ts` |
+| Practice for another set | Nothing in code. The part takes any lesson, and its answers, words and hints are typed in                                                        |
 
 | File                                                   | What it does                                   |
 | ------------------------------------------------------ | ---------------------------------------------- |

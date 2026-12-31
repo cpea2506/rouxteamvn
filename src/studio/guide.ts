@@ -17,47 +17,17 @@ import {
     type PagePart,
     type Run,
 } from "../lib/content/types.ts";
-import { SOURCE, type Localized } from "../lib/types.ts";
-import { slug } from "../lib/text.ts";
+import type { Localized } from "../lib/types.ts";
 import { CUBE_SIZES } from "../lib/cube/model.ts";
 import { STILL } from "../lib/content/motion.ts";
 import { PLACEHOLDER } from "../lib/content/values.ts";
 import type { WidgetKind } from "../lib/content/widgets.ts";
-import { OWN_PAGES } from "./addresses.ts";
 import { BUTTON_FIELDS } from "./buttons.ts";
 import { CORNERS, SCOPES, draftOf, fieldsOf, type CubeDraft } from "./draft.ts";
 import type { CubeBlock, LessonBlock } from "./lessons.ts";
 import type { StudioKey } from "./messages.ts";
+import { NAMES, type Topic } from "./topics.ts";
 import { ARROW, CREDITS, MOTION, SETTINGS, WIDGETS, tidiedAll, type Field, type Fields } from "./settings.ts";
-
-/** The first page of the guide, which leads through a whole lesson, by its address. */
-export const FIRST = "lam-thu-bai-dau-tien";
-
-/** Pages of the guide, named after what they are about. */
-export type Topic =
-    | Exclude<WidgetKind, "divider">
-    | "text"
-    | "link"
-    | "list"
-    | "cube"
-    | "arrow"
-    | "columns"
-    | "steps"
-    | "motion"
-    | "picture"
-    | "embed"
-    | "values"
-    | "page"
-    | "blocks"
-    | "languages"
-    | "lessons"
-    | "publish"
-    | "reports"
-    | "stats"
-    | "tasks"
-    | "people"
-    | "account"
-    | "site";
 
 /** Set for what only administrators can do, which nobody else is told about. */
 interface Audience {
@@ -253,7 +223,7 @@ const PARTS: Record<PagePart, Localized<string>> = {
 export const ENTRIES: Entry[] = [
     {
         id: "text",
-        name: w("Chữ", "Text"),
+        name: NAMES.text,
         purpose: w(
             "Kiểu chữ cho biết dòng nào là tiêu đề, dòng nào là lời giải thích, dòng nào là công thức.",
             "Text styles show which line is a heading, which one is an explanation and which one is an algorithm.",
@@ -370,7 +340,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "link",
-        name: w("Liên kết", "Links"),
+        name: NAMES.link,
         purpose: w(
             "Đưa người xem từ một chữ tới bài khác, một mục trong bài hoặc một trang web khác.",
             "Lead readers from a word to another lesson, a part of one, or another website.",
@@ -418,7 +388,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "list",
-        name: w("Danh sách", "Lists"),
+        name: NAMES.list,
         purpose: w(
             "Dùng dấu đầu dòng cho các ý ngang nhau, và số cho việc phải làm theo thứ tự.",
             "Use bullets for points of equal weight, and numbers for steps done in order.",
@@ -483,7 +453,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "cube",
-        name: w("Rubik", "Cubes"),
+        name: NAMES.cube,
         purpose: w(
             "Rubik mà người xem xoay được và chạy từng bước, luôn khớp với công thức của nó.",
             "A cube that readers can rotate and play move by move. It always matches its algorithm.",
@@ -605,7 +575,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "arrow",
-        name: w("Mũi tên", "Arrows"),
+        name: NAMES.arrow,
         purpose: w(
             "Mũi tên cho biết viên nào di chuyển tới đâu, hoặc chỗ nào cần chú ý.",
             "An arrow shows where a piece goes, or where to look.",
@@ -665,7 +635,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "columns",
-        name: w("Cột", "Columns"),
+        name: NAMES.columns,
         purpose: w(
             "Cột giúp xếp chữ và rubik cạnh nhau hoặc thành từng hàng.",
             "Columns arrange text and cubes side by side or in rows.",
@@ -734,7 +704,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "steps",
-        name: w("Các bước", "Steps"),
+        name: NAMES.steps,
         purpose: w(
             "Một danh sách các bước, bấm vào bước nào thì hiện rubik của bước đó.",
             "A list of steps, where clicking a step shows its cube.",
@@ -795,7 +765,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "motion",
-        name: w("Hiệu ứng", "Animation"),
+        name: NAMES.motion,
         purpose: w(
             "Các phần trong cột hiện ra lần lượt khi người xem cuộn tới.",
             "The parts inside columns appear one after another as readers scroll to them.",
@@ -843,7 +813,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "buttons",
-        name: w("Nút bấm", "Buttons"),
+        name: NAMES.buttons,
         purpose: w(
             "Nút dẫn người xem tới việc nên làm tiếp theo.",
             "Buttons lead readers to what they should do next.",
@@ -890,7 +860,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "practice",
-        name: w("Luyện nhận biết", "Recognition practice"),
+        name: NAMES.practice,
         purpose: w(
             "Hỏi người xem về các rubik trong một bài, để họ nhận ra trường hợp nhanh hơn.",
             "Quizzes readers on the cubes of a lesson, so they recognise the cases faster.",
@@ -922,7 +892,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "solving",
-        name: w("Luyện giải từng phần", "Solving practice"),
+        name: NAMES.solving,
         purpose: w(
             "Cho người xem một scramble để giải một phần của rubik với số bước xoay ít nhất.",
             "Gives readers a scramble, so they solve a part of the cube in as few moves as possible.",
@@ -972,7 +942,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "favourites",
-        name: w("Công thức yêu thích", "Favourites"),
+        name: NAMES.favourites,
         purpose: w(
             "Hiện các công thức mà người xem đã đánh dấu sao. Danh sách được lưu trên thiết bị của họ.",
             "Shows the algorithms a reader has starred. The list is kept on their own device.",
@@ -988,7 +958,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "continue",
-        name: w("Đọc tiếp", "Continue reading"),
+        name: NAMES.continue,
         purpose: w(
             "Đưa người xem về bài và phần họ đang đọc dở. Chỗ đọc được lưu trên thiết bị của họ.",
             "Leads readers back to the lesson and the part where they stopped. The place is kept on their own device.",
@@ -1004,7 +974,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "picture",
-        name: w("Hình ảnh", "Pictures"),
+        name: NAMES.picture,
         purpose: w(
             "Hình cho thấy những gì rubik không thể hiện được, như cách đặt ngón tay.",
             "A picture shows what the cube cannot, such as finger placement.",
@@ -1033,7 +1003,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "embed",
-        name: w("Nhúng", "Embeds"),
+        name: NAMES.embed,
         purpose: w("Đưa một video hoặc một trang web vào giữa bài.", "Puts a video or a website inside a lesson."),
         when: w(
             "Khi đã có video quay cách xoay, hoặc một công cụ có sẵn trên trang web khác.",
@@ -1054,7 +1024,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "values",
-        name: w("Số liệu", "Site numbers"),
+        name: NAMES.values,
         purpose: w(
             "Chèn một con số do trang web tự đếm nên luôn đúng.",
             "Inserts a number that the site counts itself, so it is always up to date.",
@@ -1091,7 +1061,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "page",
-        name: w("Tùy chọn của bài", "Lesson options"),
+        name: NAMES.page,
         purpose: w(
             "Tên trong menu, người viết và các thành phần quanh nội dung.",
             "The name in the menu, the authors and the elements around the content.",
@@ -1152,7 +1122,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "blocks",
-        name: w("Khối nội dung", "Blocks"),
+        name: NAMES.blocks,
         purpose: w(
             "Mỗi đoạn chữ, rubik hay hình là một khối mà bạn thêm, di chuyển và nhân bản được.",
             "Every paragraph, cube or picture is a block that you can add, move and duplicate.",
@@ -1198,7 +1168,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "languages",
-        name: w("Hai ngôn ngữ", "Two languages"),
+        name: NAMES.languages,
         purpose: w(
             "Mỗi bài có bản tiếng Việt và bản tiếng Anh, dùng chung rubik, hình và bố cục.",
             "Each lesson has a Vietnamese and an English version that share cubes, pictures and layout.",
@@ -1220,7 +1190,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "lessons",
-        name: w("Danh sách bài", "Lesson list"),
+        name: NAMES.lessons,
         purpose: w(
             "Tất cả các trang, theo đúng thứ tự người xem thấy trong menu.",
             "All pages, in the same order as the menu on the site.",
@@ -1259,7 +1229,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "publish",
-        name: w("Lưu và đăng", "Saving and publishing"),
+        name: NAMES.publish,
         purpose: w(
             "Lưu để giữ một bản nháp mà cả nhóm thấy. Quản trị viên đăng bản đó lên trang web.",
             "Save keeps a draft for the team. An administrator publishes it on the site.",
@@ -1296,7 +1266,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "reports",
-        name: w("Phản hồi", "Reader reports"),
+        name: NAMES.reports,
         purpose: w(
             "Gom những lỗi và góp ý mà người xem gửi từ trang web vào một chỗ.",
             "Collects the mistakes and suggestions that readers send from the site.",
@@ -1328,7 +1298,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "stats",
-        name: w("Thống kê", "Statistics"),
+        name: NAMES.stats,
         purpose: w(
             "Cho biết trang nào được xem nhiều và bài nào còn việc cần làm.",
             "Shows which pages are read most and which lessons still need work.",
@@ -1359,7 +1329,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "tasks",
-        name: w("Việc cần làm", "To-do"),
+        name: NAMES.tasks,
         purpose: w(
             "Giữ ghi chú về những việc cần làm ở một chỗ cho cả nhóm.",
             "Keeps notes of what there is to do in one place for the whole team.",
@@ -1391,7 +1361,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "people",
-        name: w("Làm cùng nhau", "Working together"),
+        name: NAMES.people,
         purpose: w(
             "Cho biết ai đang trực tuyến, họ ở bài nào và đang sửa khối nào.",
             "Shows who is online, which lesson they are in and which block they are editing.",
@@ -1427,7 +1397,7 @@ export const ENTRIES: Entry[] = [
     },
     {
         id: "account",
-        name: w("Tài khoản và cài đặt", "Account and settings"),
+        name: NAMES.account,
         purpose: w(
             "Tên hiển thị, mật khẩu và những cài đặt chỉ dành cho Studio của bạn.",
             "Your display name, your password and the settings of your own Studio.",
@@ -1464,7 +1434,7 @@ export const ENTRIES: Entry[] = [
     {
         isForAdmins: true,
         id: "site",
-        name: w("Menu và chân trang", "Menu and footer"),
+        name: NAMES.site,
         purpose: w(
             "Các liên kết có mặt trên mọi trang, ngoài danh sách bài.",
             "The links that stand on every page beside the lessons.",
@@ -1484,16 +1454,6 @@ export const ENTRIES: Entry[] = [
         properties: propertiesOf(SETTINGS.site),
     },
 ];
-
-/** Returns the last part of the address of a topic, which follows its name. */
-export const slugOf = ({ name }: Pick<Entry, "name">): string => slug(name[SOURCE]);
-
-/** Returns where the guide explains something, or leads through the first lesson. */
-export function guideAt(topic?: Topic): string {
-    const entry = ENTRIES.find(({ id }) => id === topic);
-
-    return `${OWN_PAGES.guide}/${entry ? slugOf(entry) : FIRST}`;
-}
 
 /** The topics by where their controls are, so what shares a panel or a bar stands together. */
 export const CHAPTERS: { name: Localized<string>; topics: Topic[] }[] = [

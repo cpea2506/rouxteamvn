@@ -11,6 +11,7 @@
     import SpotCube from "../lib/SpotCube.svelte";
     import Tooltip from "../lib/Tooltip.svelte";
     import { LessonPane } from "../lib/lesson-pane.svelte.ts";
+    import LoadFailed from "../lib/LoadFailed.svelte";
     import Pane from "../lib/Pane.svelte";
     import { Swipe } from "../lib/swipe.svelte.ts";
     import { addressesOf } from "../lib/addresses.ts";
@@ -21,7 +22,6 @@
     import ConfirmDialog from "./ConfirmDialog.svelte";
     import Crowd from "./Crowd.svelte";
     import EmbedMenu from "./EmbedMenu.svelte";
-    import Guide from "./Guide.svelte";
     import Header from "./Header.svelte";
     import Intro from "./Intro.svelte";
     import LessonTree from "./LessonTree.svelte";
@@ -36,14 +36,12 @@
     import SettingReview from "./SettingReview.svelte";
     import SettingsWindow from "./SettingsWindow.svelte";
     import SignIn from "./SignIn.svelte";
-    import StatsPage from "./StatsPage.svelte";
     import StudioPage from "./StudioPage.svelte";
     import Toolbar from "./Toolbar.svelte";
     import { isDropped } from "./carry.ts";
     import { blockIn, showCompany } from "./company.ts";
     import { LessonEditor } from "./editor.svelte.ts";
     import { addressOf, ownPageAt, pathAt, type OwnPage } from "./addresses.ts";
-    import { FIRST, guideAt } from "./guide.ts";
     import { isShut } from "./failures.ts";
     import { drawRest } from "./filling.ts";
     import { closeIntro, startIntro, stopOf } from "./intro.svelte.ts";
@@ -58,6 +56,7 @@
     import { creditsOf } from "./shared/pages.ts";
     import { AUTOSAVE_MS, Session } from "./session.svelte.ts";
     import { actionOf } from "./shortcuts.ts";
+    import { FIRST, guideAt } from "./topics.ts";
     import { widgetSiteOf } from "./widgets.ts";
 
     /** Name under which the browser keeps that the list was put away. */
@@ -97,6 +96,13 @@
     const topic = $derived(over.split("/")[1] ?? "");
     /** Whether a page of Studio is open to somebody the server knows, before which it has nothing to show. */
     const isShown = (page: OwnPage): boolean => apart === page && Boolean(session.me);
+
+    /** Whether the statistics were open once, after which they stay to keep what was chosen in them. */
+    let hasStats = $state(false);
+
+    $effect.pre(() => {
+        hasStats ||= isShown("stats");
+    });
 
     /** Set for an address that leads nowhere, which that of a page others deleted while it is open does not. */
     const isMissing = $derived(
@@ -773,16 +779,23 @@
 
     <main id="main" tabindex="-1" bind:this={main}>
         {#if apart === "guide"}
-            <Guide
-                editor={bench}
-                {trial}
-                id={topic}
-                lessons={session.menu}
-                {site}
-                isPublisher={session.isPublisher}
-                onreal={() => tree?.ask()}
-                onintro={introduce}
-            />
+            <!-- Mostly text that few open each day, so it loads apart from the editor. -->
+            {#await import("./Guide.svelte")}
+                <Skeleton kind="page" label={say("guide")} />
+            {:then { default: Guide }}
+                <Guide
+                    editor={bench}
+                    {trial}
+                    id={topic}
+                    lessons={session.menu}
+                    {site}
+                    isPublisher={session.isPublisher}
+                    onreal={() => tree?.ask()}
+                    onintro={introduce}
+                />
+            {:catch}
+                <LoadFailed />
+            {/await}
         {:else if isMissing}
             <StudioPage title={t("notFoundTitle")} note={t("notFoundText")} isOpen>
                 <a class="chip home" href={href("")}>{t("notFoundHome")}</a>
@@ -814,14 +827,22 @@
             onsettle={session.settleReport}
             onremove={removeReport}
         />
-        <StatsPage
-            isOpen={isShown("stats")}
-            lessons={session.menu}
-            stats={session.stats}
-            readers={session.readers}
-            onlessons={() => session.loadStats()}
-            onreaders={(span) => session.loadReaders(span)}
-        />
+        {#if hasStats}
+            {#await import("./StatsPage.svelte")}
+                {#if isShown("stats")}<Skeleton kind="page" label={say("stats")} />{/if}
+            {:then { default: StatsPage }}
+                <StatsPage
+                    isOpen={isShown("stats")}
+                    lessons={session.menu}
+                    stats={session.stats}
+                    readers={session.readers}
+                    onlessons={() => session.loadStats()}
+                    onreaders={(span) => session.loadReaders(span)}
+                />
+            {:catch}
+                {#if isShown("stats")}<LoadFailed />{/if}
+            {/await}
+        {/if}
         <!-- The lesson stays behind a form, because its editor needs its place. -->
         <div class={["tools", { scrolled: isScrolled }]}>
             <Toolbar

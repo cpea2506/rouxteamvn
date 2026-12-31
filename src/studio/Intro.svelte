@@ -2,7 +2,7 @@
     import { tick } from "svelte";
     import Icon from "../lib/Icon.svelte";
     import { href } from "../lib/router.svelte.ts";
-    import { guideAt } from "./guide.ts";
+    import { guideAt } from "./topics.ts";
     import { STOPS, closeIntro, intro, stopOf, type Stop } from "./intro.svelte.ts";
     import { say, type StudioKey } from "./messages.ts";
 

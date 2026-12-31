@@ -15,12 +15,13 @@
     import Told from "./Told.svelte";
     import TopicNav from "./TopicNav.svelte";
     import type { LessonEditor } from "./editor.svelte.ts";
-    import { CHAPTERS, ENTRIES, FIRST, slugOf, type Sample, type Topic } from "./guide.ts";
+    import { CHAPTERS, ENTRIES, type Sample } from "./guide.ts";
     import { CASES } from "./guide-cases.ts";
     import { PART_ICONS } from "./icons.ts";
     import type { LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
     import { nodes } from "./schema.ts";
+    import { FIRST, slugOf, type Topic } from "./topics.ts";
     import { findPicture } from "./widgets.ts";
 
     interface Props {
@@ -71,7 +72,7 @@
     const isTold = ({ isForAdmins }: { isForAdmins?: boolean }): boolean => isPublisher || !isForAdmins;
 
     const entries = $derived(ENTRIES.filter(isTold));
-    const entry = $derived(entries.find((each) => slugOf(each) === id));
+    const entry = $derived(entries.find((each) => slugOf(each.id) === id));
 
     const chapters = $derived([
         { name: "", topics: [{ id: FIRST, name: say("firstLesson"), icon: "steps" as IconName }] },
@@ -80,7 +81,7 @@
             topics: topics.flatMap((topic) =>
                 entries
                     .filter(({ id }) => id === topic)
-                    .map((each) => ({ id: slugOf(each), name: said(each.name), icon: ICONS[each.id] })),
+                    .map((each) => ({ id: slugOf(each.id), name: said(each.name), icon: ICONS[each.id] })),
             ),
         })),
     ]);
@@ -183,7 +184,7 @@
 </script>
 
 <div class="guide" style:--accent={sectionColor(undefined)}>
-    <TopicNav label={say("guide")} base={OWN_PAGES.guide} {chapters} current={entry ? slugOf(entry) : FIRST} />
+    <TopicNav label={say("guide")} base={OWN_PAGES.guide} {chapters} current={entry ? slugOf(entry.id) : FIRST} />
 
     <div class="topic">
         {#if !entry}

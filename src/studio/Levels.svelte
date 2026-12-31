@@ -1,7 +1,7 @@
 <script lang="ts" generics="Level extends string">
     import Icon from "../lib/Icon.svelte";
     import Help from "./Help.svelte";
-    import type { Topic } from "./guide.ts";
+    import type { Topic } from "./topics.ts";
     import { say } from "./messages.ts";
 
     interface Props {
