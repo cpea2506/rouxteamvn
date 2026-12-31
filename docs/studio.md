@@ -179,8 +179,8 @@ travel while they are typed, which would need a Durable Object with a WebSocket 
 
 ## Pages of Studio itself
 
-The guide, `To-do`, `Reader reports` and `Statistics` are pages beside the lessons, with an address that
-starts with `~` and follows the Vietnamese name in plain letters, such as `~cach-dung/cot`.
+The guide, `To-do`, `Reader reports` and `Statistics` are pages beside the lessons, with an
+English address such as `guide/columns`, which no lesson can take ([`src/lib/addresses.ts`](../src/lib/addresses.ts)).
 [`addresses.ts`](../src/studio/addresses.ts) lists them, and
 [`StudioPage.svelte`](../src/studio/StudioPage.svelte) is the frame around all but the guide. Each is a route in `studio/src/routes/`, while the lesson stays open
 behind it. The session keeps a note that is half written, so it is still there afterwards. An address that leads

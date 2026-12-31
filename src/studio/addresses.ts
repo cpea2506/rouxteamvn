@@ -1,18 +1,18 @@
-// Gives the pages of Studio addresses that follow their Vietnamese names, as those of lessons do.
+// Gives the pages of Studio their addresses, which are routes in `studio/src/routes/`.
 import { isSettingName, type SettingName } from "../lib/content/settings.ts";
 
-/** Pages of Studio itself, with a sign in front that no lesson has in its address. */
+/** Pages of Studio itself, whose addresses no lesson can have. */
 export const OWN_PAGES = {
-    guide: "~cach-dung",
-    tasks: "~viec-can-lam",
-    reports: "~phan-hoi",
-    stats: "~thong-ke",
+    guide: "guide",
+    tasks: "tasks",
+    reports: "reports",
+    stats: "statistics",
 } as const;
 
 export type OwnPage = keyof typeof OWN_PAGES;
 
 /** Pages of the site that are no lessons. Their names in the database stay what they are. */
-const SETTING_PAGES: Record<SettingName, string> = { site: "~menu-va-chan-trang" };
+const SETTING_PAGES: Record<SettingName, string> = { site: "menu-and-footer" };
 
 const named = <Name extends string>(pages: Record<Name, string>, address: string): Name | undefined =>
     (Object.keys(pages) as Name[]).find((name) => pages[name] === address);

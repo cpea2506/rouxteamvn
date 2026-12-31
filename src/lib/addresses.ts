@@ -11,7 +11,20 @@ export interface Named {
 }
 
 /** Addresses at the root of the site that something else has already. */
-const RESERVED = new Set<string>([...TRANSLATIONS, "studio", "site", "offline", "api", "media"]);
+const RESERVED = new Set<string>([
+    ...TRANSLATIONS,
+    "studio",
+    "site",
+    "offline",
+    "api",
+    "media",
+    // Pages of Studio, which opens every lesson at the address it has on the site.
+    "guide",
+    "tasks",
+    "reports",
+    "statistics",
+    "menu-and-footer",
+]);
 
 /** File names that Windows keeps for devices, which cannot be built there. */
 const DEVICES = /^(con|prn|aux|nul|com\d|lpt\d)$/;

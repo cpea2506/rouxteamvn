@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { addressesOf, isReserved, pageAt } from "../src/lib/addresses.ts";
+import { OWN_PAGES, addressOf } from "../src/studio/addresses.ts";
 
 const page = (path: string, vi: string, en = "") => ({ path, title: { vi, en } });
 
@@ -42,4 +43,10 @@ test("a page is found in the language that is open before the others", () => {
     expect(pageAt(addresses, "cube", "vi")).toEqual({ path: "one", locale: "vi" });
     expect(pageAt(addresses, "cube", "en")).toEqual({ path: "two", locale: "en" });
     expect(pageAt(addresses, "one", "vi")).toBeUndefined();
+});
+
+test("no lesson takes the address of a page of Studio", () => {
+    const own = [...Object.values(OWN_PAGES), addressOf("site")];
+
+    expect(own.filter((address) => !isReserved(address))).toEqual([]);
 });

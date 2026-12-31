@@ -1,11 +1,11 @@
 // Names the topics of the guide apart from what they say, which only loads once somebody opens it.
 import { slug } from "../lib/text.ts";
 import type { WidgetKind } from "../lib/content/widgets.ts";
-import { SOURCE, type Localized } from "../lib/types.ts";
+import type { Localized } from "../lib/types.ts";
 import { OWN_PAGES } from "./addresses.ts";
 
 /** The first page of the guide, which leads through a whole lesson, by its address. */
-export const FIRST = "lam-thu-bai-dau-tien";
+export const FIRST = "first-lesson";
 
 /** Pages of the guide, named after what they are about. */
 export type Topic =
@@ -63,8 +63,8 @@ export const NAMES: Record<Topic, Localized<string>> = {
     site: { vi: "Menu và chân trang", en: "Menu and footer" },
 };
 
-/** Returns the last part of the address of a topic, which follows its name. */
-export const slugOf = (topic: Topic): string => slug(NAMES[topic][SOURCE]);
+/** Returns the last part of the address of a topic, which follows its English name. */
+export const slugOf = (topic: Topic): string => slug(NAMES[topic].en);
 
 /** Returns where the guide explains something, or leads through the first lesson. */
 export const guideAt = (topic?: Topic): string => `${OWN_PAGES.guide}/${topic ? slugOf(topic) : FIRST}`;
