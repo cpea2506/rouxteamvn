@@ -16,6 +16,7 @@ const WORDS: Record<Exclude<Failure, "changed">, StudioKey> = {
     invalid: "failedInvalid",
     unfinished: "failedUnfinished",
     longCube: "failedLongCube",
+    unnamed: "failedUnnamed",
     build: "failedBuild",
     server: "failedServer",
     forbidden: "failedForbidden",
@@ -56,7 +57,7 @@ export const isUnsettling = (failure: Failure): boolean => UNSETTLING.has(failur
 const LISTING = new Set<Failure>(["linked", "linking"]);
 
 /** Failures of something that is only half written, which saving without being asked keeps quiet about. */
-const HALF_WRITTEN = new Set<Failure>(["invalid", "unfinished", "longCube"]);
+const HALF_WRITTEN = new Set<Failure>(["invalid", "unfinished", "longCube", "unnamed"]);
 
 export const isHalfWritten = (failure: Failure): boolean => HALF_WRITTEN.has(failure);
 

@@ -319,6 +319,7 @@ export type Failure =
     | "invalid"
     /** A part of the page lacks something. The detail names its kind and the empty fields. */
     | "unfinished"
+    | "unnamed"
     /** A cube has more moves than a browser can draw. */
     | "longCube"
     | "build"

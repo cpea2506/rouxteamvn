@@ -289,6 +289,10 @@ export function checked(path: string, content: Stored): Stored {
 
         checkFilled(blocks);
 
+        if (!title[SOURCE].trim()) {
+            throw new StudioError("unnamed");
+        }
+
         const unsafe = unsafePart(blocks);
 
         if (unsafe) {
