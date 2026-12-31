@@ -764,26 +764,29 @@
 
 <div class={["shell", { plain: form.path || isAside }]} style:--accent={accent}>
     <Pane {pane} class={stop === "list" ? "shown" : undefined}>
-        <LessonTree
-            bind:this={tree}
-            settings={session.pages}
-            lessons={session.menu}
-            accentOf={session.accentOf}
-            problem={session.alertText}
-            onask={() => (session.alert = undefined)}
-            path={isAside ? "" : session.path}
-            ownPage={apart}
-            opening={session.isBusy && requested !== session.path ? requested : ""}
-            others={presence.others}
-            {crowd}
-            canReorder={session.isPublisher}
-            onreorder={(paths) => session.reorder(paths)}
-            oncreate={create}
-            reports={presence.reports}
-            tasks={presence.tasks}
-            onsettings={() => settingsWindow?.show()}
-            onpublishall={session.isPublisher ? reviewAll : undefined}
-        />
+        <!-- A place of its own for who jumps from one part of the page to the next. -->
+        <section class="lessons" aria-label={say("lessons")}>
+            <LessonTree
+                bind:this={tree}
+                settings={session.pages}
+                lessons={session.menu}
+                accentOf={session.accentOf}
+                problem={session.alertText}
+                onask={() => (session.alert = undefined)}
+                path={isAside ? "" : session.path}
+                ownPage={apart}
+                opening={session.isBusy && requested !== session.path ? requested : ""}
+                others={presence.others}
+                {crowd}
+                canReorder={session.isPublisher}
+                onreorder={(paths) => session.reorder(paths)}
+                oncreate={create}
+                reports={presence.reports}
+                tasks={presence.tasks}
+                onsettings={() => settingsWindow?.show()}
+                onpublishall={session.isPublisher ? reviewAll : undefined}
+            />
+        </section>
     </Pane>
 
     <main id="main" tabindex="-1" bind:this={main}>
@@ -974,6 +977,11 @@
     .grip,
     .chip.details {
         display: none;
+    }
+
+    // Leaves the list and what is below it where the pane puts them.
+    .lessons {
+        display: contents;
     }
 
     .shell {

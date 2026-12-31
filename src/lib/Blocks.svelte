@@ -52,6 +52,8 @@
         <p class={block.align}><Runs runs={block.runs} /></p>
     {:else if block.type === "line"}
         {const count = $derived(counts && block.look === "big" ? countIn(block.runs) : undefined)}
+        <!-- Only a link can lead the focus here, never the Tab key. -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <p
             id={block.id}
             class={[block.look, block.align]}
