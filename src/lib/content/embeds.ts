@@ -25,8 +25,15 @@ function privatePlayer(src: string): string {
     return url.href;
 }
 
+interface Frame {
+    class: string;
+    sandbox?: string;
+    title?: string;
+    src: string;
+}
+
 /** Returns the attributes of the frame that shows a video or a website, whose limits have to come first. */
-export function frameOf(src: string) {
+export function frameOf(src: string): Frame {
     if (isPlayer(src)) {
         return { class: "embed", src: privatePlayer(src) };
     }

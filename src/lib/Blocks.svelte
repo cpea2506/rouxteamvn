@@ -101,7 +101,15 @@
         />
     {:else if block.type === "embed"}
         {const frame = $derived(frameOf(block.src))}
-        <iframe {title} {...frame} class={[frame.class, block.mark]} loading="lazy" allowfullscreen></iframe>
+        <!-- Named one by one for the same reason, with the limits before the address. -->
+        <iframe
+            class={[frame.class, block.mark]}
+            title={frame.title ?? title}
+            sandbox={frame.sandbox}
+            src={frame.src}
+            loading="lazy"
+            allowfullscreen
+        ></iframe>
     {:else if block.type === "gallery"}
         {const isRow = $derived(isList(block.figures))}
         <div class={["gallery", { alone: block.figures.length === 1, cases: isRow }]}>
