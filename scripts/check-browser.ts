@@ -463,7 +463,7 @@ const trials: Record<string, Trial> = {
         for (const name of ["~phan-hoi", "~thong-ke", "~viec-can-lam"]) {
             await page.locator(`a[href$="${name}/"]`).click();
             await page.locator(`a[href$="${name}/"][aria-current]`).waitFor();
-            await page.locator("main h1:visible").waitFor();
+            await page.locator("main .own h1").waitFor();
             expect(!(await page.locator("dialog[open]").count()), `${name} opens in a window`);
         }
 
@@ -487,7 +487,7 @@ const trials: Record<string, Trial> = {
 
         await openStudio(page, studio, playedLesson());
         await page.locator('a[href$="~viec-can-lam/"]').click();
-        await page.locator("main h1:visible").waitFor();
+        await page.locator("main .own h1").waitFor();
         await page.route("**/api/**", async (request) => {
             await Bun.sleep(300);
             await request.continue();
