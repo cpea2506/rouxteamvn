@@ -13,6 +13,7 @@ import { insertButton, removeButton, rowOf } from "./buttons.ts";
 import { TRANSLATED } from "./commands.ts";
 import { blocksOf, cubeOf, documentOf } from "./document.ts";
 import { draftOf, newCube, type CubeDraft } from "./draft.ts";
+import { drawRest, fill } from "./filling.ts";
 import { hints } from "./hints.ts";
 import { keepOriginals, nameHeadings, showBlocks, writtenIn } from "./incoming.ts";
 import { extrasOf, type Lesson, type SaveResult } from "./lessons.ts";
@@ -197,7 +198,7 @@ export class LessonEditor {
         this.history = lesson.history;
         this.leaveText();
         this.state = EditorState.create({ doc, plugins: [...pluginsOf(cubePrefixOf(path), doc), hints] });
-        this.view?.updateState(this.state);
+        fill(() => this.view?.updateState(this.state));
         this.remember(doc);
     }
 
@@ -370,6 +371,8 @@ export class LessonEditor {
         if (!view) {
             return;
         }
+
+        drawRest();
 
         const { selection } = view.state;
 

@@ -11,6 +11,7 @@ import type { WidgetSite } from "../lib/widgets/site.ts";
 import { isControl } from "./carry.ts";
 import CubeCard from "./CubeCard.svelte";
 import { cubeOf, widgetOf } from "./document.ts";
+import { drawSoon } from "./filling.ts";
 import { store } from "./lessons.ts";
 import { nodes } from "./schema.ts";
 import { say } from "./messages.ts";
@@ -77,7 +78,8 @@ const cube: NodeViewConstructor = (node, view, getPos): NodeView => {
     });
 
     const props = $state({ cube: cubeOf(node) });
-    const card = mount(CubeCard, { target: inner, props });
+    let card: ReturnType<typeof mount> | undefined;
+    const forget = drawSoon(() => (card = mount(CubeCard, { target: inner, props })));
     let shown = node;
 
     return {
@@ -98,7 +100,13 @@ const cube: NodeViewConstructor = (node, view, getPos): NodeView => {
         // Something dragged over a cube still lands beside its card.
         stopEvent: ({ type, target }) => !/^(drag|drop)/.test(type) && isControl(target),
         ignoreMutation: () => true,
-        destroy: () => void unmount(card),
+        destroy() {
+            forget();
+
+            if (card) {
+                void unmount(card);
+            }
+        },
     };
 };
 

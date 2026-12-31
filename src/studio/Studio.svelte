@@ -45,6 +45,7 @@
     import { addressOf, ownPageAt, pathAt, type OwnPage } from "./addresses.ts";
     import { FIRST, guideAt } from "./guide.ts";
     import { isShut } from "./failures.ts";
+    import { drawRest } from "./filling.ts";
     import { closeIntro, startIntro, stopOf } from "./intro.svelte.ts";
     import { HOME, store, type Person, type Report, type Task } from "./lessons.ts";
     import { addEmbed, addPictures, type Target } from "./media.ts";
@@ -395,6 +396,7 @@
             ? NodeSelection.create(doc, pos)
             : TextSelection.near(doc.resolve(pos + 1));
 
+        drawRest();
         view.dispatch(view.state.tr.setSelection(place));
         view.focus();
         const dom = view.nodeDOM(pos);
