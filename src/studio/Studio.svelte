@@ -813,6 +813,8 @@
             bind:this={page}
         >
             {#if !editor.layout?.hides?.includes("title")}
+                <!-- A field is no heading for somebody who listens to the page. -->
+                <h1 class="unseen">{editor.banner[i18n.locale] || say("heading")}</h1>
                 <textarea
                     class="title"
                     rows="1"
@@ -1056,6 +1058,10 @@
             visibility: hidden;
             height: 0;
         }
+    }
+
+    .unseen {
+        @include unseen;
     }
 
     // The large heading of the reading page, as a field.

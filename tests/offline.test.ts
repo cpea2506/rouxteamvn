@@ -21,6 +21,11 @@ const cacheOf = (store: Map<string, Response>) => ({
     match: async (key: string | Request) => store.get(addressOf(key))?.clone(),
     delete: async (key: string | Request) => store.delete(addressOf(key)),
     add: async () => undefined,
+    addAll: async (keys: string[]) => {
+        for (const key of keys) {
+            store.set(addressOf(key), await fetch(key));
+        }
+    },
     put: async (key: string | Request, response: Response) => {
         if (isFull) {
             throw new DOMException("full", "QuotaExceededError");
@@ -120,6 +125,26 @@ test("a new build leaves the opened pages and the files they need", async () => 
     expect((await open(OLD))?.ok).toBe(true);
     expect((await open(NEW))?.ok).toBe(true);
     await expect(open(GONE)).rejects.toThrow("offline");
+});
+
+test("an address nobody has opened shows the empty page, and one without its slash the page it means", async () => {
+    answerWith(() => new Response(`<script>import("${NEW}")</script>`));
+    await send("install");
+    answerWith(() => new Response("lesson"));
+    await open("/fb/");
+    await send("activate");
+    goOffline();
+
+    const visit = async (path: string) => {
+        const request = Object.defineProperty(new Request(SITE + path), "mode", { value: "navigate" });
+
+        return (await send("fetch", { request }))?.text();
+    };
+
+    expect(await visit("/sb/")).toContain(NEW);
+    expect(await visit("/fb")).toBe("lesson");
+    expect((await open(NEW))?.ok).toBe(true);
+    await expect(open("/sb/__data.json")).rejects.toThrow("offline");
 });
 
 test("a full storage still shows the page", async () => {

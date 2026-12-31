@@ -79,7 +79,7 @@
         {#if isGate}
             <Brand href="/"><span>{SITE.name} <span class="muted">Studio</span></span></Brand>
         {/if}
-        <h2 {id}>{say(isGate ? "signIn" : "signInAgain")}</h2>
+        <h2 {id} aria-level={isGate ? 1 : undefined}>{say(isGate ? "signIn" : "signInAgain")}</h2>
         <label>
             <span>{say("email")}</span>
             <input

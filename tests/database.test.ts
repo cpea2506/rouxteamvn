@@ -319,6 +319,15 @@ describe("a part that is not finished", () => {
         });
     });
 
+    test("tells which language is empty where another one is filled in", async () => {
+        const button = { label: { vi: "", en: "Go" }, href: "/", style: "plain", hasArrow: false, align: "center" };
+
+        expect(await saveWith({ type: "widget", kind: "buttons", data: { items: [button] } })).toMatchObject({
+            failure: "unfinished",
+            detail: "buttons linkText/vi",
+        });
+    });
+
     test("a cube with endless moves is named by its title", async () => {
         const lesson = await open();
         const grid = lesson.blocks.find((block) => block.type === "grid")!;

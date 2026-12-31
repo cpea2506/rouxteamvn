@@ -38,6 +38,9 @@
     let waiting = $state<Action>();
     let problem = $state("");
 
+    /** What one of the keys has to be, by the names on this keyboard. */
+    const holding = { main: keysIn("Mod", isMac).join(), other: keysIn("Alt", isMac).join() };
+
     const wordsOf = (combo: string): string => keysIn(combo, isMac).join(isMac ? " " : " + ");
 
     function ask(action: Action): void {
@@ -76,7 +79,7 @@
         const combo = comboOf(event, isMac);
 
         if (!combo) {
-            problem = say("keysPlain");
+            problem = say("keysPlain", holding);
 
             return;
         }
@@ -104,7 +107,7 @@
     </span>
 {/snippet}
 
-<p class="lead">{say("keysNote")}</p>
+<p class="lead">{say("keysNote", holding)}</p>
 
 <h4>{say("ownKeys")}</h4>
 <ul>

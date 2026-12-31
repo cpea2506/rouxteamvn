@@ -8,10 +8,31 @@ const DATA = "__data.json";
 const LASTING = "/_app/immutable/";
 /** One name for every build, so a new one leaves the pages that a reader has opened. */
 const KEPT = "pages";
+/** A page without text, which the scripts fill for any address. */
+const SHELL = "/404.html";
 
 const keep = () => caches.open(KEPT);
 
 const pathOf = ({ url }: Request): string => new URL(url).pathname;
+
+/** Returns the files of the site that a page names. */
+const filesIn = (page: string): string[] => [...page.matchAll(/"(\/[^"]+)"/g)].map(([, path = ""]) => path);
+
+/** Keeps the empty page and its files, for an address that nobody has opened before the internet is gone. */
+async function keepShell(): Promise<void> {
+    const kept = await keep();
+    const response = await fetch(SHELL);
+
+    if (!response.ok) {
+        return;
+    }
+
+    const page = await response.text();
+
+    // Made anew, since Cloudflare forwards this address and a browser opens no forwarded copy.
+    await kept.put(SHELL, new Response(page, { headers: response.headers }));
+    await kept.addAll(filesIn(page).filter((path) => path.startsWith(LASTING)));
+}
 
 /** Frees what neither this build nor a page kept from an older one needs. */
 async function dropOldFiles(): Promise<void> {
@@ -23,12 +44,8 @@ async function dropOldFiles(): Promise<void> {
     const files = await kept.keys();
     const needed = new Set(immutable.map(({ path }) => `/${path}`));
 
-    for (const file of files.filter((each) => pathOf(each).endsWith("/"))) {
-        const page = (await (await kept.match(file))?.text()) ?? "";
-
-        for (const [, path = ""] of page.matchAll(/"(\/[^"]+)"/g)) {
-            needed.add(path);
-        }
+    for (const file of files.filter((each) => pathOf(each).endsWith("/") || pathOf(each) === SHELL)) {
+        filesIn((await (await kept.match(file))?.text()) ?? "").forEach((path) => needed.add(path));
     }
 
     const old = files.map(pathOf).filter((path) => path.startsWith(LASTING) && !needed.has(path));
@@ -58,7 +75,12 @@ async function openFresh(event: FetchEvent): Promise<Response> {
     try {
         return await fetchAndKeep(event, kept);
     } catch (error) {
-        const copy = await kept.match(keyOf(event.request));
+        const key = keyOf(event.request);
+        const isPage = event.request.mode === "navigate";
+
+        // A page is kept under its address with a slash, which somebody may leave out.
+        const copy =
+            (await kept.match(key)) ?? (isPage && ((await kept.match(`${key}/`)) ?? (await kept.match(SHELL))));
 
         if (!copy) {
             throw error;
@@ -90,6 +112,11 @@ async function keepToo(file: string): Promise<void> {
 
     await kept.add(file).catch(() => undefined);
 }
+
+self.addEventListener("install", (event) => {
+    // The pages somebody opens are kept all the same.
+    event.waitUntil(keepShell().catch(() => undefined));
+});
 
 self.addEventListener("activate", (event) => {
     event.waitUntil(dropOldFiles().then(() => self.clients.claim()));

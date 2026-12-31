@@ -6,6 +6,13 @@
         <title>Roux Team VN Studio</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <script>
+            // A link cut off inside a letter would leave the page empty, since Kit cannot read it.
+            try {
+                decodeURI(location.pathname);
+            } catch (e) {
+                history.replaceState(null, "", location.pathname.replace(/%/g, "%25"));
+            }
+
             try {
                 var t = localStorage.getItem("studio-theme");
                 if (t === "dark" || t === "light") {

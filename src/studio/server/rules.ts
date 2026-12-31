@@ -138,7 +138,12 @@ function checkFilled(blocks: LessonBlock[]): void {
             continue;
         }
 
-        const missing = missingIn(WIDGETS[block.kind], block.data).map(({ field }) => field.label);
+        const missing = missingIn(WIDGETS[block.kind], block.data).map(({ field, value }) =>
+            // It looks filled in to somebody who wrote the translation alone.
+            field.type === "words" && Object.values(value as Localized<string>).some(Boolean)
+                ? `${field.label}/${SOURCE}`
+                : field.label,
+        );
 
         if (missing.length) {
             throw new StudioError("unfinished", [block.kind, ...new Set(missing)].join(" "));

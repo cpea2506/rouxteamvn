@@ -574,14 +574,14 @@ const vi = {
     selectsHelp:
         "Áp dụng cho Ctrl + A, hoặc ⌘ A trên Mac. Nếu chọn “Đoạn hiện tại trước”, nhấn lần thứ hai sẽ chọn cả bài.",
 
-    keysNote: "Bấm Đổi rồi nhấn tổ hợp phím mới. Tổ hợp phải có Ctrl hoặc Alt.",
+    keysNote: "Bấm Đổi rồi nhấn tổ hợp phím mới. Tổ hợp phải có {main} hoặc {other}.",
     changeKeys: "Đổi",
     changeKeysOf: "Đổi phím tắt của {name}",
     pressKeys: "Nhấn phím mới…",
     pressKeysHelp: "Nhấn Esc để giữ phím cũ.",
     keysTaken: "{keys} đã được trình duyệt hoặc ô nhập văn bản sử dụng. Hãy chọn phím khác.",
     keysUsed: "{keys} đang dùng cho {name}. Hãy chọn phím khác.",
-    keysPlain: "Cần có Ctrl hoặc Alt vì phím đơn dùng để gõ chữ.",
+    keysPlain: "Cần có {main} hoặc {other} vì phím đơn dùng để gõ chữ.",
     usualKeys: "Về mặc định {keys}",
     ownKeys: "Có thể đổi",
     fixedKeys: "Cố định",
@@ -1200,14 +1200,14 @@ const en: Record<StudioKey, string> = {
     selectsHelp:
         "Applies to Ctrl + A, or ⌘ A on a Mac. With Current block first, a second press selects the whole lesson.",
 
-    keysNote: "Click Change, then press the new shortcut. It must include Ctrl or Alt.",
+    keysNote: "Click Change, then press the new shortcut. It must include {main} or {other}.",
     changeKeys: "Change",
     changeKeysOf: "Change the shortcut for {name}",
     pressKeys: "Press the new shortcut…",
     pressKeysHelp: "Press Esc to keep the old one.",
     keysTaken: "{keys} is reserved by the browser or by text fields. Choose another shortcut.",
     keysUsed: "{keys} is already used for {name}. Choose another shortcut.",
-    keysPlain: "Include Ctrl or Alt, because single keys type text.",
+    keysPlain: "Include {main} or {other}, because single keys type text.",
     usualKeys: "Reset to {keys}",
     ownKeys: "Customisable",
     fixedKeys: "Fixed",

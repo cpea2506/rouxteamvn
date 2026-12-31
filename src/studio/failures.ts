@@ -74,7 +74,13 @@ function detailOf({ failure, message }: StudioError, titleOf: (path: string) => 
     if (failure === "unfinished") {
         const [kind, ...labels] = message.split(" ");
 
-        return `${say(`widget-${kind}` as StudioKey)}: ${labels.map((label) => say(label as StudioKey)).join(", ")}`;
+        const names = labels.map((label) => {
+            const [key, locale] = label.split("/");
+
+            return `${say(key as StudioKey)}${locale ? ` (${locale.toUpperCase()})` : ""}`;
+        });
+
+        return `${say(`widget-${kind}` as StudioKey)}: ${names.join(", ")}`;
     }
 
     return message;
