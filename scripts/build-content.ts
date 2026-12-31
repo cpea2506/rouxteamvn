@@ -5,6 +5,7 @@ import { figuresIn, flat } from "../src/lib/content/figures.ts";
 import { totalsOf, withValues } from "../src/lib/content/values.ts";
 import { appDataOf } from "./content/app-data.ts";
 import { removeOthers, writeFiles } from "./content/files.ts";
+import { addRarest } from "./content/rarest.ts";
 import { PUBLISHED_MEDIA, publishedBundles, readPublished, revisionsOf, settingsOf } from "./content/published.ts";
 import { SiteBuilder, buildNav } from "./content/site-index.ts";
 
@@ -64,6 +65,9 @@ const [updated = ""] = lessons
     .reverse();
 
 const bundles = published.map((bundle) => withValues(bundle, totals, updated));
+
+bundles.forEach(addRarest);
+
 const builder = new SiteBuilder();
 
 for (const { page } of bundles) {

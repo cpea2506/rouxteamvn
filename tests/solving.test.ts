@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { goalOf, lookAfter, spotsAfter, type Goal } from "../src/lib/solving/goal.ts";
-import { essence, prepare, waysOf, type Task } from "../src/lib/solving/search.ts";
+import { essence, prepare, rarestOf, waysOf, type Task } from "../src/lib/solving/search.ts";
 import { inSlices } from "../src/lib/solving/slices.ts";
 
 const ALL = "U D L R F B M r l";
@@ -115,6 +115,28 @@ for (const [name, [goal, least, most]] of Object.entries(GOALS)) {
         });
     });
 }
+
+test("the rarest scrambles are known in advance, and are as hard as they say", () => {
+    const [goal, , most] = GOALS.block!;
+    const rarest = done(rarestOf(goal, most))!;
+
+    expect(rarest.ids).toHaveLength(242);
+    // A small map is whole before anybody waits.
+    expect(done(rarestOf(GOALS.pair![0], 6))).toBeUndefined();
+
+    // Another name, or the solver that has mapped everything by now would be used again.
+    const fresh = { ...goal, id: "fresh", rarest };
+    const random = seeded(5);
+
+    for (let i = 0; i < 3; i += 1) {
+        const task = done(prepare(fresh, most, random))!;
+        const ways = done(waysOf(fresh, task));
+
+        expect(task.level).toBe(most);
+        expect(ways.length).toBeGreaterThan(0);
+        expect(ways.every((way) => way.length === most && solves(goal, task, way))).toBe(true);
+    }
+});
 
 test("a difficulty that a goal does not have gives the nearest one", () => {
     expect(done(prepare(GOALS.last![0], 1, seeded(3)))?.level).toBe(3);

@@ -197,6 +197,10 @@ of it is worked out on their device, by [`src/lib/solving/`](../src/lib/solving/
 named. A goal is a list of pieces, the ones among them that are in place, and the moves that may be used, all set in
 Studio.
 
+The hardest level can have only a handful of arrangements among millions, which a browser needs seconds to find. The build
+lists them in the page instead ([`rarest.ts`](../scripts/content/rarest.ts)). Studio shows a page without that list and
+searches for them.
+
 It computes only what is asked for.
 
 - `rings.ts` maps the arrangements of up to five pieces around the solved one, ring by ring. It stops at a ring of

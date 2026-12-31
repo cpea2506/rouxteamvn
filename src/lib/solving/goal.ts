@@ -7,6 +7,13 @@ interface GoalText {
     pieces: string;
     placed: string;
     moves: string;
+    rarest?: Rarest;
+}
+
+/** The few arrangements of a level that a try at random would never find, as numbers of their map. */
+export interface Rarest {
+    level: number;
+    ids: readonly number[];
 }
 
 export interface Turn {
@@ -27,6 +34,7 @@ export interface Goal {
     placed: readonly number[];
     letters: readonly string[];
     turns: readonly Turn[];
+    rarest?: Rarest;
 }
 
 const SIDES: Record<string, Vec3> = {
@@ -84,7 +92,7 @@ const turnsOf = (letters: readonly string[]): Turn[] =>
     );
 
 /** Reads a goal, unless something in it is missing or unknown. */
-export function goalOf({ pieces, placed, moves }: GoalText): Goal | undefined {
+export function goalOf({ pieces, placed, moves, rarest }: GoalText): Goal | undefined {
     const letters = listed(moves);
     const slots = listed(pieces).map(slotOf);
     const still = listed(placed).map(slotOf);
@@ -113,6 +121,7 @@ export function goalOf({ pieces, placed, moves }: GoalText): Goal | undefined {
         placed: known.filter((slot) => placedAt.has(cubieOf(slot))),
         letters,
         turns: turnsOf(letters),
+        rarest,
     };
 }
 

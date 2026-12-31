@@ -2,7 +2,7 @@
 // here while somebody practises, and only as far as it is asked for.
 import { SLOTS, layersOf } from "../cube/model.ts";
 import { parseAlg } from "../cube/notation.ts";
-import { kindOf, spotsAfter, type Goal, type Turn } from "./goal.ts";
+import { kindOf, spotsAfter, type Goal, type Rarest, type Turn } from "./goal.ts";
 import { MOST_MAPPED, Rings } from "./rings.ts";
 
 export interface Task {
@@ -21,6 +21,8 @@ const DEEPEST = 16;
 const HIDING = 7;
 /** Arrangements tried at random before a rare one is looked up. */
 const TRIES = 60;
+/** Most arrangements of a level that a page brings along. */
+const MOST_RARE = 500;
 /** Moves that a search of two maps may look ahead without knowing more. */
 const AHEAD = 3;
 /** Levels of a search that let others have a turn. */
@@ -246,6 +248,14 @@ class Solver {
             return undefined;
         }
 
+        const { rarest } = this.goal;
+
+        if (rarest?.level === level) {
+            const id = pickFrom(rarest.ids, random);
+
+            return id === undefined ? undefined : [id];
+        }
+
         for (let i = 0; i < TRIES && level > rings.depth; i += 1) {
             const ids = [rings.id(this.scattered(rings.pieces, random))];
 
@@ -254,13 +264,39 @@ class Solver {
             }
         }
 
+        const id = pickFrom(yield* this.allAt(rings, level), random);
+
+        return id === undefined ? undefined : [id];
+    }
+
+    /** Lists every arrangement of a level, which can take seconds. */
+    private *allAt(rings: Rings, level: number): Generator<void, Uint32Array> {
         yield* rings.growTo(level);
 
         const ring = rings.at[level] ?? new Uint32Array();
         const isFree = !rings.pieces.some((slot) => this.goal.placed.includes(slot));
-        const id = pickFrom(isFree ? ring : ring.filter((each) => this.isPlaced(rings, each)), random);
 
-        return id === undefined ? undefined : [id];
+        return isFree ? ring : ring.filter((each) => this.isPlaced(rings, each));
+    }
+
+    /** Lists the arrangements of a level that are too few to be found while somebody waits. */
+    *rarest(level: number): Generator<void, Rarest | undefined> {
+        const [rings, other] = this.search.maps;
+
+        if (!rings || other) {
+            return undefined;
+        }
+
+        yield* this.getReady(level);
+
+        // A small map is whole by now and needs no help.
+        if (level <= rings.depth) {
+            return undefined;
+        }
+
+        const ids = yield* this.allAt(rings, level);
+
+        return ids.length && ids.length <= MOST_RARE ? { level, ids: [...ids] } : undefined;
     }
 
     /** Solves an arrangement without looking for the shortest way, one map after the other. */
@@ -404,6 +440,10 @@ export function* prepare(goal: Goal, level: number, random: Random = Math.random
 
     return undefined;
 }
+
+/** Works out in advance what the hardest level of a goal would make a reader wait for. */
+export const rarestOf = (goal: Goal, level: number): Generator<void, Rarest | undefined> =>
+    solverOf(goal).rarest(level);
 
 /** Lists every shortest way to solve a scramble, the easiest to turn first. */
 export const waysOf = (goal: Goal, task: Task): Generator<void, string[][]> => solverOf(goal).waysOf(task);

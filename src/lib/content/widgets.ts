@@ -1,4 +1,5 @@
 // The parts of a page that are more than text, whose words and choices all come from Studio.
+import type { Rarest } from "../solving/goal.ts";
 import type { Localized } from "../types.ts";
 
 export interface PracticeAnswer {
@@ -54,6 +55,8 @@ export interface SolvingGoal {
     /** The easiest and the hardest difficulty, as the number of moves in the shortest way. */
     least: number;
     most: number;
+    /** Arrangements of the hardest level, which the build adds. */
+    rarest?: Rarest;
 }
 
 /** What is kept of each kind. */
