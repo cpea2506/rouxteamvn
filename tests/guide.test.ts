@@ -75,7 +75,7 @@ test("no control of the page, the panel and the list is left out", () => {
         dissolve topLevel unfold unknownMove unsolved wideHelp noFields`.split(/\s+/);
 
     const controls = `Algorithm Angle BlockHandle ColorMenu ColumnsPanel CubePanel Header LayoutFields LessonTree Levels
-        LinkForm Marks NewLesson Playback Toolbar`.split(/\s+/);
+        LinkForm LinkPopup Marks NewLesson Playback Toolbar`.split(/\s+/);
 
     const said = controls.flatMap((name) =>
         [...readFileSync(new URL(`${name}.svelte`, folder), "utf8").matchAll(/say\(\s*"([\w-]+)"/g)].map(

@@ -98,6 +98,12 @@ export class LessonEditor {
                 focus: () => {
                     this.hasCursor = true;
                 },
+                // The router would follow a link in the text, where a press only places the cursor.
+                click: (_view, event) => {
+                    if (event.target instanceof Element && event.target.closest("a")) {
+                        event.preventDefault();
+                    }
+                },
             },
             handleKeyDown: (_view, event) => this.typeMoves(event) || this.dropButton(event),
             // Typing over a selected block would replace it, which is never what a letter means.

@@ -30,7 +30,7 @@
     {/if}
 {/snippet}
 
-<nav class="parts" aria-label={t("onThisPage")}>
+<nav class="parts" aria-label={t("onThisPage")} data-bar>
     <button type="button" class="open" popovertarget="parts">
         <span class="name">{items[at]?.title ?? t("onThisPage")}</span>
         {#if at >= 0}<span class="count">{at + 1}/{items.length}</span>{/if}

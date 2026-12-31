@@ -1,19 +1,20 @@
 <script lang="ts">
+    import { untrack } from "svelte";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { REPORT_LINK } from "../lib/report.ts";
     import { addressOf, type LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {
-        /** Address the selected text already leads to. */
-        href: string | undefined;
+        /** Address of the link that is changed, or none for a new one. */
+        href?: string;
         lessons: LessonLink[];
-        onapply: (href: string | undefined) => void;
+        onapply: (href: string) => void;
     }
 
     let { href, lessons, onapply }: Props = $props();
 
-    let link = $state("");
+    let link = $state(untrack(() => href ?? ""));
 
     const address = $derived(link.trim());
     const isLink = $derived(/^(https?:\/\/\S+\.\S+|\/([^\s/\\]\S*)?)$/.test(address));
@@ -30,8 +31,8 @@
 <form class="form" onsubmit={submit}>
     <label>
         <span>{say("linkAddress")}</span>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input autofocus placeholder={href ?? "https://"} bind:value={link} onfocus={() => (link = href ?? "")} />
+        <!-- A popup beside the text gets no focus from the attribute for it. -->
+        <input {@attach (input) => input.focus()} placeholder={href ?? "https://"} bind:value={link} />
     </label>
     <label>
         <span>{say("linkLesson")}</span>
@@ -43,12 +44,7 @@
             <option value={REPORT_LINK}>{say("reportForm")}</option>
         </select>
     </label>
-    <div class="buttons">
-        <button class="chip" disabled={!isLink}>{say("apply")}</button>
-        {#if href}
-            <button type="button" class="chip" onclick={() => onapply(undefined)}>{say("noLink")}</button>
-        {/if}
-    </div>
+    <button class="chip" disabled={!isLink}>{say("apply")}</button>
 </form>
 
 <style lang="scss">
@@ -69,10 +65,6 @@
 
     .chip {
         @include chip;
-    }
-
-    .buttons {
-        display: flex;
-        gap: 6px;
+        justify-self: start;
     }
 </style>

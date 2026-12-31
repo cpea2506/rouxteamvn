@@ -51,7 +51,7 @@
     }: Props = $props();
 </script>
 
-<header>
+<header data-bar>
     <PaneButton {pane} class={stop === "list" ? "shown" : undefined} />
     <Brand href={site} label={STUDIO_NAME}>
         <span class="name">

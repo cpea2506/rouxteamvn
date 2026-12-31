@@ -28,8 +28,13 @@
 <form class="form" onsubmit={add}>
     <label>
         <span>{say("embedLink")}</span>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input autofocus placeholder="https://" bind:value={address} oninput={() => (problem = "")} />
+        <!-- A menu that opens over the text gets no focus from the attribute for it. -->
+        <input
+            {@attach (input) => input.focus()}
+            placeholder="https://"
+            bind:value={address}
+            oninput={() => (problem = "")}
+        />
     </label>
     {#if problem}<p class="bad" role="alert">{problem}</p>{/if}
     <button class="chip" disabled={!address.trim() || isChecking}>{say(isChecking ? "checking" : "add")}</button>

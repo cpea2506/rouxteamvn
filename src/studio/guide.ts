@@ -371,8 +371,8 @@ export const ENTRIES: Entry[] = [
                 "Choose a lesson, or paste an address and click {@apply}.",
             ),
             w(
-                "Để bỏ, đặt con trỏ vào chữ đó, bấm {@link} rồi chọn {@noLink}.",
-                "To remove it, place the cursor in the words, click {@link} and choose {@noLink}.",
+                "Để đổi hoặc bỏ, đặt con trỏ vào chữ đó rồi bấm {@changeLink} hoặc {@noLink} ngay bên cạnh.",
+                "To change or remove it, place the cursor in the words and click {@changeLink} or {@noLink} beside them.",
             ),
         ],
         samples: [

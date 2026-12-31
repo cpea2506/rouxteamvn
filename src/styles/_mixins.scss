@@ -618,6 +618,22 @@ $at-once: linear(0.01, 1);
     }
 }
 
+// Puts a popup above its words, so the lines that are read next stay in sight. It needs `--bars`.
+@mixin above-words($area) {
+    inset: var(--bars) 0 0;
+    // An inset alone would hold it at the bars and not at its words.
+    align-self: end;
+    position-area: $area;
+    position-try-fallbacks:
+        top span-left,
+        top span-right,
+        --below-right,
+        --below-left,
+        --cut;
+    position-visibility: anchors-visible;
+    margin: 6px 6px 6px 0;
+}
+
 // One line of a menu that opens over the page.
 @mixin menu-item {
     display: flex;

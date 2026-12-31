@@ -27,7 +27,7 @@
     const isScrolled = $derived((scrollY.current ?? 0) > 0);
 </script>
 
-<header class={["topbar", { scrolled: isScrolled }]}>
+<header class={["topbar", { scrolled: isScrolled }]} data-bar>
     <PaneButton {pane} />
 
     <Brand href={href("")} label={t("homeLabel", { name: SITE.name })}>

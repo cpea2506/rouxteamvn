@@ -26,6 +26,7 @@
     import Header from "./Header.svelte";
     import Intro from "./Intro.svelte";
     import LessonTree from "./LessonTree.svelte";
+    import LinkPopup from "./LinkPopup.svelte";
     import Notice from "./Notice.svelte";
     import Panel from "./Panel.svelte";
     import PeopleDialog from "./PeopleDialog.svelte";
@@ -790,14 +791,8 @@
             <SettingForm editor={form} lessons={session.menu} />
         {/if}
         <!-- The lesson stays behind a form, because its editor needs its place. -->
-        <div class={["tools", { scrolled: isScrolled }]}>
-            <Toolbar
-                {editor}
-                lessons={session.menu}
-                oncube={() => addCube()}
-                onpicture={() => choosePicture()}
-                {embedMenu}
-            />
+        <div class={["tools", { scrolled: isScrolled }]} data-bar>
+            <Toolbar {editor} oncube={() => addCube()} onpicture={() => choosePicture()} {embedMenu} />
         </div>
 
         <!-- Hidden and not left out before the first lesson, because the text editor needs its place. -->
@@ -842,6 +837,7 @@
                 </div>
             {/if}
             {#if credits && editor.layout?.hides?.includes("title")}<Credits {...credits} isLast />{/if}
+            <LinkPopup {editor} lessons={session.menu} />
             {#if page && editor.path}
                 <BlockHandle {editor} {page} oncube={addCube} onpicture={(at) => choosePicture({ at })} {embedMenu} />
             {/if}

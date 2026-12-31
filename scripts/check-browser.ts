@@ -420,6 +420,32 @@ const trials: Record<string, Trial> = {
         await page.reload();
         await page.locator(".ProseMirror", { hasText: words }).waitFor();
     },
+    "a link is added and changed beside its words": async (page, _, studio) => {
+        await openStudio(page, studio, playedLesson());
+
+        const { pathname } = new URL(page.url());
+        const link = page.locator('.ProseMirror a[href="/"]');
+        const popup = page.locator('.link[popover="manual"]');
+
+        await page
+            .locator(".ProseMirror > p")
+            .first()
+            .dblclick({ position: { x: 8, y: 12 } });
+        await page.locator(".toolbar button[aria-label='Liên kết']").click();
+        await page.waitForFunction(() => document.activeElement?.matches(".link input"));
+        await page.keyboard.type("/");
+        await page.keyboard.press("Enter");
+        await popup.waitFor();
+        await page.keyboard.press("Escape");
+        await popup.waitFor({ state: "hidden" });
+
+        await page.locator(".ProseMirror > p").first().press("End");
+        await link.click();
+        await popup.waitFor();
+        expect(new URL(page.url()).pathname === pathname, "A press on a link leaves the lesson");
+        await popup.locator("button").last().click();
+        await link.waitFor({ state: "detached" });
+    },
     "cubes start with the view that was chosen": async (page, site) => {
         const address = `${site}/${playedLesson()}/`;
 

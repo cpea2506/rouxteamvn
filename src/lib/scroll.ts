@@ -6,6 +6,14 @@ let place = 0;
 /** Notes where the page that opens was left, before it is there. */
 export const comeBackTo = (at: number): void => void (place = at);
 
+/** Returns where the bars at the top end, of which a page has one or two by its width. */
+export const barsEnd = (): number =>
+    Math.max(0, ...[...document.querySelectorAll("[data-bar]")].map((bar) => bar.getBoundingClientRect().bottom));
+
+/** Tells whether the bars cover an element, or leave less room above it than is asked for. */
+export const isBehindBars = (element?: Element | null, room = 0): boolean =>
+    Boolean(element && element.getBoundingClientRect().top < barsEnd() + room);
+
 /** Longest time a page takes to reach its height, after its cubes and letters are drawn. */
 const SETTLING = 1000;
 const MOVES = ["wheel", "touchstart", "pointerdown", "keydown", "popstate"];

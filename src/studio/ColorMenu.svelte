@@ -1,7 +1,7 @@
 <script lang="ts">
     import { untrack } from "svelte";
     import Palette from "../lib/Palette.svelte";
-    import { boxOf, chosenSpots, colorSpots, markAttr, setBoxColor, setMark } from "./commands.ts";
+    import { boxOf, chosenSpots, colorSpots, markAttr, setBoxColor, setColor } from "./commands.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
     import { say } from "./messages.ts";
     import Segments from "../lib/Segments.svelte";
@@ -26,7 +26,7 @@
     );
 
     function pick(color: string | undefined): void {
-        editor.run(place === "box" ? setBoxColor(color) : setMark("color", color ? { color } : undefined));
+        editor.run(place === "box" ? setBoxColor(color) : setColor(color ? { color } : undefined));
         close();
     }
 </script>

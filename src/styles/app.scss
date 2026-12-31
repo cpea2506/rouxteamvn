@@ -103,6 +103,19 @@ html {
     max-height: calc(100% - 12px);
 }
 
+// For a popup that opens above its words and has no room there, which the bars at the top take up.
+@position-try --below-right {
+    position-area: bottom span-right;
+    top: 0;
+    align-self: start;
+}
+
+@position-try --below-left {
+    position-area: bottom span-left;
+    top: 0;
+    align-self: start;
+}
+
 body {
     margin: 0;
     background: var(--bg);

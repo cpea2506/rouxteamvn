@@ -2,11 +2,9 @@
     import Icon, { type IconName } from "../lib/Icon.svelte";
     import type { Command } from "prosemirror-state";
     import type { Snippet } from "svelte";
-    import type { LessonLink } from "./lessons.ts";
     import { shade } from "../lib/content/palette.ts";
     import ColorMenu from "./ColorMenu.svelte";
     import InsertParts from "./InsertParts.svelte";
-    import LinkForm from "./LinkForm.svelte";
     import Menu from "../lib/Menu.svelte";
     import {
         BOXES,
@@ -15,16 +13,20 @@
         alignOf,
         boxOf,
         clearFormat,
+        dropLink,
         hasMark,
         kindOf,
+        linkAt,
         markAttr,
         setAlign,
-        setMark,
+        setColor,
         setStyle,
+        startLink,
         styleOf,
         toggleBold,
         toggleBox,
         toggleItalic,
+        waitingText,
         type Kind,
         type Style,
     } from "./commands.ts";
@@ -37,14 +39,13 @@
 
     interface Props {
         editor: LessonEditor;
-        lessons: LessonLink[];
         oncube: () => void;
         /** Left out where a picture would have nowhere to go. */
         onpicture?: () => void;
         embedMenu: Snippet<[close: () => void]>;
     }
 
-    let { editor, lessons, oncube, onpicture, embedMenu }: Props = $props();
+    let { editor, oncube, onpicture, embedMenu }: Props = $props();
 
     /** Widths of the bar, in pixels, from which it can show more without a second row. */
     const ROOM = { small: 750, full: 920, lists: 995, words: 1230 };
@@ -74,13 +75,14 @@
     /** A page that shows its name as the heading has no place for another one as large. */
     const isOffered = (name: Kind): boolean => name !== "h1" || Boolean(editor.layout?.hides?.includes("title"));
     const align = $derived(text && alignOf(text));
-    const canColor = $derived(Boolean(box) || can(setMark("color", { color: "" })));
-    const canLink = $derived(can(setMark("link", { href: "" })));
+    const canColor = $derived(Boolean(box) || can(setColor({ color: "" })));
+    /** Whether the chosen text is highlighted until its link has an address. */
+    const isWaiting = $derived(Boolean(text && waitingText(text)));
+    const isLinked = $derived(Boolean(text && linkAt(text)));
     const isOrdered = $derived(list?.node.type.name === "ordered_list");
     /** Only a numbered list of its own can start at another number. */
     const canCount = $derived(isOrdered && !list?.isInner);
     const color = $derived(text && ((markAttr(text, "color")?.color as string | undefined) ?? boxOf(text)?.color));
-    const href = $derived(text && (markAttr(text, "link")?.href as string | undefined));
 
     /** Whether the name of a style alone does not tell what it is for. */
     const isTold = (name: Kind): name is Exclude<Kind, (typeof LINES)[number]> => !LINES.some((line) => line === name);
@@ -160,18 +162,7 @@
         <Menu label={say("color")} icon="color" fill={shade(color)} disabled={!canColor}>
             {#snippet children(close)}<ColorMenu {editor} {close} />{/snippet}
         </Menu>
-        <Menu label={say("link")} icon="link" isActive={Boolean(href)} disabled={!canLink}>
-            {#snippet children(close)}
-                <LinkForm
-                    {href}
-                    {lessons}
-                    onapply={(next) => {
-                        editor.run(setMark("link", next ? { href: next } : undefined));
-                        close();
-                    }}
-                />
-            {/snippet}
-        </Menu>
+        {@render action("link", "link", isWaiting ? dropLink : startLink, isWaiting || isLinked)}
         {@render action("clear", "clear", clearFormat)}
     </div>
 

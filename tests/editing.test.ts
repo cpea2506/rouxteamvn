@@ -13,8 +13,20 @@ import { MAX_COLUMNS } from "../src/lib/content/types.ts";
 import type { Locale } from "../src/lib/types.ts";
 import { duplicate, insertAfter, joinGrid, move, remove, splitGrid, withoutLastLine } from "../src/studio/blocks.ts";
 import { addColumn, moveColumn, newColumns, removeColumn } from "../src/studio/columns.ts";
-import { colorSpots, insertValue, toggleBold, toggleBox, alignOf, setAlign } from "../src/studio/commands.ts";
+import {
+    colorSpots,
+    insertValue,
+    linkAt,
+    setLink,
+    startLink,
+    waitingText,
+    toggleBold,
+    toggleBox,
+    alignOf,
+    setAlign,
+} from "../src/studio/commands.ts";
 import { continueList, indent, toggleList } from "../src/studio/lists.ts";
+import { showBlocks } from "../src/studio/incoming.ts";
 import { blocksOf, documentOf, lacksTranslation, runsOf } from "../src/studio/document.ts";
 import type { CubeBlock, LessonBlock, Words } from "../src/studio/lessons.ts";
 import { cubePrefixOf, pluginsOf, writeAtEnd } from "../src/studio/plugins.ts";
@@ -534,4 +546,74 @@ describe("the names of edges and corners", () => {
         expect(runs(editor)).toEqual([{ text: "cạnh UL và UF" }]);
         expect(editor.select("cạnh").run(colorSpots(false))).toBe(false);
     });
+});
+
+test("a link is found and changed as a whole, also with a bold word in it", () => {
+    const editor = new Editor([
+        {
+            type: "paragraph",
+            look: null,
+            vi: [
+                { text: "Xem " },
+                { text: "bài ", href: "/a" },
+                { text: "này", href: "/a", bold: true },
+                { text: "." },
+            ],
+            en: null,
+        },
+    ]);
+
+    expect(linkAt(editor.select("Xem").state)).toBeUndefined();
+
+    const link = linkAt(editor.select("này").state)!;
+
+    expect(link).toEqual({ href: "/a", from: 5, to: 12 });
+    editor.run(setLink(link, "/b"));
+    expect(linkAt(editor.state)).toEqual({ ...link, href: "/b" });
+    editor.run(setLink(link));
+    expect(runsOf(editor.state.doc.child(0))).toEqual([
+        { text: "Xem bài " },
+        { text: "này", bold: true },
+        { text: "." },
+    ]);
+});
+
+test("the word at the cursor waits for its address, until the cursor moves or it has one", () => {
+    const editor = new Editor([text("Xem bài này", null)]);
+
+    editor.select("bài").run(startLink);
+    expect(waitingText(editor.state)).toEqual({ href: "", from: 5, to: 8 });
+
+    editor.select("Xem");
+    expect(waitingText(editor.state)).toBeUndefined();
+
+    editor.select("bài", true).run(startLink);
+    editor.run(setLink(waitingText(editor.state)!, "/a"));
+    expect(waitingText(editor.state)).toBeUndefined();
+    expect(linkAt(editor.state)).toEqual({ href: "/a", from: 5, to: 8 });
+    editor.cursor(6).run(startLink);
+    expect(waitingText(editor.state)).toEqual({ href: "/a", from: 5, to: 8 });
+});
+
+test("text goes on waiting for its address while somebody else saves the lesson", () => {
+    const mine = [text("a", null), text("Xem bài này", null)];
+    const editor = new Editor(mine);
+
+    editor.select("bài").run(startLink);
+
+    const { tr } = editor.state;
+
+    showBlocks(tr, mine, [text("a dài hơn", null), mine[1]!]);
+    editor.dispatch(tr);
+
+    const { from, to } = waitingText(editor.state)!;
+
+    expect(editor.state.doc.textBetween(from, to)).toBe("bài");
+});
+
+test("a selection over several blocks takes no link, since nothing could find it again", () => {
+    const editor = new Editor([text("a", null), text("b", null)]);
+
+    editor.dispatch(editor.state.tr.setSelection(new AllSelection(editor.state.doc)));
+    expect(editor.run(startLink)).toBe(false);
 });

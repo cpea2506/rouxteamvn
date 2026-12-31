@@ -17,11 +17,14 @@ import {
     BOXES,
     clearFormat,
     setAlign,
-    setMark,
+    setColor,
+    setLink,
     setStyle,
     STYLES,
     toggleBold,
     toggleBox,
+    startLink,
+    waitingText,
 } from "../src/studio/commands.ts";
 import { blocksOf, documentOf } from "../src/studio/document.ts";
 import { draftOf, fieldsOf, problemOf, resized, SCOPES, toggled, type CubeDraft } from "../src/studio/draft.ts";
@@ -78,8 +81,8 @@ const COMMANDS: Command[] = [
     moveColumn(1, 0),
     toggleBold,
     clearFormat,
-    setMark("color", { color: "red" }),
-    setMark("link", { href: "/cmll" }),
+    setColor({ color: "red" }),
+    (state, dispatch) => startLink(state, (tr) => setLink(waitingText(state.apply(tr))!, "/cmll")(state, dispatch)),
     toggleList("bullet_list"),
     toggleList("ordered_list"),
     indent,

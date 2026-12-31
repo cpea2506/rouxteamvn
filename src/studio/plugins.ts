@@ -24,7 +24,7 @@ import { frameDepth, insertAfter, isAwaitingText, move } from "./blocks.ts";
 import { columnsOf, marker, placeOf } from "./columns.ts";
 import { carrier, gliding } from "./carry.ts";
 import { company } from "./company.ts";
-import { TRANSLATED, setStyle, spotsIn, toggleBold, toggleBox, toggleItalic } from "./commands.ts";
+import { TRANSLATED, linkAt, setStyle, spotsIn, toggleBold, toggleBox, toggleItalic, waiting } from "./commands.ts";
 import { indent, listOf, outdent } from "./lists.ts";
 import { children, lacksTranslation, otherFrom, runsOf, type Other } from "./document.ts";
 import { SOURCE, type Locale } from "../lib/types.ts";
@@ -328,6 +328,13 @@ function decorationsOf(state: EditorState): DecorationSet {
         return !node.isTextblock;
     });
 
+    const link = linkAt(state);
+
+    // Tells the popup beside the link where it is.
+    if (link) {
+        found.push(Decoration.inline(link.from, link.to, { class: "at-link" }));
+    }
+
     for (const { from, name, isPlain } of spotsIn(doc)) {
         if (!isPlain) {
             found.push(
@@ -624,6 +631,7 @@ export const pluginsOf = (cubePrefix: string, doc: Node): Plugin[] => [
     clipboard(),
     painter,
     marker,
+    waiting,
     company,
     carrier,
 ];

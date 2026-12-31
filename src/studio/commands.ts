@@ -1,7 +1,8 @@
 // What the toolbar and the keyboard can do to a piece of text.
 import { toggleMark } from "prosemirror-commands";
 import type { Attrs, MarkType, Node, ResolvedPos } from "prosemirror-model";
-import { type Command, type EditorState, NodeSelection } from "prosemirror-state";
+import { type Command, type EditorState, NodeSelection, Plugin, PluginKey } from "prosemirror-state";
+import { Decoration, DecorationSet } from "prosemirror-view";
 import type { Align, Look, SiteValue } from "../lib/content/types.ts";
 import { withSpots } from "../lib/cube/spots.ts";
 import { frameDepth, insertAfter, isFrame } from "./blocks.ts";
@@ -221,18 +222,18 @@ export const markAttr = ({ doc, selection }: EditorState, name: string): Attrs |
     return found;
 };
 
-/** Sets a colour or a link on the selected text or the word at the cursor, or takes it off. */
-export const setMark =
-    (name: "color" | "link", attrs?: Attrs): Command =>
+/** Sets a colour on the selected text or the word at the cursor, or takes it off. */
+export const setColor =
+    (attrs?: Attrs): Command =>
     (state, dispatch) => {
-        const type = marks[name];
+        const type = marks.color;
         const { selection } = state;
 
         if (selection instanceof NodeSelection) {
             return false;
         }
 
-        const { from, to } = selection.empty ? markRange(selection.$from, name) : selection;
+        const { from, to } = selection.empty ? markRange(selection.$from, type.name) : selection;
 
         if (from === to) {
             return false;
@@ -241,6 +242,116 @@ export const setMark =
         const tr = state.tr.removeMark(from, to, type);
 
         dispatch?.(attrs ? tr.addMark(from, to, type.create(attrs)) : tr);
+
+        return true;
+    };
+
+export interface LinkRange {
+    href: string;
+    from: number;
+    to: number;
+}
+
+/** Finds the whole link that the cursor or all of the selected text is in. */
+export function linkAt({ selection }: EditorState): LinkRange | undefined {
+    const { $from, $to, from, to } = selection;
+
+    if (selection instanceof NodeSelection || !$from.sameParent($to)) {
+        return undefined;
+    }
+
+    const links: LinkRange[] = [];
+    let at = $from.start();
+
+    for (const child of children($from.parent)) {
+        const href = marks.link.isInSet(child.marks)?.attrs.href as string | undefined;
+        const last = links.at(-1);
+        const end = at + child.nodeSize;
+
+        // A bold word inside a link splits its text, but not where it leads.
+        if (href && last?.to === at && last.href === href) {
+            last.to = end;
+        } else if (href) {
+            links.push({ href, from: at, to: end });
+        }
+
+        at = end;
+    }
+
+    return links.find((link) => link.from <= from && link.to >= to);
+}
+
+const WAITING = new PluginKey<LinkRange | undefined>("waiting");
+
+/** Returns the text that waits for the address of its link. */
+export const waitingText = (state: EditorState): LinkRange | undefined => WAITING.getState(state);
+
+/** Text a link is for, which the browser no longer marks once the address has the focus. */
+export const waiting = new Plugin<LinkRange | undefined>({
+    key: WAITING,
+    state: {
+        init: () => undefined,
+        apply(tr, value) {
+            const next = tr.getMeta(WAITING) as { text?: LinkRange } | undefined;
+
+            // What others save sets the selection as well, and must not take the text away.
+            if (next || !value || (tr.selectionSet && !tr.docChanged)) {
+                return next?.text;
+            }
+
+            const from = tr.mapping.map(value.from, 1);
+            const to = tr.mapping.map(value.to, -1);
+
+            return from < to ? { ...value, from, to } : undefined;
+        },
+    },
+    props: {
+        decorations(state) {
+            const text = waitingText(state);
+
+            return (
+                text &&
+                DecorationSet.create(state.doc, [Decoration.inline(text.from, text.to, { class: "at-link waiting" })])
+            );
+        },
+    },
+});
+
+/** Highlights the link, the selection or the word at the cursor until it has an address. */
+export const startLink: Command = (state, dispatch) => {
+    const { doc, selection, tr } = state;
+
+    // A link over several blocks could never be found again as one.
+    if (!selection.$from.parent.inlineContent || !selection.$from.sameParent(selection.$to)) {
+        return false;
+    }
+
+    const { href, from, to } = linkAt(state) ?? {
+        href: "",
+        ...(selection.empty ? wordRange(selection.$from) : { from: selection.from, to: selection.to }),
+    };
+
+    if (!hasText(doc, { from, to })) {
+        return false;
+    }
+
+    dispatch?.(tr.setMeta(WAITING, { text: { href, from, to } }));
+
+    return true;
+};
+
+export const dropLink: Command = ({ tr }, dispatch) => {
+    dispatch?.(tr.setMeta(WAITING, {}));
+
+    return true;
+};
+
+/** Leads a link elsewhere, or leaves only its words. */
+export const setLink =
+    ({ from, to }: LinkRange, href?: string): Command =>
+    ({ tr }, dispatch) => {
+        tr.setMeta(WAITING, {}).removeMark(from, to, marks.link);
+        dispatch?.(href ? tr.addMark(from, to, marks.link.create({ href })) : tr);
 
         return true;
     };

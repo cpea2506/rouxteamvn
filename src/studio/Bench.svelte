@@ -7,6 +7,7 @@
     import { sectionColor } from "../lib/sections.ts";
     import type { WidgetSite } from "../lib/widgets/site.ts";
     import EmbedMenu from "./EmbedMenu.svelte";
+    import LinkPopup from "./LinkPopup.svelte";
     import Panel from "./Panel.svelte";
     import Segments from "../lib/Segments.svelte";
     import Toolbar from "./Toolbar.svelte";
@@ -103,7 +104,7 @@
 <div class="room">
     <div class={["live", { wide: isRead || !hasPanel }]}>
         <div class="tools" hidden={isRead || !hasTools}>
-            <Toolbar {editor} {lessons} {oncube} {embedMenu} />
+            <Toolbar {editor} {oncube} {embedMenu} />
         </div>
         <div class="sheet">
             {#if hasTitle && !isRead && editor.path}<p class="title">
@@ -117,6 +118,7 @@
                 {@attach (target) =>
                     untrack(() => editor.mount(target, { site, onfiles: (files) => files.length > 0 }))}
             ></div>
+            <LinkPopup {editor} {lessons} />
             {#if page}
                 <LessonText
                     page={hasTitle ? page : { ...page, layout: { hides: ["title"] } }}
