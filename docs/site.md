@@ -35,8 +35,9 @@ not exist stops it.
 ## Addresses
 
 Each page has one file per language. Vietnamese, in which the lessons are written, is at the root, and every translation
-is under its own code, such as `/en/`. The address decides on the language, so a shared link opens as it was sent. Only
-the bare address of the site follows the reader's browser or last choice.
+is under its own code, such as `/en/`. A link opens in the language that the reader chose last, or in that of their browser,
+for which the short script in [`app.html`](../src/app.html) goes to the other address before anything is drawn. A page
+without a translation, a search engine and a link on the site or in Studio stay with the address.
 
 An address is made from the names in the menu, in its own language
 ([`addresses.ts`](../src/lib/addresses.ts)), so it changes when a new name is published. Nothing forwards the old one.

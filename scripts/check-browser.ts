@@ -313,7 +313,7 @@ const trials: Record<string, Trial> = {
         await page.locator(".solving .ways").waitFor({ state: "detached" });
         expect((await scramble.textContent()) !== before, "The next scramble is the same");
     },
-    "every language has addresses of its own": async (page, site) => {
+    "every language has addresses of its own, and a link opens in that of the reader": async (page, site) => {
         const { addresses } = readIndex();
 
         const { vi: here = "", en: there = "" } = Object.fromEntries(
@@ -323,11 +323,12 @@ const trials: Record<string, Trial> = {
         const isAt = (address: string) => page.waitForURL(`${site}/${address}/`);
         const language = () => page.evaluate(() => document.documentElement.lang);
 
-        await page.goto(`${site}/${there}/`);
-        await page.getByRole("heading", { level: 1 }).waitFor();
-        expect((await language()) === "en", "An English address does not open in English");
-        await page.getByRole("button", { name: "VI", exact: true }).first().click();
+        // The page that opens first is left before it is there.
+        const follow = (address: string) => page.goto(`${site}/${address}/`).catch(() => undefined);
+
+        await follow(there);
         await isAt(here);
+        expect((await language()) === "vi", "A Vietnamese browser does not get Vietnamese");
         await page.getByRole("button", { name: "EN", exact: true }).first().click();
         await isAt(there);
         await page.locator(".pager .next").click();
@@ -335,10 +336,9 @@ const trials: Record<string, Trial> = {
         await page.goBack();
         await isAt(there);
 
-        // Vietnamese is not chosen here, and still the address decides.
-        await page.goto(`${site}/${here}/`);
-        await page.getByRole("heading", { level: 1 }).waitFor();
-        expect((await language()) === "vi", "A Vietnamese address does not open in Vietnamese");
+        await follow(here);
+        await isAt(there);
+        expect((await language()) === "en", "The language that was chosen does not stay");
     },
     "a new menu name shows at once, moves the lesson and keeps the way back": async (page, _, studio) => {
         const name = `Doi ten ${Date.now()}`;

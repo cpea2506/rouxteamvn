@@ -2,12 +2,54 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { descriptionOf } from "../src/lib/content/description.ts";
 import type { Page } from "../src/lib/content/types.ts";
-import { TRANSLATIONS } from "../src/lib/types.ts";
 
-test("the first lines of the page know every translation, so the bare address leads to each", () => {
+const VISITOR = { chosen: null as string | null, browser: "en-GB", agent: "", from: "", isOnline: true, page: "vi" };
+
+/** Runs the script that picks a language, and returns the address it leads to, or nothing where the page stays. */
+function ledTo(visitor: Partial<typeof VISITOR>): string | undefined {
+    const { chosen, browser, agent, from, isOnline, page } = { ...VISITOR, ...visitor };
     const html = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
+    const [, script = ""] = /%sveltekit\.head%\s*<script>([\s\S]*?)<\/script>/.exec(html) ?? [];
 
-    expect(/\^\(([a-z|]+)\)/.exec(html)?.[1]?.split("|")).toEqual([...TRANSLATIONS]);
+    const addresses: Record<string, string> = {
+        vi: "https://roux.test/tong-quan/",
+        en: "https://roux.test/en/overview/",
+    };
+
+    let next: string | undefined;
+
+    const scope = {
+        localStorage: { getItem: () => chosen },
+        navigator: { language: browser, userAgent: agent, onLine: isOnline },
+        location: { host: "roux.test", search: "", hash: "#a", replace: (to: string) => (next = to) },
+        document: {
+            documentElement: { lang: page },
+            referrer: from,
+            querySelector: (selector: string) => {
+                const href = addresses[/hreflang="(\w+)"/.exec(selector)?.[1] ?? ""];
+
+                return href ? { href } : null;
+            },
+        },
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call
+    new Function(...Object.keys(scope), script)(...Object.values(scope));
+
+    return next;
+}
+
+test.each([
+    ["a browser in another language", {}, "/en/overview/#a"],
+    ["a choice that is not the language of the browser", { chosen: "vi", page: "en" }, "/tong-quan/#a"],
+    ["the language that was chosen", { chosen: "vi" }, undefined],
+    ["a language that the site does not have", { browser: "fr", page: "en" }, undefined],
+    ["a search engine", { agent: "Googlebot/2.1" }, undefined],
+    ["a link on the site itself", { from: "https://roux.test/en/" }, undefined],
+    ["a link in Studio", { from: "https://studio.roux.test/" }, undefined],
+    ["a page read offline", { isOnline: false }, undefined],
+])("a link opens in the right language for %s", (_, visitor, address) => {
+    expect(ledTo(visitor)).toBe(address);
 });
 
 test("a long description ends at a word", () => {

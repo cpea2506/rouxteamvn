@@ -26,13 +26,6 @@
                     });
                 }
 
-                // The bare address leads to the language of the reader.
-                var l = localStorage.getItem("locale") || navigator.language;
-                var isBot = /bot|crawl|spider/i.test(navigator.userAgent);
-                if (location.pathname === "/" && /^(en)\b/i.test(l) && !isBot) {
-                    location.replace("/" + l.slice(0, 2).toLowerCase() + "/" + location.hash);
-                }
-
                 // What the reader chose has to be there before the text is drawn, or it would jump.
                 var p = JSON.parse(localStorage.getItem("preferences") || "{}");
                 Object.assign(document.documentElement.dataset, {
@@ -44,6 +37,25 @@
             } catch (e) {}
         </script>
         %sveltekit.head%
+        <script>
+            // A link opens in the language of the reader, once the lines above tell where the page has it.
+            // Search engines read every language, and who comes from this site or Studio chose one there.
+            try {
+                var l = (localStorage.getItem("locale") || navigator.language).slice(0, 2).toLowerCase();
+                var other = document.querySelector('link[rel="alternate"][hreflang="' + l + '"]');
+                var from = document.referrer.split("/")[2] || "";
+                var isBot = /bot|crawl|spider/i.test(navigator.userAgent);
+                if (
+                    other &&
+                    l !== document.documentElement.lang &&
+                    !from.endsWith(location.host) &&
+                    !isBot &&
+                    navigator.onLine
+                ) {
+                    location.replace(new URL(other.href).pathname + location.search + location.hash);
+                }
+            } catch (e) {}
+        </script>
     </head>
     <body data-sveltekit-preload-data="hover">
         <div id="app">%sveltekit.body%</div>

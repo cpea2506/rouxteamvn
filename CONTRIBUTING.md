@@ -38,8 +38,7 @@ Both have to pass. With the sample lessons they also print no `WARN` line.
 1. Add its code to `LOCALES` in `src/lib/types.ts`.
 2. Run `bun run check`. It lists every text that is missing, also in the tests and the sample lessons, which need a
    line in the new language as well. Nothing else has to change in the code.
-3. Add the code to the short script in `src/app.html`, which a test compares with the list.
-4. Run `bun run ci`, then translate the lessons in Studio. What has no translation yet shows the original.
+3. Run `bun run ci`, then translate the lessons in Studio. What has no translation yet shows the original.
 
 ## Easy to break
 
