@@ -752,6 +752,7 @@
     link={session.link}
     address={session.onSite(form.path ? HOME : session.path)}
     status={session.status}
+    obstacle={session.obstacle}
     isPublisher={session.isPublisher}
     isLocked={session.isStale || session.isBusy}
     isDirty={session.isDirty || session.isSaving}

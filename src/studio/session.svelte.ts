@@ -6,7 +6,7 @@ import { sectionColor, sectionOf } from "../lib/sections.ts";
 import { wakeSound } from "../lib/sound.svelte.ts";
 import { SOURCE, localized, type Localized } from "../lib/types.ts";
 import { LessonEditor } from "./editor.svelte.ts";
-import { type Alert, alertOf, attempt, isHalfWritten, isShut, isUnsettling, textOf } from "./failures.ts";
+import { type Alert, alertOf, attempt, isHalfWritten, isPassing, isShut, isUnsettling, textOf } from "./failures.ts";
 import {
     HOME,
     StudioError,
@@ -58,7 +58,7 @@ export class Session {
         },
         (path, page) => {
             this.reopen();
-            void this.hear(path, page);
+            void this.hear(path, page).then(() => this.catchUp());
         },
         (error) => this.shut(error),
     );
@@ -76,6 +76,8 @@ export class Session {
     /** What is to be done, once it was asked for. */
     tasks = $state.raw<Task[]>();
     alert = $state<Alert>();
+    /** What keeps drafts from saving themselves, such as a part that is still empty. */
+    obstacle = $state<Alert>();
     isBusy = $state(false);
     isSaving = $state(false);
     /** Set when somebody else changed the same place of the lesson. */
@@ -96,6 +98,8 @@ export class Session {
     private gone = "";
     /** Set while something is saved that nobody asked for. */
     private isUnasked = false;
+    /** Set when a draft could not save itself for a reason that passes. */
+    private isOverdue = false;
     /** Set once it was told that nothing can be saved, or the message would come back after every beat. */
     private isShut = false;
 
@@ -189,11 +193,17 @@ export class Session {
         return sectionColor(root === this.editor.path ? this.editor.color : saved);
     };
 
-    /** Does some work once all that was asked for before is done, so nothing may ask for more from inside. */
-    run<T>(work: () => Promise<T>): Promise<T | undefined> {
+    /**
+     * Does some work once all that was asked for before is done, so nothing may ask for more from inside.
+     * Quiet work leaves a message that nobody has read yet.
+     */
+    run<T>(work: () => Promise<T>, isQuiet = false): Promise<T | undefined> {
         this.count += 1;
         this.isBusy = true;
-        this.alert = undefined;
+
+        if (!isQuiet) {
+            this.alert = undefined;
+        }
 
         const turn = this.last.then(() => this.perform(work));
 
@@ -264,6 +274,8 @@ export class Session {
 
         this.isStale = false;
         this.canRetry = false;
+        this.isOverdue = false;
+        this.obstacle = undefined;
 
         return true;
     }
@@ -296,18 +308,37 @@ export class Session {
             }
 
             this.isStale = false;
+            this.obstacle = undefined;
+
+            const failure = this.alert?.failure;
+
+            if (failure && (isPassing(failure) || isHalfWritten(failure))) {
+                this.alert = undefined;
+            }
+
             await this.refresh();
-        });
+        }, this.isUnasked);
     }
 
     /** Saves without being asked, which stays quiet about a lesson that is not finished yet. */
     async autosave(): Promise<void> {
-        if (this.isBusy || this.isStale || this.alert) {
+        const isHopeless = isShut(this.alert?.failure) || this.alert?.key === "failedGone";
+
+        this.isOverdue = this.isBusy;
+
+        if (this.isBusy || this.isStale || isHopeless) {
             return;
         }
 
         this.isUnasked = true;
         await this.save().finally(() => (this.isUnasked = false));
+    }
+
+    /** Saves what could not save itself before, now that the server answers. */
+    private async catchUp(): Promise<void> {
+        if (this.isOverdue && own.all.autosaves) {
+            await this.autosave();
+        }
     }
 
     publish(path: string, version: string): Promise<void> {
@@ -655,9 +686,12 @@ export class Session {
         }
 
         if (this.isUnasked && isHalfWritten(failure)) {
+            this.obstacle = alertOf(error);
+
             return;
         }
 
+        this.isOverdue = this.isUnasked && isPassing(failure);
         this.tell(error);
 
         if (failure === "build") {

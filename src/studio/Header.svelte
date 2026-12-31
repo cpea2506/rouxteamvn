@@ -6,6 +6,7 @@
     import { STUDIO_NAME } from "../lib/identity.ts";
     import type { LessonPane } from "../lib/lesson-pane.svelte.ts";
     import State from "./State.svelte";
+    import type { Alert } from "./failures.ts";
     import type { PageLink } from "./lessons.ts";
     import { say, type StudioKey } from "./messages.ts";
     import type { Stop } from "./intro.svelte.ts";
@@ -17,6 +18,8 @@
         /** Where readers find the page. */
         address: string;
         status: StudioKey | undefined;
+        /** What keeps a draft from saving itself. */
+        obstacle: Alert | undefined;
         isPublisher: boolean;
         pane: LessonPane;
         /** Whether something is open that is never saved, such as the guide. */
@@ -38,6 +41,7 @@
         link,
         address,
         status,
+        obstacle,
         isPublisher,
         pane,
         isPlain,
@@ -61,7 +65,7 @@
 
     <div class="actions">
         <span class="status" role="status">
-            {#if status && !isPlain}<State {status} />{/if}
+            {#if status && !isPlain}<State {status} obstacle={isDirty ? obstacle : undefined} />{/if}
         </span>
         {#if isPlain}
             <!-- The lesson that is open behind it cannot be seen, so nothing here acts on it. -->

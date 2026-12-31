@@ -61,6 +61,11 @@ const HALF_WRITTEN = new Set<Failure>(["invalid", "unfinished", "longCube", "unn
 
 export const isHalfWritten = (failure: Failure): boolean => HALF_WRITTEN.has(failure);
 
+/** Failures that pass by themselves, so the same change can be saved a little later. */
+const PASSING = new Set<Failure>(["offline", "server", "busy"]);
+
+export const isPassing = (failure: Failure): boolean => PASSING.has(failure);
+
 function detailOf({ failure, message }: StudioError, titleOf: (path: string) => string | undefined): string {
     if (LISTING.has(failure)) {
         return (

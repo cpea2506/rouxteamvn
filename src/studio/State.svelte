@@ -1,20 +1,23 @@
 <script lang="ts">
     import Icon from "../lib/Icon.svelte";
+    import { textOf, type Alert } from "./failures.ts";
     import { say, type StudioKey } from "./messages.ts";
 
     interface Props {
         /** Where a lesson is on its way to the site. */
         status: StudioKey;
+        /** What keeps a draft from saving itself. */
+        obstacle?: Alert;
     }
 
-    let { status }: Props = $props();
+    let { status, obstacle }: Props = $props();
 </script>
 
-<span class="state" data-tip={say(status)}>
+<span class={["state", { blocked: obstacle }]} data-tip={obstacle ? textOf(obstacle) : say(status)}>
     <span class={["sign", status]}>
         {#if status === "online"}<Icon name="check" size={18} />{/if}
     </span>
-    <span class="word">{say(status)}</span>
+    <span class="word">{say(status)}{obstacle ? `. ${obstacle.detail || say(obstacle.key)}` : ""}</span>
 </span>
 
 <style lang="scss">
@@ -31,6 +34,18 @@
 
         // The word is there to read already, so its tip is only for a phone.
         pointer-events: none;
+    }
+
+    // The rest of a long reason is in its tip.
+    .blocked {
+        color: var(--bad);
+        pointer-events: auto;
+
+        .word {
+            max-width: 15rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
     }
 
     // Told apart by shape, since colours already stand for the sections.

@@ -179,6 +179,53 @@ describe("a draft that saves itself", () => {
         expect(session.alert?.key).toBe("failedInvalid");
     });
 
+    test("tells what is in its way, until it is saved", async () => {
+        const session = await opened();
+
+        rename(session, "New");
+        answer = () => refused("unnamed");
+        await session.autosave();
+        expect(session.obstacle?.key).toBe("failedUnnamed");
+
+        answer = saved;
+        await session.autosave();
+        expect(session.obstacle).toBeUndefined();
+        expect(session.isDirty).toBe(false);
+    });
+
+    test("goes on behind a message, which stays when it is about something else", async () => {
+        const session = await opened();
+
+        session.alert = { key: "failedBackup" };
+        rename(session, "New");
+        await session.autosave();
+        expect(session.isDirty).toBe(false);
+        expect(session.alert?.key).toBe("failedBackup");
+    });
+
+    test("tries again once the server answers, and takes its message away", async () => {
+        const session = await opened();
+
+        rename(session, "New");
+        answer = () => refused("offline");
+        await session.autosave();
+        expect(session.alert?.key).toBe("failedOffline");
+
+        answer = saved;
+        reply = (address, init) =>
+            address === "/api/presence"
+                ? Response.json({ others: [], page: { draft: "1", published: "1" }, reports: 0, tasks: 0 })
+                : answerSetting(address, init);
+
+        const leave = session.start();
+
+        await Bun.sleep(20);
+        leave();
+        reply = answerSetting;
+        expect(session.isDirty).toBe(false);
+        expect(session.alert).toBeUndefined();
+    });
+
     test("waits while a question is open about the changes of somebody else", async () => {
         const session = make();
 

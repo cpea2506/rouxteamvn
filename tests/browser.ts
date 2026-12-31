@@ -31,9 +31,12 @@ const svelte: BunPlugin = {
     },
 };
 
+const LISTENING = { addEventListener: () => undefined, removeEventListener: () => undefined };
+
 const BROWSER = {
-    window: { addEventListener: () => undefined },
-    document: { documentElement: { style: {}, dataset: {} } },
+    ...LISTENING,
+    window: LISTENING,
+    document: { ...LISTENING, documentElement: { style: {}, dataset: {} } },
     location: new URL("http://localhost/"),
     getSelection: () => null,
 };
