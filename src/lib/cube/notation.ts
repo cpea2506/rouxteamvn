@@ -102,6 +102,23 @@ export function isMove(token: string, size: CubeSize = 3): boolean {
     }
 }
 
+/** Splits a text at its sets of moves, such as `<R, U, M, r>`, which says to use no others. */
+export const withMoveSets = (text: string): { text: string; moves?: string[] }[] =>
+    text
+        .split(/(<[^<>()[\]]+>)/)
+        .map((part, i) => {
+            const moves =
+                i % 2
+                    ? part
+                          .slice(1, -1)
+                          .trim()
+                          .split(/[\s,]+/)
+                    : [];
+
+            return moves.length && moves.every((move) => isMove(move)) ? { text: part, moves } : { text: part };
+        })
+        .filter((piece) => piece.text);
+
 /** Tells whether a move turns the cube as a whole, which leaves its case as it is. */
 export const isRotation = (token: string): boolean => /^[xyz]/.test(token);
 

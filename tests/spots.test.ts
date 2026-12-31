@@ -1,6 +1,7 @@
 // Checks which words count as the name of a place on the cube, and what the small cube shows for them.
 import { describe, expect, test } from "bun:test";
 import { SLOTS } from "../src/lib/cube/model.ts";
+import { withMoveSets } from "../src/lib/cube/notation.ts";
 import { cubeWith, withSpots } from "../src/lib/cube/spots.ts";
 
 const spotsIn = (text: string): string[] =>
@@ -35,4 +36,23 @@ test("the small cube has colour only at the place", () => {
     expect(shown("UL").sort()).toEqual(["L -1,1,0", "U -1,1,0"]);
     expect(shown("LU").sort()).toEqual(shown("UL").sort());
     expect(shown("DBR")).toHaveLength(3);
+});
+
+describe("the sets of moves in a text", () => {
+    test("are found with or without spaces, also beside a bracket", () => {
+        expect(withMoveSets("dùng <R, U, M, r> hay (<M,U2>), < R >")).toEqual([
+            { text: "dùng " },
+            { text: "<R, U, M, r>", moves: ["R", "U", "M", "r"] },
+            { text: " hay (" },
+            { text: "<M,U2>", moves: ["M", "U2"] },
+            { text: "), " },
+            { text: "< R >", moves: ["R"] },
+        ]);
+    });
+
+    test("hold nothing but moves", () => {
+        for (const text of ["<R, U, F, D2,...>", "<abc>", "< >", "<(R, U)>", "a < b, c > d"]) {
+            expect(withMoveSets(text).filter(({ moves }) => moves)).toEqual([]);
+        }
+    });
 });

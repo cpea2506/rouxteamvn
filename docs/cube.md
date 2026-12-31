@@ -64,8 +64,8 @@ scramble gives, and Studio warns when the algorithm does not solve it.
 ## How to hold it
 
 The letters of the sides in sight stand beside the cube, with `F` in bold. They are always there on the small cube that a
-name opens. Every other cube shows them only while somebody points at it, turns it or moves to it by keyboard, since a
-page can hold hundreds.
+name or a key opens. Every other cube shows them only while somebody points at it, turns it or moves to it by keyboard,
+since a page can hold hundreds.
 
 ## Drawing
 

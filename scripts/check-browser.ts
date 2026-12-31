@@ -446,6 +446,29 @@ const trials: Record<string, Trial> = {
         await popup.locator("button").last().click();
         await link.waitFor({ state: "detached" });
     },
+    "a small cube shows where a name is": async (page, site) => {
+        await page.goto(`${site}/${lessonWith("a name such as UL", (each) => /"text":"[^"]*\bUL\b/.test(each))}/`);
+
+        const name = page.locator('main [data-spot="UL"]').first();
+        const cube = page.locator(".spot");
+
+        await name.hover();
+        await cube.waitFor();
+        await page.mouse.move(0, 0);
+        await cube.waitFor({ state: "hidden" });
+
+        await name.click();
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(600);
+        expect(await cube.isVisible(), "The cube does not stay after a press");
+        await name.click();
+        await cube.waitFor({ state: "hidden" });
+    },
+    "a key plays its move on a small cube": async (page, site) => {
+        await page.goto(`${site}/${lessonWith("a set of moves", (each) => /<[MRU], ?U2?>/.test(each))}/`);
+        await page.locator("main [data-move]").first().hover();
+        await page.locator(".spot canvas").first().waitFor();
+    },
     "cubes start with the view that was chosen": async (page, site) => {
         const address = `${site}/${playedLesson()}/`;
 

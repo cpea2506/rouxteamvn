@@ -63,9 +63,11 @@ A page without a translation shows the original at the translated address, and n
 - Lessons name the usual colours. For a reader who changed one, [`color-words.ts`](../src/lib/color-words.ts) puts the
   nearest word in its place as the text is shown, so authors keep writing `trắng` and `white`. Search, link
   previews and Studio keep the usual words.
-- An edge or a corner that a text names, such as `UL` or `UBL`, has the colour of each face under its letter, and a press
-  shows the place on a small cube. [`spots.ts`](../src/lib/cube/spots.ts) finds the names, so authors only write them.
+- An edge or a corner that a text names, such as `UL` or `UBL`, has the colour of each face under its letter. A mouse on it
+  or a press shows the place on a small cube. [`spots.ts`](../src/lib/cube/spots.ts) finds the names, so authors only write them.
   The colour menu of Studio turns this off for the selected names.
+- A set of moves, such as `<R, U, M, r>`, shows as one key for each move, which plays on the same small cube. Anything
+  else between the brackets stays as it is written. [`notation.ts`](../src/lib/cube/notation.ts) finds the sets.
 - Favourites, learned algorithms and settings stay in the browser. A reader can take the marks to another device in a
   link, whose last part never reaches a server.
 

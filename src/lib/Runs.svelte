@@ -2,6 +2,7 @@
     import { withStickers } from "./color-words.ts";
     import { shade } from "./content/palette.ts";
     import { stickers } from "./cube/colors.svelte.ts";
+    import { withMoveSets } from "./cube/notation.ts";
     import { facesOf, withSpots } from "./cube/spots.ts";
     import type { Run } from "./content/types.ts";
     import { ownColors } from "./own-colors.svelte.ts";
@@ -9,7 +10,7 @@
 
     interface Props {
         runs: Run[];
-        /** Whether the names of places only show their colours, as beside a cube that shows them already. */
+        /** Whether names of places and moves only show, as beside a cube that has them already. */
         isStill?: boolean;
     }
 
@@ -43,7 +44,10 @@
 <!-- Google Sites underlines every link, so underline without a target is dropped, not copied. -->
 <!-- Whitespace inside inline elements is visible text, so keep this block's formatting as is. -->
 <!-- prettier-ignore -->
-{#snippet words({ plain }: Run, text: string, isLinked = false)}{#each withStickers(text, own) as { text: part, sticker }}{#if sticker}<span class="named">{part}<span class="sticker" style:background={sticker}></span></span>{:else if plain}{part}{:else}{@render places(part, isLinked)}{/if}{/each}{/snippet}
+{#snippet words({ plain }: Run, text: string, isLinked = false)}{#each withStickers(text, own) as { text: part, sticker }}{#if sticker}<span class="named">{part}<span class="sticker" style:background={sticker}></span></span>{:else if plain}{part}{:else}{@render sets(part, isLinked)}{/if}{/each}{/snippet}
+
+<!-- prettier-ignore -->
+{#snippet sets(text: string, isLinked: boolean)}{#each withMoveSets(text) as { text: part, moves }}{#if moves}<span class="set">{#each moves as move, i}{i ? " " : ""}{#if isStill || isLinked}<span class="key">{move}</span>{:else}<button type="button" class="key" aria-haspopup="dialog" data-move={move}>{move}</button>{/if}{/each}</span>{:else}{@render places(part, isLinked)}{/if}{/each}{/snippet}
 
 <!-- prettier-ignore -->
 {#snippet places(text: string, isLinked: boolean)}{#each withSpots(text) as { text: part, isSpot }}{#if !isSpot}{part}{:else if isStill || isLinked}<span class="place">{@render letters(part)}</span>{:else}<button type="button" class="place" aria-haspopup="dialog" data-spot={part}>{@render letters(part)}</button>{/if}{/each}{/snippet}
@@ -102,6 +106,40 @@
         @include hover-capable {
             &:hover {
                 background: var(--wash);
+            }
+        }
+    }
+
+    .set {
+        white-space: nowrap;
+    }
+
+    // Apart from each other, since moves in a row would read as an algorithm.
+    .key {
+        display: inline-block;
+        min-width: 1.6em;
+        padding: 0 0.35em;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-small);
+        background: var(--wash);
+        font: 600 0.88em / 1.5 var(--font-mono);
+        text-align: center;
+
+        // Easier to hit from above and below, where the line beside it has no key.
+        @include touch {
+            position: relative;
+            min-width: 32px;
+
+            &:is(button)::after {
+                content: "";
+                position: absolute;
+                inset: -8px 0;
+            }
+        }
+
+        @include hover-capable {
+            &:is(button):hover {
+                border-color: var(--ink);
             }
         }
     }

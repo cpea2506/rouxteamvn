@@ -86,7 +86,7 @@ const everyBlock: LessonBlock[] = [
             { text: "liên kết", href: "/fb/ghep-canh" },
             { text: ", cạnh UL có màu và " },
             { text: "UF", plain: true },
-            { text: " thì không" },
+            { text: " thì không, chỉ dùng <M, U2>" },
         ],
         en: null,
     },

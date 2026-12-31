@@ -246,6 +246,10 @@ export const ENTRIES: Entry[] = [
                 "Select some words to make them bold, italic, coloured or a link.",
             ),
             w(
+                "Gõ các bước được dùng trong ngoặc nhọn, ví dụ <R, U, M, r>. Trên trang, mỗi bước thành một phím xoay thử được.",
+                "Type the moves that may be used in angle brackets, such as <R, U, M, r>. On the page each one is a key that plays.",
+            ),
+            w(
                 "{@style-moves}, {@style-result} và {@style-note} nằm trong menu {@box}, vì chúng đóng khung cả dòng.",
                 "{@style-moves}, {@style-result} and {@style-note} are in the {@box} menu, because they put a box around the whole line.",
             ),
