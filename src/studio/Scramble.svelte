@@ -18,10 +18,10 @@
     // The cube is gone from the props by the time its fields are taken away.
     const own = untrack(() => id);
 
-    /** The moves as typed, which may hold a mistake while the cube keeps the last good ones. */
-    let written = $state.raw(
-        untrack(() => unfinished.scrambles[own] ?? { text: draft.scramble, scramble: draft.scramble }),
-    );
+    const writtenAs = (scramble: string) => ({ text: scramble, scramble, settled: scramble });
+
+    /** The moves as typed, which may hold a mistake while the cube has them as they were before. */
+    let written = $state.raw(untrack(() => unfinished.scrambles[own] ?? writtenAs(draft.scramble)));
 
     // Undo changes the cube from outside, whose moves then count again.
     const typed = $derived(written.scramble === draft.scramble ? written.text : draft.scramble);
@@ -47,13 +47,16 @@
     });
 
     function type(text: string): void {
-        const scramble = tidyAlg(text, draft.size);
+        const tidy = tidyAlg(text, draft.size);
+        const { settled } = written.scramble === draft.scramble ? written : writtenAs(draft.scramble);
+        // What was right up to a mistake is only the beginning of a scramble.
+        const scramble = isAlg(tidy) ? tidy : settled;
 
-        if (isAlg(scramble) && scramble !== draft.scramble) {
+        if (scramble !== draft.scramble) {
             onchange({ scramble });
         }
 
-        written = { text, scramble: draft.scramble };
+        written = { text, scramble: draft.scramble, settled };
     }
 </script>
 
@@ -69,7 +72,7 @@
             bind:value={() => typed, type}
             onblur={() => {
                 if (!isBad) {
-                    type(tidyAlg(typed, draft.size));
+                    written = writtenAs(draft.scramble);
                 }
             }}
         />

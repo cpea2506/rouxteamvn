@@ -15,7 +15,7 @@
         type DraftAlg,
     } from "./draft.ts";
     import { say } from "./messages.ts";
-    import { heldBy, unfinished } from "./panel.svelte.ts";
+    import { heldBy, unfinished, type SettledAlg } from "./panel.svelte.ts";
 
     interface Props {
         /** The cube these moves belong to. */
@@ -29,20 +29,21 @@
     // The cube is gone from the props by the time its fields are taken away.
     const own = untrack(() => id);
 
-    interface Row extends DraftAlg {
+    interface Row extends SettledAlg {
         key: number;
     }
 
     let section = $state<HTMLElement>();
     let nextKey = 0;
-    const rowOf = (alg: DraftAlg): Row => ({ ...alg, key: nextKey++ });
+    const settledOf = ({ text, alg }: DraftAlg) => ({ text, alg });
+    const rowOf = (alg: DraftAlg | SettledAlg): Row => ({ settled: settledOf(alg), ...alg, key: nextKey++ });
     const EMPTY: DraftAlg = { text: "", alg: "", recommended: false, name: "" };
     const MAX_NAME = 40;
 
     /** What the cube held when this last changed it. Undo and others change it from outside. */
     let held = untrack(() => heldBy(draft));
 
-    /** The lines as typed, which may hold a mistake while the cube keeps the last good ones. */
+    /** The lines as typed, which may hold a mistake while the cube has them as they were before. */
     let rows = $state<Row[]>(
         untrack(() => {
             const waiting = unfinished.algs[own];
@@ -76,6 +77,8 @@
     /** Returns the lines worth keeping, without the spaces typed around them. */
     const kept = (): DraftAlg[] =>
         rows
+            // What was right up to a mistake is only the beginning of an algorithm.
+            .map((row) => (wrongMove(row.text) ? { ...row, ...row.settled } : row))
             .filter(({ text }) => tidyAlg(text, draft.size))
             .map(({ text, alg, recommended, name }) => ({
                 text: tidyAlg(text, draft.size),
@@ -85,10 +88,6 @@
             }));
 
     function send(): void {
-        if (rows.some(({ text }) => wrongMove(text))) {
-            return;
-        }
-
         onchange({ algs: kept() });
         held = heldBy(draft);
     }
@@ -176,6 +175,7 @@
                 onblur={() => {
                     if (!wrongMove(row.text)) {
                         row.text = tidyAlg(row.text, draft.size);
+                        row.settled = settledOf(row);
                     }
                 }}
             />

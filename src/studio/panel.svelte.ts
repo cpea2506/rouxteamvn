@@ -15,13 +15,18 @@ export const panel = $state<{
     button: number;
 }>({ cube: "setup", columns: "arrangement", page: "general", button: 0 });
 
+/** An algorithm that is being typed, with its moves from before. */
+export interface SettledAlg extends DraftAlg {
+    settled: Pick<DraftAlg, "text" | "alg">;
+}
+
 /**
  * Moves with a mistake in them, by cube, with what the cube held meanwhile. They wait here while
  * something else is selected, and no longer count once undo has changed the cube.
  */
 export const unfinished = $state<{
-    scrambles: Record<string, { text: string; scramble: string }>;
-    algs: Record<string, { algs: DraftAlg[]; held: string }>;
+    scrambles: Record<string, { text: string; scramble: string; settled: string }>;
+    algs: Record<string, { algs: SettledAlg[]; held: string }>;
 }>({ scrambles: {}, algs: {} });
 
 /** Returns the algorithms of a cube in a form that can be compared. */
