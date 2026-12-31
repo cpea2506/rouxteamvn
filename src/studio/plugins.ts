@@ -17,12 +17,14 @@ import {
 import { Decoration, DecorationSet } from "prosemirror-view";
 import { headingLevels, isLinked, toneOf } from "../lib/content/present.ts";
 import type { PageLayout, Run } from "../lib/content/types.ts";
+import { STICKER_COLORS } from "../lib/cube/renderer.ts";
+import { facesOf } from "../lib/cube/spots.ts";
 import { normalizeText } from "../lib/text.ts";
 import { frameDepth, insertAfter, isAwaitingText, move } from "./blocks.ts";
 import { columnsOf, marker, placeOf } from "./columns.ts";
 import { carrier, gliding } from "./carry.ts";
 import { company } from "./company.ts";
-import { TRANSLATED, setStyle, toggleBold, toggleBox, toggleItalic } from "./commands.ts";
+import { TRANSLATED, setStyle, spotsIn, toggleBold, toggleBox, toggleItalic } from "./commands.ts";
 import { indent, listOf, outdent } from "./lists.ts";
 import { children, lacksTranslation, otherFrom, runsOf, type Other } from "./document.ts";
 import { SOURCE, type Locale } from "../lib/types.ts";
@@ -262,7 +264,7 @@ const keeper = (prefix: string, known: Set<string>) =>
         },
     });
 
-/** Marks what is left to translate and lays cubes out as on the reading page. */
+/** Marks what is left to translate and shows cubes and names of places as on the reading page. */
 function decorationsOf(state: EditorState): DecorationSet {
     const { doc, selection } = state;
     const here = columnsOf(state);
@@ -325,6 +327,19 @@ function decorationsOf(state: EditorState): DecorationSet {
 
         return !node.isTextblock;
     });
+
+    for (const { from, name, isPlain } of spotsIn(doc)) {
+        if (!isPlain) {
+            found.push(
+                ...facesOf(name).map((face, i) =>
+                    Decoration.inline(from + i, from + i + 1, {
+                        class: "face",
+                        style: `--face: ${STICKER_COLORS[face]}`,
+                    }),
+                ),
+            );
+        }
+    }
 
     return DecorationSet.create(doc, found);
 }

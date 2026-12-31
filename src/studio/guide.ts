@@ -335,6 +335,14 @@ export const ENTRIES: Entry[] = [
                     "For a line with a box, first choose whether it colours the {@letters} or the {@box}.",
                 ),
             },
+            {
+                label: "spotColors",
+                values: [],
+                about: w(
+                    "Nằm trong menu {@color} khi chỗ đang chọn có tên như UL hay UBL. Tắt thì tên đó là chữ thường.",
+                    "In the {@color} menu when the selection has a name such as UL or UBL. Without it the name is plain text.",
+                ),
+            },
         ],
         isInText: true,
     },

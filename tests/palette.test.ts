@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { HUES, hueOf, isReadable, shade } from "../src/lib/content/palette.ts";
-import { isColor } from "../src/studio/safe.ts";
+import { isColor, isRun } from "../src/studio/safe.ts";
 
 const tokens = readFileSync(new URL("../src/styles/_tokens.scss", import.meta.url), "utf8");
 
@@ -101,4 +101,14 @@ describe("colours", () => {
         expect(["red", "#12ab34"].every(isColor)).toBe(true);
         expect(["toString", "url(x)", "red;", 3].some(isColor)).toBe(false);
     });
+});
+
+test("a text goes without the colours of its names or says nothing about them", () => {
+    expect([undefined, true, false, "x", [1]].map((plain) => isRun({ text: "UL", plain }))).toEqual([
+        true,
+        true,
+        false,
+        false,
+        false,
+    ]);
 });

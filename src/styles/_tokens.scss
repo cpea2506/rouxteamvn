@@ -1,6 +1,8 @@
 $light: (
     // Lightness of a chosen colour in text, dark or light enough to read on every ground.
     readable: 0.51,
+    // Lightness that a line under a letter may have at most.
+    lightest: 0.78,
     bg: #ffffff,
     surface: #ffffff,
     wash: #f5f5f7,
@@ -22,6 +24,7 @@ $light: (
 
 $dark: (
     readable: 0.78,
+    lightest: 1,
     bg: #000000,
     surface: #1c1c1e,
     wash: #2c2c2e,

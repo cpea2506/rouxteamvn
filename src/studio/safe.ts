@@ -46,4 +46,5 @@ export const isRun = (value: unknown): boolean =>
     typeof value.text === "string" &&
     (!value.href || isLink(value.href)) &&
     (!value.color || isColor(value.color)) &&
+    (value.plain === undefined || value.plain === true) &&
     (!value.value || isSiteValue(value.value));

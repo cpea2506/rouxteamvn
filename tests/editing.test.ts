@@ -13,7 +13,7 @@ import { MAX_COLUMNS } from "../src/lib/content/types.ts";
 import type { Locale } from "../src/lib/types.ts";
 import { duplicate, insertAfter, joinGrid, move, remove, splitGrid, withoutLastLine } from "../src/studio/blocks.ts";
 import { addColumn, moveColumn, newColumns, removeColumn } from "../src/studio/columns.ts";
-import { insertValue, toggleBold, toggleBox, alignOf, setAlign } from "../src/studio/commands.ts";
+import { colorSpots, insertValue, toggleBold, toggleBox, alignOf, setAlign } from "../src/studio/commands.ts";
 import { continueList, indent, toggleList } from "../src/studio/lists.ts";
 import { blocksOf, documentOf, lacksTranslation, runsOf } from "../src/studio/document.ts";
 import type { CubeBlock, LessonBlock, Words } from "../src/studio/lessons.ts";
@@ -501,5 +501,37 @@ describe("writing below the last block", () => {
         expect(new Editor([grid("q-1"), text("a", "x")]).run(writeAtEnd)).toBe(false);
         expect(new Editor([grid("q-1"), numbered()]).run(writeAtEnd)).toBe(false);
         expect(new Editor([]).run(writeAtEnd)).toBe(false);
+    });
+});
+
+describe("the names of edges and corners", () => {
+    const runs = (editor: Editor) => runsOf(editor.state.doc.child(0));
+
+    test("lose their colours one by one, and what is typed after them has its own", () => {
+        const editor = new Editor([text("cạnh UL và UF", null)]);
+
+        editor.select("UF").run(colorSpots(false));
+        expect(runs(editor)).toEqual([{ text: "cạnh UL và " }, { text: "UF", plain: true }]);
+
+        editor.cursor(editor.state.doc.child(0).nodeSize - 1);
+        editor.dispatch(editor.state.tr.insertText(" rồi DF"));
+        expect(runs(editor).at(-1)).toEqual({ text: " rồi DF" });
+        expect(blocksOf("vi", documentOf("vi", blocksOf("vi", editor.state.doc)))[0]).toMatchObject({
+            vi: runs(editor),
+        });
+    });
+
+    test("change together in a selection, where the words between them stay as they are", () => {
+        const editor = new Editor([text("cạnh UL và UF", null)]);
+
+        editor.select("cạnh UL và UF", true).run(colorSpots(false));
+        expect(runs(editor).filter(({ plain }) => plain)).toEqual([
+            { text: "UL", plain: true },
+            { text: "UF", plain: true },
+        ]);
+
+        editor.run(colorSpots(true));
+        expect(runs(editor)).toEqual([{ text: "cạnh UL và UF" }]);
+        expect(editor.select("cạnh").run(colorSpots(false))).toBe(false);
     });
 });

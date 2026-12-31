@@ -62,6 +62,10 @@ $step-picture: 280px;
         font-weight: 600;
     }
 
+    .face {
+        @include face-letter;
+    }
+
     // A part of the page brings links with a look of their own.
     a:not(.part a, .buttons a, .linked a) {
         @include text-link;

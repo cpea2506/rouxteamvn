@@ -181,7 +181,7 @@ type Parts<T> = Record<Exclude<keyof T, "mark">, true>;
 
 const WORDS: Parts<Words> = localized(() => true as const);
 const ITEM: Parts<LessonItem> = { ...WORDS, children: true };
-const RUN: Parts<Run> = { text: true, bold: true, italic: true, color: true, href: true, value: true };
+const RUN: Parts<Run> = { text: true, bold: true, italic: true, color: true, href: true, plain: true, value: true };
 const CUBE: Parts<CubeBlock> = { type: true, id: true, fields: true, titles: true };
 const HEADING: Parts<Block<"heading">> = { ...WORDS, type: true, level: true, id: true, align: true };
 const PARAGRAPH: Parts<Block<"paragraph">> = { ...WORDS, type: true, look: true, color: true, align: true };

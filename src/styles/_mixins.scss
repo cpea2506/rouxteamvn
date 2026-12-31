@@ -762,6 +762,16 @@ $at-once: linear(0.01, 1);
     color: var(--ink);
 }
 
+// The colour of a face under its letter, a picture so that a contrast theme keeps it. Thin and
+// muted, since a list can name dozens of pieces, and never so light that white is lost.
+@mixin face-letter {
+    padding-bottom: 2px;
+    --under: color-mix(in oklab, var(--face) 78%, var(--muted));
+    background: linear-gradient(oklch(from var(--under) min(l, var(--lightest)) c h) 0 0) center bottom / 100% 2px
+        no-repeat;
+    letter-spacing: 0.04em;
+}
+
 @mixin text-link {
     color: var(--link);
     text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
