@@ -417,6 +417,13 @@ export class Session {
         return isMade;
     }
 
+    /** Tells whether nothing speaks against removing the open lesson, and says so otherwise. */
+    async isRemovable(): Promise<boolean> {
+        const { path } = this.editor;
+
+        return Boolean(await this.run(() => store.checkRemoval(path).then(() => true)));
+    }
+
     /** Removes the open lesson, and opens the one above it. */
     async remove(follow: (path: string) => Promise<unknown>): Promise<void> {
         const { path, version } = this.editor;

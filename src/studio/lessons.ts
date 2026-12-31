@@ -471,6 +471,8 @@ export const store = {
         }).catch(() => undefined),
     reorder: (paths: string[]) => send<LessonLink[]>("/api/menu", { paths }),
     create: (title: Localized<string>, parent: string) => send<{ path: string }>("/api/create", { title, parent }),
+    /** Fails with what speaks against removing a lesson, such as links to it. */
+    checkRemoval: (path: string) => request<null>(`/api/removal?${new URLSearchParams({ path })}`),
     remove: (path: string, version: string) => send<LessonLink[]>("/api/remove", { path, version }),
     addPicture: (picture: File) =>
         request<{ file: string }>(`/api/picture?name=${encodeURIComponent(picture.name)}`, {

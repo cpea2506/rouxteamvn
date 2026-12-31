@@ -334,6 +334,9 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
     const tasks = new Tasks(host.db, email);
     const body = async <Parts extends Record<string, Kind>>(parts: Parts) => having(await bodyOf(request), parts);
 
+    /** An editor may only take back a lesson that nobody else has seen or worked on. */
+    const maker = person.role === "publisher" ? undefined : email;
+
     const publisher = () => {
         if (person.role !== "publisher") {
             throw new StudioError("forbidden");
@@ -460,10 +463,13 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
 
             return tasks.all();
 
-        // An editor may take back a lesson that nobody else has seen or worked on.
+        case "GET /api/removal":
+            await lessons.checkRemoval(searchParams.get("path") ?? "", maker);
+
+            return null;
         case "POST /api/remove": {
             const { path, version } = await body(COPY);
-            const wasOnline = await lessons.remove(path, version, person.role === "publisher" ? undefined : email);
+            const wasOnline = await lessons.remove(path, version, maker);
 
             if (wasOnline) {
                 await host.rebuild();

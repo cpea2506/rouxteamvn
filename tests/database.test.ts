@@ -619,6 +619,8 @@ describe("the menu", () => {
 
     test("keeps a lesson that others link to, or that the site needs", async () => {
         const { version } = await open();
+
+        expect(await ask(OWNER, `removal?path=${PATH}`)).toEqual({ failure: "linked", detail: "fb/khoi-vuong" });
         const linked = await ask(OWNER, "remove", { path: PATH, version });
 
         expect(linked).toEqual({ failure: "linked", detail: "fb/khoi-vuong" });

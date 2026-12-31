@@ -298,6 +298,10 @@
         (await mayLeave()) && session.create(title, parent, follow);
 
     async function removeLesson(): Promise<void> {
+        if (!(await session.isRemovable())) {
+            return;
+        }
+
         const isSure = await confirmDialog?.ask({
             title: say("removeTitle", { title: editor.title[i18n.locale] }),
             text: say(session.link?.published ? "confirmRemove" : "confirmRemoveDraft"),

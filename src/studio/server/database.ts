@@ -188,11 +188,8 @@ export class Lessons extends Drafts<Stored> {
         return path;
     }
 
-    /**
-     * Takes a lesson off the menu, while its revisions stay in the database. With a `maker` it has to be
-     * theirs alone and never on the site. Tells whether the site had it.
-     */
-    async remove(path: string, version: string, maker?: string): Promise<boolean> {
+    /** Throws what speaks against removing a lesson. With a `maker` it has to be theirs alone and never on the site. */
+    async checkRemoval(path: string, maker?: string): Promise<void> {
         if (maker !== undefined) {
             const mine = (await this.menu(maker)).find((each) => each.path === path);
 
@@ -221,6 +218,11 @@ export class Lessons extends Drafts<Stored> {
         if (linking.length) {
             throw new StudioError("linked", [...new Set(linking)].join(", "));
         }
+    }
+
+    /** Takes a lesson off the menu, while its revisions stay in the database. Tells whether the site had it. */
+    async remove(path: string, version: string, maker?: string): Promise<boolean> {
+        await this.checkRemoval(path, maker);
 
         const [gone] = await this.rows<{ published: number | null }>(
             `DELETE FROM lessons WHERE path = ? AND draft = ?${maker === undefined ? "" : " AND published IS NULL"}
