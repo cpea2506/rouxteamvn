@@ -4,7 +4,7 @@ import { buildFigure, cubeSpec, isCubeFields } from "../src/lib/content/case.ts"
 import { applyMoves, solvedFacelets } from "../src/lib/cube/model.ts";
 import { parseAlg } from "../src/lib/cube/notation.ts";
 import { snapshotFacelets } from "../src/lib/cube/snapshot.ts";
-import { slotOf } from "../src/lib/cube/stickers.ts";
+import { STICKER_NAMES, slotOf } from "../src/lib/cube/stickers.ts";
 import {
     fieldsOf,
     CORNERS,
@@ -113,6 +113,27 @@ describe("a press", () => {
 
         expect(marked.faded).toHaveLength(21);
         expect(press(marked, "fade", "L", "layer").faded).toEqual([]);
+    });
+
+    test("reaches M, E or S from an edge, and the outer layer from a centre or a corner", () => {
+        const names = (name: string) => reach(draftFrom({}), "layer", name).map((slot) => STICKER_NAMES[3][slot]);
+
+        const M = ["U", "D", "F", "B", "UF", "FU", "UB", "BU", "DF", "FD", "DB", "BD"].sort();
+
+        expect(names("UF").sort()).toEqual(M);
+        expect(names("FU").sort()).toEqual(M);
+        expect(names("FR").sort()).toEqual(names("BL").sort());
+        expect(names("FR")).toContain("L");
+        expect(names("UR")).toContain("DL");
+        expect(names("UFR")).toEqual(names("U"));
+        expect(names("U")).toHaveLength(21);
+    });
+
+    test("reaches both inner layers of a 4x4, which M turns as well", () => {
+        const reached = (name: string) => reachOf(draftFrom({ size: "4" }), "layer", slotOf(name, 4), 0);
+
+        expect(reached("UFl")).toHaveLength(32);
+        expect(reached("UFL")).toHaveLength(32);
     });
 
     test("fills in the rest where only some of it is marked", () => {

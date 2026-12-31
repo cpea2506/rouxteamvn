@@ -561,7 +561,14 @@ export const ENTRIES: Entry[] = [
             ...onTab(
                 "marks",
                 { label: "stickers", values: ["grey", "fade", "arrow"] },
-                { label: "scope", values: SCOPES.map((scope): StudioKey => `scope-${scope}`) },
+                {
+                    label: "scope",
+                    values: SCOPES.map((scope): StudioKey => `scope-${scope}`),
+                    about: w(
+                        "Với {@scope-layer}, bấm vào tâm hoặc góc để chọn tầng ngoài, bấm vào cạnh để chọn M, E hoặc S.",
+                        "With {@scope-layer}, a centre or corner chooses the outer layer, and an edge chooses M, E or S.",
+                    ),
+                },
                 {
                     label: "invert",
                     values: ["grey", "fade"],

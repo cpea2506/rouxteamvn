@@ -222,10 +222,19 @@ export function reachOf(draft: CubeDraft, scope: Scope, slot: number, movesDone:
         case "piece":
             return slotsOfPiece(slot, draft.size);
         case "layer": {
-            const axis = slots[slot]?.normal.findIndex(Boolean) ?? 0;
-            const layer = slots[slot]?.position[axis];
+            const { position, normal } = slots[slot]!;
+            const isInner = (c: number) => Math.abs(c) !== outerLayer(draft.size);
+            const middles = ([0, 1, 2] as const).filter((axis) => !normal[axis] && isInner(position[axis]));
+            const [middle] = middles;
 
-            return slots.flatMap(({ position }, i) => (position[axis] === layer ? [i] : []));
+            // An edge is in one middle layer only, so it alone can stand for M, E or S.
+            if (middle !== undefined && middles.length === 1) {
+                return slots.flatMap((each, i) => (isInner(each.position[middle]) ? [i] : []));
+            }
+
+            const axis = normal.findIndex(Boolean);
+
+            return slots.flatMap((each, i) => (each.position[axis] === position[axis] ? [i] : []));
         }
         case "colour": {
             const colours = stickersAt(draft, movesDone).map((sticker) => colourOf(draft, sticker));
