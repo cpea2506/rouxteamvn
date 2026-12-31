@@ -35,8 +35,8 @@ A build without them names your own computer, which is enough to try it, and `bu
 It also refuses a build whose lessons are not the ones that are published now.
 To publish from your computer, run `bun run pull`, `bun run ci` and `bun run deploy`.
 
-Studio takes reports from the public address of the site only, so they cannot be sent from a preview. The same goes for the count of opened pages. Put a new
-Studio online before the site when both change, or the form has nowhere to send to.
+Studio takes reports from the public address of the site only, so they cannot be sent from a preview. The same goes for
+the count of opened pages. Put a new Studio online before the site when both change, or the form has nowhere to send to.
 
 ## Studio
 

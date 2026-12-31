@@ -72,12 +72,13 @@ asks for less transparency or more contrast.
 
 `How to use` in the list of lessons shows every tool at work. Each page is a real editor on made-up content, where
 nothing is saved, beside a list of what the tool can be set to. That list is read from
-[`settings.ts`](../src/studio/settings.ts) and the types, so a new field or choice is in it without more work.
-It leaves out what explains itself where it is used. What is wrapped in `forAdmins` shows only to administrators.
+[`settings.ts`](../src/studio/settings.ts) and the types, so a new field or choice is in it without more work. It leaves
+out what explains itself where it is used. What is wrapped in `forAdmins` shows only to administrators.
 [`guide.ts`](../src/studio/guide.ts) holds the examples, when to use the tool, how, and what happens then, in chapters
 that follow where the controls are. [`topics.ts`](../src/studio/topics.ts) names its pages, which links to them need
-while the guide itself only loads once it is opened. [`guide-cases.ts`](../src/studio/guide-cases.ts) tells what may surprise somebody.
-A test fails when a part has none of these, or when a control of the toolbar, the panel or the list is not mentioned.
+while the guide itself only loads once it is opened. [`guide-cases.ts`](../src/studio/guide-cases.ts) tells what may
+surprise somebody. A test fails when a part has none of these, or when a control of the toolbar, the panel or the list
+is not mentioned.
 
 It opens on a first lesson, in six steps from an empty page to a cube that plays. The steps are in
 [`first.ts`](../src/studio/first.ts), and each is ticked by what the lesson really holds, never by a press on
@@ -103,12 +104,12 @@ person to every computer. The database keeps them with the account, and for each
 How Studio looks, sounds and reads, and the shortcuts, belong to the device and stay in the browser. A choice made
 without a connection is sent later.
 
-Readers have settings of their own, behind the gear in the top bar. The theme, text size, contrast, motion, cube
-view, cube colours and sound are the same in both places, so [`lib/preferences.ts`](../src/lib/preferences.ts) lists them once,
-with their names in `shared` of `src/lib/messages.ts`. [`preferences.ts`](../src/studio/preferences.ts) adds what only
-Studio has. A new setting needs a line in one of the two, its names, and a place in `CATEGORIES` or in
-[`PreferencesWindow.svelte`](../src/lib/PreferencesWindow.svelte). Only what differs from the usual choice is
-stored. [`shortcuts.ts`](../src/studio/shortcuts.ts) holds the keys, and the toolbar shows them as they are now.
+Readers have settings of their own, behind the gear in the top bar. The theme, text size, contrast, motion, cube view,
+cube colours and sound are the same in both places, so [`lib/preferences.ts`](../src/lib/preferences.ts) lists them
+once, with their names in `shared` of `src/lib/messages.ts`. [`preferences.ts`](../src/studio/preferences.ts) adds what
+only Studio has. A new setting needs a line in one of the two, its names, and a place in `CATEGORIES` or in
+[`PreferencesWindow.svelte`](../src/lib/PreferencesWindow.svelte). Only what differs from the usual choice is stored.
+[`shortcuts.ts`](../src/studio/shortcuts.ts) holds the keys, and the toolbar shows them as they are now.
 
 Drafts save themselves ten seconds after the last change and before another page opens, which each person can turn off.
 It never publishes, and it stays quiet about a part that is only half filled in. Studio only asks before somebody
@@ -148,9 +149,9 @@ A save adds a row to `revisions` and changes none. A lesson only points at two o
 published one. Publishing moves the second pointer, so a version that was once online is never lost. Of the drafts in
 between, the newest 20 stay, and everything from the last day ([`drafts.ts`](../src/studio/server/drafts.ts)).
 
-**Publish all** moves the pointers of the chosen drafts in one step and builds the site once, so new lessons may link to each
-other. If somebody saved one of them since the list was opened, none goes online. The menu and footer are published on
-their own.
+**Publish all** moves the pointers of the chosen drafts in one step and builds the site once, so new lessons may link to
+each other. If somebody saved one of them since the list was opened, none goes online. The menu and footer are published
+on their own.
 
 ## Two people, one lesson
 
@@ -179,20 +180,20 @@ travel while they are typed, which would need a Durable Object with a WebSocket 
 
 ## Pages of Studio itself
 
-The guide, `To-do`, `Reader reports` and `Statistics` are pages beside the lessons, with an
-English address such as `guide/columns`, which no lesson can take ([`src/lib/addresses.ts`](../src/lib/addresses.ts)).
-[`addresses.ts`](../src/studio/addresses.ts) lists them, and
-[`StudioPage.svelte`](../src/studio/StudioPage.svelte) is the frame around all but the guide. Each is a route in `studio/src/routes/`, while the lesson stays open
-behind it. The session keeps a note that is half written, so it is still there afterwards. An address that leads
-nowhere says so. A window is only for the settings, for `People`, which administrators open from the menu of their account, for the
+The guide, `To-do`, `Reader reports` and `Statistics` are pages beside the lessons, with an English address such as
+`guide/columns`, which no lesson can take ([`src/lib/addresses.ts`](../src/lib/addresses.ts)).
+[`addresses.ts`](../src/studio/addresses.ts) lists them, and [`StudioPage.svelte`](../src/studio/StudioPage.svelte) is
+the frame around all but the guide. Each is a route in `studio/src/routes/`, while the lesson stays open behind it. The
+session keeps a note that is half written, so it is still there afterwards. An address that leads nowhere says so. A
+window is only for the settings, for `People`, which administrators open from the menu of their account, for the
 preview, and for a question that has to be answered first.
 
 ## Reports from readers
 
-The link at the end of a lesson opens a short form on the site, and so does any link or button that leads to the
-report form. What a reader writes goes straight to Studio, with the page and the open cube, but without a name, an
-email or a network address. `Reader reports`, a page below the list of lessons, shows how many are open. Every editor can
-mark one as done, and administrators can delete one.
+The link at the end of a lesson opens a short form on the site, and so does any link or button that leads to the report
+form. What a reader writes goes straight to Studio, with the page and the open cube, but without a name, an email or a
+network address. `Reader reports`, a page below the list of lessons, shows how many are open. Every editor can mark one
+as done, and administrators can delete one.
 
 `/api/report` is the one request that Studio takes from somebody it does not know, so
 [`server/reports.ts`](../src/studio/server/reports.ts) is strict about it. It takes a report only from the address of
@@ -201,8 +202,8 @@ hour, and no more are taken while 500 are open.
 
 ## Statistics
 
-`Statistics`, below the list of lessons, is open to every editor. Its `Lessons` tab counts the newest drafts each time it
-opens, in [`server/stats.ts`](../src/studio/server/stats.ts), and keeps nothing.
+`Statistics`, below the list of lessons, is open to every editor. Its `Lessons` tab counts the newest drafts each time
+it opens, in [`server/stats.ts`](../src/studio/server/stats.ts), and keeps nothing.
 
 The `Readers` tab tells who read the site. [`lib/visits.ts`](../src/lib/visits.ts) sends each opened page to
 `/api/visits`, and [`server/visits.ts`](../src/studio/server/visits.ts) writes it to Analytics Engine, apart from the

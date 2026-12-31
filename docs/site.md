@@ -35,16 +35,17 @@ not exist stops it.
 ## Addresses
 
 Each page has one file per language. Vietnamese, in which the lessons are written, is at the root, and every translation
-is under its own code, such as `/en/`. A link opens in the language that the reader chose last, or in that of their browser,
-for which the short script in [`app.html`](../src/app.html) goes to the other address before anything is drawn. A page
-without a translation, a search engine and a link on the site or in Studio stay with the address.
+is under its own code, such as `/en/`. A link opens in the language that the reader chose last, or in that of their
+browser, for which the short script in [`app.html`](../src/app.html) goes to the other address before anything is drawn.
+A page without a translation, a search engine and a link on the site or in Studio stay with the address.
 
 An address is made from the names in the menu, in its own language
 ([`addresses.ts`](../src/lib/addresses.ts)), so it changes when a new name is published. Nothing forwards the old one.
 Links, reports, favourites and statistics keep the path a page got when it was made, which never changes, and are not
 affected. `addresses.json` tells Studio where every page is now.
 
-A page without a translation shows the original at the translated address, and names the original as the one to be found.
+A page without a translation shows the original at the translated address, and names the original as the one to be
+found.
 
 ## In the browser
 
@@ -52,23 +53,27 @@ A page without a translation shows the original at the translated address, and n
   rests on its link. [`router.svelte.ts`](../src/lib/router.svelte.ts) turns pages into addresses and back.
 - [`present.ts`](../src/lib/content/present.ts) turns the stored blocks into the ones that are shown, and
   [`Blocks.svelte`](../src/lib/Blocks.svelte) picks the component for each.
-- [`reading.ts`](../src/lib/reading.ts) tells which part of a lesson is being read. The outline beside the text marks it,
-  and in a window without room for one a bar over the text names it, with arrows to the parts around it.
-  Besides the headings it lists each line in the look "label" that leads to a dozen cubes or more.
-- A heading, and a line that introduces cubes, has a button that copies its address ([`CopyLink.svelte`](../src/lib/CopyLink.svelte)). Studio hides it.
-- [`service-worker`](../src/service-worker/index.ts) keeps the pages somebody has opened, so they also work without internet.
-- A list of several cases is one row each, which opens to the whole cube
-  ([`Figure.svelte`](../src/lib/Figure.svelte)). The styles alone decide on it, so nothing moves when the scripts arrive.
+- [`reading.ts`](../src/lib/reading.ts) tells which part of a lesson is being read. The outline beside the text marks
+  it, and in a window without room for one a bar over the text names it, with arrows to the parts around it. Besides the
+  headings it lists each line in the look "label" that leads to a dozen cubes or more.
+- A heading, and a line that introduces cubes, has a button that copies its address
+  ([`CopyLink.svelte`](../src/lib/CopyLink.svelte)). Studio hides it.
+- [`service-worker`](../src/service-worker/index.ts) keeps the pages somebody has opened, so they also work without
+  internet.
+- A list of several cases is one row each, which opens to the whole cube ([`Figure.svelte`](../src/lib/Figure.svelte)).
+  The styles alone decide on it, so nothing moves when the scripts arrive.
 - The lesson and the heading read last are kept in the browser
   ([`last-place.ts`](../src/lib/last-place.ts)), and the part "Continue reading" leads back there.
 - Lessons name the usual colours. For a reader who changed one, [`color-words.ts`](../src/lib/color-words.ts) puts the
   nearest word in its place as the text is shown, so authors keep writing `trắng` and `white`. Search, link
   previews and Studio keep the usual words.
-- An edge or a corner that a text names, such as `UL` or `UBL`, has the colour of each face under its letter. A mouse on it
-  or a press shows the place on a small cube. [`spots.ts`](../src/lib/cube/spots.ts) finds the names, so authors only write them.
-  A heading, a link and the title of a cube show such a name as plain text, and everybody can turn this off in the settings.
-- A set of moves, such as `<R, U, M, r>`, shows as one key for each move, which plays on the same small cube
-  with only the turning layers in colour. Anything else between the brackets stays as it is written. [`notation.ts`](../src/lib/cube/notation.ts) finds the sets.
+- An edge or a corner that a text names, such as `UL` or `UBL`, has the colour of each face under its letter. A mouse on
+  it or a press shows the place on a small cube. [`spots.ts`](../src/lib/cube/spots.ts) finds the names, so authors only
+  write them. A heading, a link and the title of a cube show such a name as plain text, and everybody can turn this off
+  in the settings.
+- A set of moves, such as `<R, U, M, r>`, shows as one key for each move, which plays on the same small cube with only
+  the turning layers in colour. Anything else between the brackets stays as it is written.
+  [`notation.ts`](../src/lib/cube/notation.ts) finds the sets.
 - Favourites, learned algorithms and settings stay in the browser. A reader can take the marks to another device in a
   link, whose last part never reaches a server.
 
