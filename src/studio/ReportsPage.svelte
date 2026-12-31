@@ -1,36 +1,41 @@
 <script lang="ts">
-    import type { ComponentProps } from "svelte";
     import WaitingPage from "./WaitingPage.svelte";
     import type { Report } from "./lessons.ts";
     import { say } from "./messages.ts";
+    import { shell } from "./shell.ts";
 
-    interface Props extends Pick<
-        ComponentProps<typeof WaitingPage<Report>>,
-        "isOpen" | "lessons" | "waiting" | "onload" | "onsettle" | "onremove"
-    > {
-        /** What readers wrote, or nothing while it is on its way. */
-        reports: Report[] | undefined;
-        /** Tells where readers find a page, and one cube on it. */
-        onSite: (path: string, anchor: string) => string;
-        /** Whether this person may delete a report for good. */
-        canRemove: boolean;
+    const { session, ask } = shell();
+
+    async function remove(report: Report): Promise<void> {
+        const isSure = await ask({
+            title: say("deleteReportTitle"),
+            text: say("deleteReportText"),
+            yes: say("deleteReport"),
+            no: say("cancel"),
+        });
+
+        if (isSure) {
+            await session.removeReport(report);
+        }
     }
-
-    let { reports, onSite, canRemove, ...rest }: Props = $props();
 </script>
 
 <WaitingPage
-    {...rest}
-    items={reports}
+    items={session.reports}
+    waiting={session.presence.reports}
+    lessons={session.menu}
+    onload={() => session.loadReports()}
+    onsettle={session.settleReport}
+    onremove={remove}
     name={say("reports")}
     note={say("reportsHelp")}
     words={{ none: say("reportsNone"), noneDone: say("reportsNoneDone") }}
-    canRemove={() => canRemove}
+    canRemove={() => session.isPublisher}
 >
     {#snippet about(report, hasLesson)}
         {#if hasLesson}
             {" "}·
-            <a href={onSite(report.path, report.anchor)} target="_blank">
+            <a href={session.onSite(report.path, report.anchor)} target="_blank">
                 {say(report.anchor ? "reportPlace" : "openPage")}
             </a>
         {/if}

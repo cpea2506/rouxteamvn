@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-studio/
+.svelte-kit/
 .cloudflare/
 .wrangler/
 .DS_Store
@@ -9,6 +10,9 @@ dist-studio/
 # Lessons live in the database.
 /content/
 /src/content/
+/static/release.json
+/static/totals.json
+/static/addresses.json
 # Secrets, which check:tracked refuses as well.
 .env*
 .dev.vars*

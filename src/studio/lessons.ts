@@ -364,7 +364,11 @@ export class StudioError extends Error {
     }
 }
 
-async function request<T>(url: string, init?: RequestInit & { headers: Record<string, string> }): Promise<T> {
+async function request<T>(
+    url: string,
+    init?: RequestInit & { headers: Record<string, string> },
+    ask: typeof fetch = fetch,
+): Promise<T> {
     let response: Response;
     let text: string;
     let body;
@@ -372,7 +376,7 @@ async function request<T>(url: string, init?: RequestInit & { headers: Record<st
     const signal = AbortSignal.timeout(init?.method === "POST" ? 150_000 : 30_000);
 
     try {
-        response = await fetch(url, { signal, ...init });
+        response = await ask(url, { signal, ...init });
         text = await response.text();
     } catch {
         throw new StudioError("offline");
@@ -475,3 +479,16 @@ export const store = {
         }),
     pictureUrl: (file: string) => `/media/${encodeURIComponent(file)}`,
 };
+
+/** Fetches what Studio needs before it can show anything. */
+export async function begin(ask?: typeof fetch) {
+    const [me, settings, lessons] = await Promise.all([
+        request<Me>("/api/me", undefined, ask),
+        request<SettingLink[]>("/api/settings", undefined, ask),
+        request<LessonLink[]>("/api/menu", undefined, ask),
+    ]);
+
+    return { me, settings, lessons };
+}
+
+export type Beginning = Awaited<ReturnType<typeof begin>>;

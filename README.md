@@ -21,7 +21,7 @@ place of every picture.
 
 ## Run it
 
-It needs [Bun](https://bun.sh).
+It needs [Bun](https://bun.sh), which also runs SvelteKit and Vite here.
 
 ```sh
 bun install --frozen-lockfile
@@ -32,7 +32,7 @@ bun run dev      # http://localhost:3000
 
 | Command                 | What it does                                                    |
 | ----------------------- | --------------------------------------------------------------- |
-| `bun run studio`        | Opens the lesson editor at http://localhost:3100/studio         |
+| `bun run studio`        | Opens the lesson editor at http://localhost:3100, with the site |
 | `bun run build`         | Writes the finished site to `dist/`                             |
 | `bun run preview`       | Shows `dist/` at http://localhost:4173                          |
 | `bun run pull`          | Fetches the real lessons, with access to the Cloudflare account |
@@ -44,11 +44,13 @@ bun run dev      # http://localhost:3000
 
 | Folder                    | What it holds                                              |
 | ------------------------- | ---------------------------------------------------------- |
-| `src/lib/`                | The site, one Svelte component per file                    |
+| `src/routes/`             | The pages of the site, in SvelteKit                        |
+| `src/lib/`                | What they are made of, one Svelte component per file       |
 | `src/lib/cube/`           | The cube, which knows nothing about the page               |
 | `src/lib/content/`        | What a lesson is made of                                   |
 | `src/styles/`             | Colours, sizes, motion and everything two components share |
 | `src/studio/`             | The lesson editor, with its server in `server/`            |
+| `studio/`                 | Its pages, an app of its own in SvelteKit                  |
 | `scripts/`                | Building, checking and publishing                          |
 | `migrations/`             | The tables of the database                                 |
 | `tests/`                  | Tests without a browser                                    |

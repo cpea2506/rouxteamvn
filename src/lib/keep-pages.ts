@@ -1,30 +1,25 @@
-/** Starts keeping opened pages for when there is no internet, where the browser can. */
-export function keepPages(): void {
-    // The script that keeps them is only made by the build.
-    if (process.env.NODE_ENV !== "production") {
-        return;
-    }
+function askAgain(): void {
+    const loaded = performance.getEntriesByType("resource").map(({ name }) => name);
 
+    for (const file of [location.href, ...loaded].filter((each) => each.startsWith(location.origin))) {
+        void fetch(file).catch(() => undefined);
+    }
+}
+
+/** Asks once more for what the first page has loaded, which came before anything could keep it. */
+export function keepFirstPage(): void {
     // Browsers leave it out of pages that are not served safely.
     const { serviceWorker } = navigator as Partial<Navigator>;
+    const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
 
-    if (!serviceWorker) {
+    if (!serviceWorker || entry?.workerStart) {
         return;
     }
 
-    // The first page loads before anything can keep its files, so they are asked for once more.
-    serviceWorker.addEventListener(
-        "controllerchange",
-        () => {
-            for (const { name } of performance.getEntriesByType("resource")) {
-                if (name.startsWith(document.baseURI)) {
-                    void fetch(name).catch(() => undefined);
-                }
-            }
-        },
-        { once: true },
-    );
-
-    // The site works the same without it.
-    serviceWorker.register("offline.js").catch(() => undefined);
+    // It can take over before or after the site has started.
+    if (serviceWorker.controller) {
+        askAgain();
+    } else {
+        serviceWorker.addEventListener("controllerchange", askAgain, { once: true });
+    }
 }

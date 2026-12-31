@@ -71,7 +71,6 @@
     }
 
     .buttons {
-        flex-wrap: wrap;
         margin-top: 24px;
     }
 

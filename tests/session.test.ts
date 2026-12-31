@@ -1,5 +1,6 @@
 // Saves the way Studio does, against a server that answers what each test needs.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import type { Me } from "../src/studio/lessons.ts";
 import type { Session } from "../src/studio/session.svelte.ts";
 import { startBrowser, stopBrowser } from "./browser.ts";
 
@@ -18,6 +19,17 @@ interface Sent {
     isForced: boolean;
     setting: typeof SETTING;
 }
+
+const ME = {
+    email: "me@example.com",
+    name: "",
+    role: "publisher",
+    site: "/",
+    studio: "/",
+    canSignOut: true,
+    preferences: {},
+    isNew: false,
+} as Me;
 
 let sent: Sent[] = [];
 let answer: () => Response | Promise<Response>;
@@ -46,7 +58,7 @@ beforeAll(async () => {
 
     const module = await import("../src/studio/session.svelte.ts");
 
-    make = () => new module.Session();
+    make = () => new module.Session({ me: ME, settings: [], lessons: [] });
 });
 
 afterAll(() => {

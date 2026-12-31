@@ -10,7 +10,7 @@ function refuse(reason: string): never {
 
 const built = (name: string): string => readFileSync(`./dist/${name}`, "utf8");
 
-if (["sitemap.xml", "_headers"].some((name) => built(name).includes("//localhost"))) {
+if (["sitemap.xml", "index.html"].some((name) => built(name).includes("//localhost"))) {
     refuse("Set SITE_URL and STUDIO_URL, then build the site again");
 }
 

@@ -65,7 +65,6 @@ const envOf = (own: Partial<Env> = {}): Env => ({
     DB: db,
     ASSETS: { fetch: async () => new Response("page") },
     SITE: "https://site.test/",
-    POLICY: "default-src 'self'",
     DEPLOY_HOOK: HOOK,
     BACKUPS: { put: async () => undefined },
     ACCOUNT: "account",
@@ -134,4 +133,17 @@ test("an address without encryption leads to the one with it", async () => {
     const response = await worker.fetch(new Request(`${STUDIO.replace("https", "http")}/fb/?a=1`), envOf());
 
     expect([response.status, response.headers.get("location")]).toEqual([308, `${STUDIO}/fb/?a=1`]);
+});
+
+test("a browser keeps the files of a build for good, but not the page that stands in for one that is gone", async () => {
+    const cacheOf = async (type: string, path: string) => {
+        const ASSETS = { fetch: async () => new Response("", { headers: { "content-type": type } }) };
+        const response = await worker.fetch(new Request(STUDIO + path), envOf({ ASSETS }));
+
+        return response.headers.get("cache-control");
+    };
+
+    expect(await cacheOf("text/javascript", "/_app/immutable/chunks/a.js")).toContain("immutable");
+    expect(await cacheOf("text/html", "/_app/immutable/chunks/gone.js")).toBeNull();
+    expect(await cacheOf("text/html", "/fb/")).toBeNull();
 });

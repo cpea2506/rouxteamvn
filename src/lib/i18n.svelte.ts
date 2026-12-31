@@ -4,16 +4,12 @@ import { SOURCE, isLocale, type Locale, type Localized } from "./types.ts";
 
 const STORAGE_KEY = "locale";
 
-function detectInitialLocale(): Locale {
+/** Returns the language that somebody chose, or the one of their browser. */
+export function likelyLocale(): Locale {
     const saved = readSaved(STORAGE_KEY);
 
     if (isLocale(saved)) {
         return saved;
-    }
-
-    // Search engines read as English browsers, but the address of a page is that of its original.
-    if (/bot|crawl|spider/i.test(navigator.userAgent)) {
-        return SOURCE;
     }
 
     const [language] = navigator.language.toLowerCase().split("-");
@@ -21,17 +17,23 @@ function detectInitialLocale(): Locale {
     return isLocale(language) ? language : SOURCE;
 }
 
-export const i18n = $state<{ locale: Locale }>({ locale: detectInitialLocale() });
+export const i18n = $state<{ locale: Locale }>({ locale: SOURCE });
 
 /** Shows a language that an address asked for, which is no choice for the next visit. */
 export function showLocale(locale: Locale): void {
     i18n.locale = locale;
-    document.documentElement.lang = locale;
+
+    if (typeof document !== "undefined") {
+        document.documentElement.lang = locale;
+    }
 }
+
+/** Keeps a choice for the next visit. */
+export const keepLocale = (locale: Locale): void => save(STORAGE_KEY, locale);
 
 export function setLocale(locale: Locale): void {
     showLocale(locale);
-    save(STORAGE_KEY, locale);
+    keepLocale(locale);
 }
 
 /** Returns a text in the chosen language, or the original while nobody has translated it. */

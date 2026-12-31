@@ -133,7 +133,7 @@
         }
 
         onClose();
-        navigate(entry.path, entry.anchor);
+        void navigate(entry.path, entry.anchor);
     }
 
     function onKeydown(event: KeyboardEvent): void {
@@ -162,7 +162,7 @@
     }
 </script>
 
-<dialog bind:this={dialog} closedby="any" onclose={onClose} {@attach dismissible}>
+<dialog bind:this={dialog} closedby="any" aria-label={t("searchButton")} onclose={onClose} {@attach dismissible}>
     <div class="box">
         <div class="field">
             <Icon name="search" />

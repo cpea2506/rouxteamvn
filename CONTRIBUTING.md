@@ -29,6 +29,7 @@ Both have to pass. With the sample lessons they also print no `WARN` line.
   [`docs/studio.md`](docs/studio.md). To fix one, use the link at the end of the lesson or ask to become an editor.
   `bun run sample` gives you made-up lessons to work with. A new kind of block belongs in
   `scripts/content/sample.ts` as well, so the tests meet it.
+- **Pages** are routes of SvelteKit, in `src/routes/` for the site and in `studio/src/routes/` for Studio.
 - **Interface text** is in `src/lib/messages.ts`, and in `src/studio/messages.ts` for Studio. Every key needs a
   text in each language.
 
@@ -37,7 +38,7 @@ Both have to pass. With the sample lessons they also print no `WARN` line.
 1. Add its code to `LOCALES` in `src/lib/types.ts`.
 2. Run `bun run check`. It lists every text that is missing, also in the tests and the sample lessons, which need a
    line in the new language as well. Nothing else has to change in the code.
-3. Add the code to the short script in `index.html`, which a test compares with the list.
+3. Add the code to the short script in `src/app.html`, which a test compares with the list.
 4. Run `bun run ci`, then translate the lessons in Studio. What has no translation yet shows the original.
 
 ## Easy to break

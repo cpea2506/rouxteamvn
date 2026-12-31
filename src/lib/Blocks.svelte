@@ -43,6 +43,7 @@
             id={block.id}
             class={[block.align, { linked: leads }]}
             aria-label={leads ? undefined : inOwnColors(plainText(block.runs))}
+            tabindex="-1"
         >
             <Runs runs={block.runs} />
             {#if !leads}<CopyLink address={addressOf(block.id)} />{/if}
@@ -55,6 +56,7 @@
             id={block.id}
             class={[block.look, block.align]}
             style:--tone={block.look === "badge" ? toneOf(block.runs) : undefined}
+            tabindex={block.id ? -1 : undefined}
         >
             {#if count === undefined}
                 <Runs runs={block.runs} />
@@ -87,9 +89,13 @@
             {#each block.items as item}<li><Runs runs={item} /></li>{/each}
         </svelte:element>
     {:else if block.type === "image"}
+        {const picture = $derived(pictureOf?.(block.file))}
+        <!-- Named one by one, since Svelte adds a script to a picture with a spread that the policy refuses. -->
         <img
             class={["photo", block.size, block.align, block.mark]}
-            {...pictureOf?.(block.file)}
+            src={picture?.src}
+            width={picture?.width}
+            height={picture?.height}
             alt={block.alt ?? ""}
             loading="lazy"
         />

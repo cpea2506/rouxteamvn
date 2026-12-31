@@ -1049,6 +1049,9 @@ $at-once: linear(0.01, 1);
 
     :global(:where(.buttons)) {
         display: flex;
+
+        // Large text on a phone leaves no room for all of them in one row.
+        flex-wrap: wrap;
         gap: 8px;
         justify-content: flex-end;
     }

@@ -4,7 +4,7 @@
 export const SITE_URL = new URL(process.env.SITE_URL || "http://localhost:4173/").href;
 
 /** Address of Studio, for a message to somebody new and for the reports that the site sends there. */
-export const STUDIO_URL = process.env.STUDIO_URL || "http://localhost:3100/studio/";
+export const STUDIO_URL = process.env.STUDIO_URL || "http://localhost:3100/";
 
 type Name = "SITE_URL" | "STUDIO_ACCOUNT" | "STUDIO_DATABASE";
 

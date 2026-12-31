@@ -8,7 +8,7 @@
     import { SITE } from "./identity.ts";
     import type { LessonPane } from "./lesson-pane.svelte.ts";
     import { href, route } from "./router.svelte.ts";
-    import { favouritesPath, titleOf } from "./site.ts";
+    import { favouritesPath, openIn, titleOf } from "./site.ts";
     import { isMac } from "./system.ts";
 
     interface Props {
@@ -47,7 +47,7 @@
             <kbd>{keys}</kbd>
         </button>
 
-        <div class="languages"><Languages /></div>
+        <div class="languages"><Languages onpick={openIn} /></div>
 
         {#if favouritesPath}
             <a

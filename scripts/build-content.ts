@@ -1,15 +1,16 @@
 // Turns the published lessons into the typed data the site renders.
 import { readFileSync } from "node:fs";
-import type { Site } from "../src/lib/content/types.ts";
+import type { Site, SiteIndex } from "../src/lib/content/types.ts";
 import { figuresIn, flat } from "../src/lib/content/figures.ts";
 import { totalsOf, withValues } from "../src/lib/content/values.ts";
 import { appDataOf } from "./content/app-data.ts";
 import { removeOthers, writeFiles } from "./content/files.ts";
-import { PUBLISHED_MEDIA, publishedBundles, readPublished, settingsOf } from "./content/published.ts";
+import { PUBLISHED_MEDIA, publishedBundles, readPublished, revisionsOf, settingsOf } from "./content/published.ts";
 import { SiteBuilder, buildNav } from "./content/site-index.ts";
 
 const CONTENT = new URL("../src/content/", import.meta.url);
 const APP = new URL("app/", CONTENT);
+const STATIC = new URL("../static/", import.meta.url);
 
 /** Keeps drawings sharp at a fraction of the size, compared by eye with the originals. */
 const QUALITY = 85;
@@ -44,7 +45,8 @@ const mediaModule = (files: string[], pictures: Shrunk[]): string =>
         "",
     ].join("\n");
 
-const { lessons, settings } = readPublished();
+const everything = readPublished();
+const { lessons, settings } = everything;
 const published = publishedBundles(lessons);
 const totals = totalsOf(published.map(({ page }) => page));
 
@@ -75,13 +77,18 @@ const shown = Object.values(builder.pages).flatMap((page) =>
 const files = [...new Set(shown)].sort();
 const pictures = await Promise.all(files.map(shrunk));
 
-const app = {
-    ...Object.fromEntries(pictures.map(({ name, bytes }) => [name, bytes])),
-    ...appDataOf(site, bundles, settingsOf(settings)),
-};
+const data = appDataOf(site, bundles, settingsOf(settings));
+const app = { ...Object.fromEntries(pictures.map(({ name, bytes }) => [name, bytes])), ...data };
+const { addresses } = JSON.parse(data["index.json"] ?? "") as SiteIndex;
 
 writeFiles(APP, app);
 writeFiles(CONTENT, { "media.ts": mediaModule(files, pictures) });
+// Studio asks the site for these files, to tell when a page is online and what the site has.
+writeFiles(STATIC, {
+    "release.json": JSON.stringify(revisionsOf(everything)),
+    "totals.json": JSON.stringify(totals),
+    "addresses.json": JSON.stringify(addresses),
+});
 
 // Studio may be sending a page at this very moment, so what is left over waits for the next full build.
 if (!process.argv.includes("--live")) {

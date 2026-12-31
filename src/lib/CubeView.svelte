@@ -28,9 +28,6 @@
         ArrowUp: [0, -KEY_ROTATE_STEP],
         ArrowDown: [0, KEY_ROTATE_STEP],
     };
-
-    /** Stands in until a cube is mounted, shared because a lesson can hold hundreds of cubes. */
-    const EMPTY_PLAYER = new CubePlayer({ alg: "" });
 </script>
 
 <script lang="ts">
@@ -111,7 +108,7 @@
     let canvas = $state<HTMLCanvasElement>();
     let backCanvas = $state<HTMLCanvasElement>();
     let root = $state<HTMLDivElement>();
-    let player = $state.raw(EMPTY_PLAYER);
+    let player = $state.raw(untrack(createPlayer));
     let current = $state<View>({ ...DEFAULT_VIEW });
     // Bumped each frame so the token list and play button follow the player.
     let revision = $state(0);

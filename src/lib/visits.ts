@@ -23,12 +23,8 @@ const WAITING = "visits";
 
 let hasLanded = false;
 
-/** Returns where visits go. Only the real site counts, so a preview or a copy of it sends nothing. */
-function counter(): string | undefined {
-    const { content, dataset } = document.querySelector<HTMLMetaElement>('meta[name="visits"]') ?? {};
-
-    return dataset?.site === location.origin ? content : undefined;
-}
+/** Where visits go, which is nowhere for a preview or a copy of the site. */
+let counter: string | undefined;
 
 function waiting(): Visit[] {
     try {
@@ -78,18 +74,15 @@ async function send(address: string, visits: Visit[]): Promise<boolean> {
 
 /** Sends what was read without internet, and keeps it when that fails. */
 async function sendWaiting(): Promise<void> {
-    const address = counter();
     const visits = waiting();
 
-    if (address && visits.length && (await send(address, visits))) {
+    if (counter && visits.length && (await send(counter, visits))) {
         save(WAITING, "[]");
     }
 }
 
 export function countVisit(path: string, isMissing: boolean, locale: Locale): void {
-    const address = counter();
-
-    if (!address) {
+    if (!counter) {
         return;
     }
 
@@ -105,12 +98,14 @@ export function countVisit(path: string, isMissing: boolean, locale: Locale): vo
     if (visit.isOffline) {
         save(WAITING, JSON.stringify([...waiting(), visit].slice(-MAX_VISITS)));
     } else {
-        void send(address, [visit]);
+        void send(counter, [visit]);
     }
 }
 
-/** Sends what waits now, and again whenever the internet is back. */
-export function startVisits(): () => void {
+/** Sends what waits to an address of Studio now, and again whenever the internet is back. */
+export function startVisits(address: string | undefined): () => void {
+    counter = address;
+
     const onOnline = () => void sendWaiting();
 
     if (navigator.onLine) {

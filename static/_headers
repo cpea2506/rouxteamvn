@@ -1,0 +1,16 @@
+/*
+  Content-Security-Policy: frame-ancestors 'self'
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+/_app/immutable/*
+  Cache-Control: public, max-age=31536000, immutable
+/release.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-store
+/totals.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
+/addresses.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache

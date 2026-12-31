@@ -6,7 +6,6 @@ import svelte from "eslint-plugin-svelte";
 import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
 import globals from "globals";
 import ts from "typescript-eslint";
-import svelteConfig from "./svelte.config.js";
 
 const padding = stylistic.rules["padding-line-between-statements"];
 
@@ -81,13 +80,15 @@ export default defineConfig(
             "@typescript-eslint/require-await": "off",
             // Lists are redrawn in place on purpose, so a cube keeps its position when the language changes.
             "svelte/require-each-key": "off",
+            // It cannot see that `href` and `linkTo` of the router resolve every address themselves.
+            "svelte/no-navigation-without-resolve": "off",
             // Svelte drops a plain space at the end of a block, so it is written as text.
             "svelte/no-useless-mustaches": "off",
         },
     },
     {
         files: ["**/*.svelte", "**/*.svelte.ts"],
-        languageOptions: { parserOptions: { parser: ts.parser, svelteConfig } },
+        languageOptions: { parserOptions: { parser: ts.parser } },
     },
     {
         // This runs in browsers and on Cloudflare, which have neither Bun nor the modules of Node.

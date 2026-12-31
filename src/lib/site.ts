@@ -1,11 +1,12 @@
+import { goto } from "$app/navigation";
 import indexData from "../content/app/index.json";
 import { PAGES, SEARCH } from "../content/app/pages.ts";
 import { pageIn, type PageBundle } from "./content/translations.ts";
 import { trainerCasesOf, type TrainerCase } from "./content/trainer.ts";
 import type { PracticeSet } from "./content/widgets.ts";
 import type { NavNode, Page, SearchEntry, SiteIndex } from "./content/types.ts";
-import { i18n } from "./i18n.svelte.ts";
-import { nameAddresses } from "./router.svelte.ts";
+import { i18n, keepLocale } from "./i18n.svelte.ts";
+import { nameAddresses, placed, route } from "./router.svelte.ts";
 import { figuresIn } from "./content/figures.ts";
 import type { SavedCubes } from "./widgets/site.ts";
 import { sectionColor, sectionOf } from "./sections.ts";
@@ -14,7 +15,17 @@ import { SOURCE, localized, type Locale, type Localized } from "./types.ts";
 const index = indexData as unknown as SiteIndex;
 
 export const { addresses } = index;
-nameAddresses(addresses, true);
+nameAddresses(addresses);
+
+/** Returns the address of a page in one language, or of the home page there for one that nobody knows. */
+export const addressIn = (locale: Locale, path: string): string =>
+    placed(addresses[locale][path] ?? addresses[locale][""] ?? "");
+
+/** Opens the same page in another language, which takes the place of this one. */
+export function openIn(locale: Locale): void {
+    keepLocale(locale);
+    void goto(addressIn(locale, route.path) + location.hash, { replace: true, reset: false });
+}
 
 const titleIn = (locale: Locale, path: string): string | undefined =>
     index.titles[locale][path] ?? index.titles[SOURCE][path];

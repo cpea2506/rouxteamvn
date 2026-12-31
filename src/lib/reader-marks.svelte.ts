@@ -11,6 +11,10 @@ class ReaderMarks {
         this.#key = key;
         this.#ids = readMarks(readSaved(key));
 
+        if (typeof window === "undefined") {
+            return;
+        }
+
         // Another open tab shares the same marks.
         window.addEventListener("storage", ({ key: changed, newValue }) => {
             if (changed === key) {

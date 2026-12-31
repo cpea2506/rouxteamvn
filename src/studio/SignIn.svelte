@@ -10,16 +10,16 @@
 
     interface Props {
         /** Set while nobody is signed in, so there is nothing to go back to. */
-        isGate: boolean;
+        isGate?: boolean;
         /** The address to start with. */
-        email: string;
+        email?: string;
         /** Signs somebody in, for long if the browser is kept, and returns what is wrong if that fails. */
         onsignin: (email: string, password: string, isKept: boolean) => Promise<string>;
         /** Leads back to where somebody was writing. */
-        ondone: () => void;
+        ondone?: () => void;
     }
 
-    let { isGate, email, onsignin, ondone }: Props = $props();
+    let { isGate = false, email = "", onsignin, ondone }: Props = $props();
 
     const id = $props.id();
 
@@ -62,7 +62,7 @@
         } else {
             password = "";
             dialog?.close();
-            ondone();
+            ondone?.();
         }
     }
 </script>
@@ -77,7 +77,7 @@
 >
     <form onsubmit={enter}>
         {#if isGate}
-            <Brand href="./"><span>{SITE.name} <span class="muted">Studio</span></span></Brand>
+            <Brand href="/"><span>{SITE.name} <span class="muted">Studio</span></span></Brand>
         {/if}
         <h2 {id}>{say(isGate ? "signIn" : "signInAgain")}</h2>
         <label>

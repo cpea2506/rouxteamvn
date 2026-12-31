@@ -1,22 +1,22 @@
 <!doctype html>
-<html lang="vi" data-first>
+<html lang="%lang%" data-first>
     <head>
         <meta charset="utf-8" />
-        <base href="/" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title></title>
-        <link rel="icon" type="image/svg+xml" href="./src/favicon.svg" />
-        <meta name="description" content="" />
-        <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="" />
-        <meta property="og:title" content="" />
-        <meta property="og:description" content="" />
-        <meta property="og:locale" content="vi_VN" />
-        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="manifest" href="/site.webmanifest" />
+        <link rel="apple-touch-icon" href="/icon-180.png" />
         <!-- The colour of the bar around the page, which follows the theme that the reader chose. -->
         <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" data-of="light" />
         <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" data-of="dark" />
         <script>
+            // A link cut off inside a letter would leave the page empty, since Kit cannot read it.
+            try {
+                decodeURI(location.pathname);
+            } catch (e) {
+                history.replaceState(null, "", location.pathname.replace(/%/g, "%25"));
+            }
+
             try {
                 var t = localStorage.getItem("theme");
                 if (t === "dark" || t === "light") {
@@ -26,11 +26,11 @@
                     });
                 }
 
-                // The bare address opens in the language of the reader, while its file holds the original.
+                // The bare address leads to the language of the reader.
                 var l = localStorage.getItem("locale") || navigator.language;
                 var isBot = /bot|crawl|spider/i.test(navigator.userAgent);
                 if (location.pathname === "/" && /^(en)\b/i.test(l) && !isBot) {
-                    document.documentElement.dataset.waiting = "";
+                    location.replace("/" + l.slice(0, 2).toLowerCase() + "/" + location.hash);
                 }
 
                 // What the reader chose has to be there before the text is drawn, or it would jump.
@@ -43,9 +43,9 @@
                 });
             } catch (e) {}
         </script>
+        %sveltekit.head%
     </head>
-    <body>
-        <div id="app"></div>
-        <script type="module" src="/src/main.ts"></script>
+    <body data-sveltekit-preload-data="hover">
+        <div id="app">%sveltekit.body%</div>
     </body>
 </html>

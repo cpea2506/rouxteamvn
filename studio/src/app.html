@@ -2,10 +2,9 @@
 <html lang="vi" data-keys="studio-">
     <head>
         <meta charset="utf-8" />
-        <base href="/studio/" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Roux Team VN Studio</title>
-        <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <script>
             try {
                 var t = localStorage.getItem("studio-theme");
@@ -16,9 +15,9 @@
                 document.documentElement.dataset.list = localStorage.getItem("studio-list-away") ? "away" : "";
             } catch (e) {}
         </script>
+        %sveltekit.head%
     </head>
     <body>
-        <div id="app"></div>
-        <script type="module" src="./main.ts"></script>
+        <div id="app">%sveltekit.body%</div>
     </body>
 </html>

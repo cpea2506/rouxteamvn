@@ -117,24 +117,6 @@ li {
     text-wrap: pretty;
 }
 
-// The end of a long page as text, until the scripts draw its cubes. Costs nothing out of sight.
-.rest {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 200vh;
-}
-
-// The page file holds the original, so a reader of a translation waits for that one, but not
-// for ever when the scripts fail.
-:root[data-waiting] #app {
-    animation: wait 4s step-end !important;
-}
-
-@keyframes wait {
-    from {
-        visibility: hidden;
-    }
-}
-
 #app {
     display: flex;
     flex-direction: column;

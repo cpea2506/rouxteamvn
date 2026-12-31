@@ -73,6 +73,10 @@ export const byLanguage = (addresses: Addresses): Addresses =>
               ),
     );
 
+/** Returns the language that an address is in, which every translation has at its start. */
+export const localeOf = (address: string): Locale =>
+    TRANSLATIONS.find((locale) => address === locale || address.startsWith(`${locale}/`)) ?? SOURCE;
+
 /** Finds the page at an address, where the language that is open comes before the others. */
 export function pageAt(
     addresses: Addresses,

@@ -6,12 +6,14 @@ import { sectionColor, sectionOf } from "../lib/sections.ts";
 import { wakeSound } from "../lib/sound.svelte.ts";
 import { SOURCE, localized, type Localized } from "../lib/types.ts";
 import { LessonEditor } from "./editor.svelte.ts";
-import { type Alert, alertOf, isHalfWritten, isShut, isUnsettling, textOf } from "./failures.ts";
+import { type Alert, alertOf, attempt, isHalfWritten, isShut, isUnsettling, textOf } from "./failures.ts";
 import {
     HOME,
     StudioError,
+    begin,
     parentOf,
     store,
+    type Beginning,
     type Copies,
     type LessonLink,
     type LessonStats,
@@ -61,9 +63,9 @@ export class Session {
         (error) => this.shut(error),
     );
 
-    me = $state.raw<Me>();
-    lessons = $state.raw<LessonLink[]>([]);
-    pages = $state.raw<SettingLink[]>([]);
+    me: Me;
+    lessons: LessonLink[];
+    pages: SettingLink[];
     /** Stays empty until it was asked for. */
     people = $state.raw<Member[]>();
     /** What readers reported, once it was asked for. */
@@ -97,6 +99,11 @@ export class Session {
     /** Set once it was told that nothing can be saved, or the message would come back after every beat. */
     private isShut = false;
 
+    /** What is written for a new task, which stays while other pages are open. */
+    readonly task = $state({ text: "", isAbout: false });
+    /** What was chosen in the statistics. */
+    readonly shown = $state<{ tab: "readers" | "lessons"; span: Span }>({ tab: "readers", span: 30 });
+
     readonly path = $derived(this.form.path ?? this.editor.path);
     readonly isDirty = $derived(this.form.path ? this.form.isDirty : this.editor.isDirty);
     /** The lessons as the menu shows them, where the open one has its new name before it is saved. */
@@ -115,10 +122,10 @@ export class Session {
         byLanguage(addressesOf(this.menu.map((each) => ({ ...each, path: sitePathOf(each.path) })))),
     );
 
-    readonly lesson = $derived(this.lessons.find((each) => each.path === this.path));
-    readonly link = $derived(this.lesson ?? this.pages.find((each) => each.path === this.path));
-    readonly site = $derived(this.me?.site ?? "/");
-    readonly isPublisher = $derived(this.me?.role === "publisher");
+    readonly lesson = $derived.by(() => this.lessons.find((each) => each.path === this.path));
+    readonly link = $derived.by(() => this.lesson ?? this.pages.find((each) => each.path === this.path));
+    readonly site = $derived.by(() => this.me.site);
+    readonly isPublisher = $derived.by(() => this.me.role === "publisher");
     /** Administrators delete every lesson, and editors their own as long as it was never on the site. */
     readonly canRemove = $derived(this.isPublisher || Boolean(this.lesson?.isOwn && !this.lesson.published));
     /** Lessons with a draft that readers do not see yet. */
@@ -151,6 +158,12 @@ export class Session {
 
         return this.isOnline ? "online" : "goingOnline";
     });
+
+    constructor({ me, settings, lessons }: Beginning) {
+        this.me = $state.raw(me);
+        this.lessons = $state.raw(lessons);
+        this.pages = $state.raw(settings);
+    }
 
     /** The block the cursor is in, once the writer has been in the text. */
     private get place(): string {
@@ -218,20 +231,22 @@ export class Session {
         return old === this.path;
     }
 
-    start(): Promise<void> {
-        return this.run(async () => {
-            [this.me] = await Promise.all([store.me(), this.refresh()]);
-            own.follow(this.me.preferences);
-            void this.release.find(this.site);
+    /** Welcomes whoever has just come, and tells what they should know. Returns how to leave. */
+    start(): () => void {
+        const { preferences, isNew, backup } = this.me;
 
-            if (this.me.isNew) {
-                startIntro();
-            }
+        own.follow(preferences);
+        void this.release.find(this.site);
 
-            if (this.me.backup?.isLate) {
-                this.alert = { key: "failedBackup" };
-            }
-        });
+        if (isNew) {
+            startIntro();
+        }
+
+        if (backup?.isLate) {
+            this.alert = { key: "failedBackup" };
+        }
+
+        return this.presence.start();
     }
 
     /** Opens a page, as part of work that is already running. */
@@ -275,7 +290,7 @@ export class Session {
                 saved(await store.save(editor.lesson(), isForced));
                 editor.history = {
                     creator: editor.history?.creator ?? "",
-                    maintainer: this.me?.name ?? "",
+                    maintainer: this.me.name,
                     updated: today().slice(0, 10),
                 };
             }
@@ -325,7 +340,7 @@ export class Session {
 
     /** Asks the site for the published copy of the open page until it shows there. */
     awaitRelease(): (() => void) | undefined {
-        if (!this.me || !this.link || this.isDraft || this.isOnline) {
+        if (!this.link || this.isDraft || this.isOnline) {
             return undefined;
         }
 
@@ -441,10 +456,10 @@ export class Session {
         const people = await this.run(async () => {
             this.people = await work();
 
-            const me = this.people.find(({ email }) => email === this.me?.email);
+            const me = this.people.find(({ email }) => email === this.me.email);
 
             // Administrators can take the role from themselves, which hides what only they may do.
-            if (this.me && me) {
+            if (me) {
                 this.me = { ...this.me, name: me.name, role: me.role };
             }
 
@@ -527,7 +542,7 @@ export class Session {
         this.alert = alertOf(error, (path) => this.titleOf(path));
 
         // Somebody who is writing has to hear that it is their own account, and what becomes of the text.
-        if (error.failure === "unlisted" && this.me) {
+        if (error.failure === "unlisted") {
             this.alert.key = "failedEnded";
         }
     }
@@ -536,47 +551,33 @@ export class Session {
     private reopen(): void {
         this.isShut = false;
 
-        if (!isShut(this.alert?.failure)) {
-            return;
-        }
-
-        this.alert = undefined;
-
-        if (!this.me) {
-            void this.start();
-        }
-    }
-
-    /** Does something for a form that tells itself what is wrong, and returns that. */
-    private async attempt(work: () => Promise<unknown>): Promise<string> {
-        try {
-            await work();
-
-            return "";
-        } catch (error) {
-            if (!(error instanceof StudioError)) {
-                throw error;
-            }
-
-            return textOf(alertOf(error));
+        if (isShut(this.alert?.failure)) {
+            this.alert = undefined;
         }
     }
 
     /** Signs somebody in. What was written before the last sign-in ran out is still there. */
     signIn = (email: string, password: string, isKept: boolean): Promise<string> =>
-        this.attempt(async () => {
+        attempt(async () => {
             await store.signIn(email, password, isKept);
             this.isShut = false;
             this.alert = undefined;
             await this.isFree();
-            await this.start();
+            await this.run(async () => {
+                const { me, settings, lessons } = await begin();
+
+                this.me = me;
+                this.pages = settings;
+                this.lessons = lessons;
+                own.follow(me.preferences);
+            });
             void this.presence.beat();
         });
 
-    setName = (name: string): Promise<string> => this.attempt(async () => (this.me = await store.setName(name)));
+    setName = (name: string): Promise<string> => attempt(async () => (this.me = await store.setName(name)));
 
     setPassword = (old: string, next: string): Promise<string> =>
-        this.attempt(() => store.changePassword(this.me?.email ?? "", old, next));
+        attempt(() => store.changePassword(this.me.email, old, next));
 
     /** Follows what others did to the open page, without a stop to what is being written. */
     private async hear(path: string, page: Copies | null): Promise<void> {

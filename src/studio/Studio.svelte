@@ -1,7 +1,8 @@
 <script lang="ts">
     import { NodeSelection, TextSelection } from "prosemirror-state";
-    import { onMount, tick, untrack } from "svelte";
+    import { onMount, tick, untrack, type Snippet } from "svelte";
     import { scrollY } from "svelte/reactivity/window";
+    import { beforeNavigate, disableScrollHandling, goto, onNavigate, snapshot } from "$app/navigation";
     import Credits from "../lib/Credits.svelte";
     import CloseButton from "../lib/CloseButton.svelte";
     import Skeleton from "../lib/Skeleton.svelte";
@@ -11,12 +12,12 @@
     import SpotCube from "../lib/SpotCube.svelte";
     import Tooltip from "../lib/Tooltip.svelte";
     import { LessonPane } from "../lib/lesson-pane.svelte.ts";
-    import LoadFailed from "../lib/LoadFailed.svelte";
     import Pane from "../lib/Pane.svelte";
     import { Swipe } from "../lib/swipe.svelte.ts";
     import { addressesOf } from "../lib/addresses.ts";
-    import { href, keepAddress, nameAddresses, navigate, route, startRouter } from "../lib/router.svelte.ts";
-    import { scrollBack } from "../lib/scroll.ts";
+    import { isSettingName } from "../lib/content/settings.ts";
+    import { href, keepAddress, nameAddresses, navigate, read, route } from "../lib/router.svelte.ts";
+    import { comeBackTo, showPlace } from "../lib/scroll.ts";
     import type { Localized } from "../lib/types.ts";
     import BlockHandle from "./BlockHandle.svelte";
     import ConfirmDialog from "./ConfirmDialog.svelte";
@@ -28,8 +29,6 @@
     import Notice from "./Notice.svelte";
     import Panel from "./Panel.svelte";
     import PeopleDialog from "./PeopleDialog.svelte";
-    import ReportsPage from "./ReportsPage.svelte";
-    import TasksPage from "./TasksPage.svelte";
     import PublishAll from "./PublishAll.svelte";
     import ReviewDialog from "./ReviewDialog.svelte";
     import SettingForm from "./SettingForm.svelte";
@@ -41,11 +40,11 @@
     import { isDropped } from "./carry.ts";
     import { blockIn, showCompany } from "./company.ts";
     import { LessonEditor } from "./editor.svelte.ts";
-    import { addressOf, ownPageAt, pathAt, type OwnPage } from "./addresses.ts";
-    import { isShut } from "./failures.ts";
+    import { OWN_PAGES, addressOf, ownPageAt, pathAt } from "./addresses.ts";
+    import "./editor.scss";
     import { drawRest } from "./filling.ts";
     import { closeIntro, startIntro, stopOf } from "./intro.svelte.ts";
-    import { HOME, store, type Person, type Report, type Task } from "./lessons.ts";
+    import { HOME, store, type Beginning, type Person } from "./lessons.ts";
     import { addEmbed, addPictures, type Target } from "./media.ts";
     import { say } from "./messages.ts";
     import { nameOfBlock } from "./naming.ts";
@@ -55,12 +54,21 @@
     import { panel } from "./panel.svelte.ts";
     import { creditsOf } from "./shared/pages.ts";
     import { AUTOSAVE_MS, Session } from "./session.svelte.ts";
+    import { provideShell } from "./shell.ts";
     import { actionOf } from "./shortcuts.ts";
-    import { FIRST, guideAt } from "./topics.ts";
+    import { guideAt } from "./topics.ts";
     import { widgetSiteOf } from "./widgets.ts";
 
-    /** Name under which the browser keeps that the list was put away. */
-    const session = new Session();
+    interface Props {
+        /** What the server told before anything was drawn. */
+        begun: Beginning;
+        /** The page of Studio itself that is open, which lies over the lesson. */
+        children: Snippet;
+    }
+
+    let { begun, children }: Props = $props();
+
+    const session = new Session(untrack(() => begun));
     const { editor, form } = session;
     const site = widgetSiteOf(session);
 
@@ -72,54 +80,41 @@
 
     /** The lesson that the address leads to, or the page beside them. */
     const target = $derived(pathAt(route.path));
+    const apart = $derived(ownPageAt(route.path));
     /** The page the address last asked for. */
     let requested = $state("");
-    let latest = "";
+    let wasApart = false;
 
     /**
-     * The address of a page of Studio itself, which lies over the lesson. It stays until the page after it is
-     * there, or the lesson from before would flash up in between.
+     * Set after a page of Studio until the lesson that was asked for is there, or the one from before would flash
+     * up in between.
      */
-    const over = $derived.by(() => {
-        const isComing = [...session.pages, ...session.lessons].some(({ path }) => path === target);
+    const isBetween = $derived.by(() => {
+        // A lesson that was just made is asked for before the list has it.
+        const isComing =
+            target === requested || [...session.pages, ...session.lessons].some(({ path }) => path === target);
 
-        if (ownPageAt(route.path)) {
-            latest = route.path;
-        } else if (!isComing || session.path === target) {
-            latest = "";
-        }
+        wasApart = Boolean(apart) || (wasApart && isComing && session.path !== target);
 
-        return latest;
-    });
-
-    const apart = $derived(ownPageAt(over));
-    const topic = $derived(over.split("/")[1] ?? "");
-    /** Whether a page of Studio is open to somebody the server knows, before which it has nothing to show. */
-    const isShown = (page: OwnPage): boolean => apart === page && Boolean(session.me);
-
-    /** Whether the statistics were open once, after which they stay to keep what was chosen in them. */
-    let hasStats = $state(false);
-
-    $effect.pre(() => {
-        hasStats ||= isShown("stats");
+        return wasApart && !apart;
     });
 
     /** Set for an address that leads nowhere, which that of a page others deleted while it is open does not. */
     const isMissing = $derived(
         Boolean(target && session.lessons.length) &&
-            !ownPageAt(route.path) &&
+            !apart &&
             target !== session.path &&
             target !== requested &&
             ![...session.pages, ...session.lessons].some(({ path }) => path === target),
     );
 
     /** Whether the page that was open before is out of sight. */
-    const isAside = $derived(Boolean(apart) || isMissing);
+    const isAside = $derived(Boolean(apart) || isMissing || isBetween);
 
     /** The editor in sight, if there is one. */
     const inSight = $derived.by(() => {
         if (apart === "guide") {
-            return !topic || topic === FIRST ? trial : bench;
+            return [OWN_PAGES.guide, guideAt()].includes(route.path) ? trial : bench;
         }
 
         return isAside || form.path ? undefined : editor;
@@ -144,10 +139,6 @@
     let confirmDialog = $state<ConfirmDialog>();
     let settingsWindow = $state<SettingsWindow>();
     let signIn = $state<SignIn>();
-    /** Set while nobody is signed in, where no session has ended that a message could be about. */
-    const isGate = $derived(!session.me && isShut(session.alert?.failure));
-    /** Set until the server knows somebody, who may be nobody that should see Studio. */
-    const isUnknown = $derived(!session.me && (!session.alert || isGate));
     /** Set once somebody chose to lose what is not saved, so the browser does not ask as well. */
     let isLeaving = false;
     /** Where the next chosen picture goes. */
@@ -170,12 +161,30 @@
         }
     }
 
-    /** Goes to where this page was left, or to its top when it was not open before. */
-    const showPlace = (): void => {
-        if (!scrollBack()) {
-            scrollTo(0, 0);
+    /** Whether only the address of the open page changes, such as with the language. */
+    let isSamePage = false;
+
+    onNavigate(({ to }) => {
+        const next = to ? read(to.url).path : route.path;
+        const opened = openedBy(next);
+
+        isSamePage = next === route.path;
+
+        // The lesson on screen stays where it is until the next one has loaded, which then finds its own place.
+        if (opened !== undefined && opened !== session.path) {
+            disableScrollHandling();
         }
-    };
+    });
+
+    snapshot({
+        capture: () => scrollY.current ?? 0,
+        restore: comeBackTo,
+        reset: () => {
+            if (!isSamePage) {
+                comeBackTo(0);
+            }
+        },
+    });
 
     async function load(path: string): Promise<true> {
         await session.load(path);
@@ -187,9 +196,10 @@
     }
 
     /** Opens a page the menu has just changed, as part of work that is already running. */
-    function follow(path: string): Promise<true> {
+    async function follow(path: string): Promise<true> {
         requested = path;
-        navigate(addressOf(path));
+        // A failed navigation must not keep the lesson from loading.
+        await navigate(addressOf(path)).catch(() => undefined);
 
         return load(path);
     }
@@ -201,12 +211,12 @@
         const isOpen = await session.run(() => load(path));
 
         if (!isOpen && session.path) {
-            navigate(addressOf(session.path));
+            void goto(href(addressOf(session.path)), { replace: true, reset: false });
         }
     }
 
     /** Starts over with what did not load. */
-    const retry = (): Promise<void> => (session.me && requested ? open(requested) : session.start());
+    const retry = (): Promise<void> => open(requested);
 
     async function saveAll(): Promise<boolean> {
         await session.save();
@@ -276,32 +286,6 @@
         return Boolean(isSure) && session.removePerson(person.email);
     }
 
-    async function removeReport(report: Report): Promise<void> {
-        const isSure = await confirmDialog?.ask({
-            title: say("deleteReportTitle"),
-            text: say("deleteReportText"),
-            yes: say("deleteReport"),
-            no: say("cancel"),
-        });
-
-        if (isSure) {
-            await session.removeReport(report);
-        }
-    }
-
-    async function removeTask(task: Task): Promise<void> {
-        const isSure = await confirmDialog?.ask({
-            title: say("deleteTaskTitle"),
-            text: say("deleteTaskText"),
-            yes: say("deleteReport"),
-            no: say("cancel"),
-        });
-
-        if (isSure) {
-            await session.removeTask(task);
-        }
-    }
-
     async function signOut(): Promise<void> {
         if ((await mayLeave()) && (await session.run(() => store.signOut())) !== undefined) {
             isLeaving = true;
@@ -325,11 +309,21 @@
         }
     }
 
+    provideShell({
+        session,
+        site,
+        bench,
+        trial,
+        ask: async (question) => Boolean(await confirmDialog?.ask(question)),
+        addLesson: () => tree?.ask(),
+        introduce,
+    });
+
     $effect(() => session.awaitRelease());
 
     // Tells the account what was chosen here, once somebody is done choosing.
     $effect(() => {
-        if (!session.me || !Object.keys(own.unsent).length) {
+        if (!Object.keys(own.unsent).length) {
             return undefined;
         }
 
@@ -433,47 +427,91 @@
         sheet?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus({ preventScroll: true });
     }
 
-    // An address follows the saved name, and before the lessons are there nobody knows what it leads to.
+    // An address follows the saved name.
     $effect.pre(() => nameAddresses(addressesOf(session.lessons)));
     $effect(keepAddress);
 
-    // The address holds the lesson, so the back button and a page reload work as elsewhere.
-    $effect(() => {
-        const { pages, lessons, isBusy } = session;
-
-        if (ownPageAt(route.path)) {
-            return;
+    /** Returns the lesson or the page beside them that an address opens, and nothing where that leaves the open one. */
+    function openedBy(path: string): string | undefined {
+        if (ownPageAt(path)) {
+            return undefined;
         }
 
-        const asked = [...pages, ...lessons].find((each) => each.path === target);
-        // A page that others deleted stays on screen, for what was written in it to be copied.
-        const isLost = !asked && target !== "" && target === session.path;
-        const known = isLost ? undefined : (asked ?? (target ? undefined : lessons[0]));
+        const asked = pathAt(path);
+        const found = [...session.pages, ...session.lessons].find((each) => each.path === asked);
 
-        if (isBusy || !known || known.path === requested) {
+        // A page that others deleted stays on screen, for what was written in it to be copied.
+        return (found ?? (asked ? undefined : session.lessons[0]))?.path;
+    }
+
+    // The address holds the lesson, so the back button and a page reload work as elsewhere.
+    $effect(() => {
+        const path = openedBy(route.path);
+
+        if (session.isBusy || path === undefined || path === requested) {
             return;
         }
 
         untrack(() => {
             // The page on screen, which the address returns to when another one does not open.
-            if (known.path === session.path) {
-                return void (requested = known.path);
+            if (path === session.path) {
+                requested = path;
+            } else {
+                void open(path);
+            }
+        });
+    });
+
+    /** Set for the one navigation of somebody who was asked already. */
+    let isSure = false;
+
+    /** Lets the browser ask, also where Kit does not, such as when it reloads after an update of Studio. */
+    function holdBack(event: BeforeUnloadEvent): void {
+        if (session.isDirty && !isLeaving) {
+            event.preventDefault();
+        }
+    }
+
+    beforeNavigate((navigation) => {
+        const { to, willUnload, cancel } = navigation;
+        const wasAsked = isSure;
+
+        isSure = false;
+
+        if (!to || !session.isDirty || isLeaving || wasAsked) {
+            return;
+        }
+
+        const { url } = to;
+        const path = willUnload ? "" : openedBy(read(url).path);
+
+        // Work of Studio itself, such as making a lesson, has asked before it leaves.
+        if (path === undefined || path === session.path || path === requested) {
+            return;
+        }
+
+        cancel();
+
+        void mayLeave().then((may) => {
+            if (!may) {
+                return;
             }
 
-            if (!session.isDirty) {
-                return void open(known.path);
+            if (willUnload) {
+                isLeaving = true;
+                location.assign(url);
+
+                return;
             }
 
-            // The address stays with the page on screen while the question is open.
-            navigate(addressOf(requested));
+            isSure = true;
 
-            void mayLeave().then((isSure) => {
-                if (isSure) {
-                    requested = known.path;
-                    navigate(addressOf(known.path));
-                    void open(known.path);
-                }
-            });
+            // The way back stays one, and the page keeps the place it was left at.
+            if (navigation.type === "popstate") {
+                history.go(navigation.delta);
+            } else {
+                void goto(url);
+            }
         });
     });
 
@@ -482,13 +520,6 @@
         if (isAside) {
             pane.isOpen = isPanelOpen = false;
         }
-
-        // The lesson behind it is still open, so nothing else brings its place back.
-        untrack(() => {
-            if (isAside || target === session.path) {
-                showPlace();
-            }
-        });
     });
 
     // Saves a while after the last change, for those who want that.
@@ -511,14 +542,17 @@
         untrack(() => editor.switchTo(locale));
     });
 
+    // Follows the address before its page is loaded, since a screen reader is told the title right then.
     $effect(() => {
+        const path = openedBy(route.path) ?? session.path;
+
         const title = apart
             ? say(apart)
             : isMissing
               ? t("notFoundTitle")
-              : form.path
-                ? say(`page-${form.path}`)
-                : editor.title[i18n.locale] || editor.title.vi;
+              : isSettingName(path)
+                ? say(`page-${path}`)
+                : session.titleOf(path) || editor.title[i18n.locale] || editor.title.vi;
 
         document.title = title ? `${title} · ${STUDIO_NAME}` : STUDIO_NAME;
     });
@@ -664,7 +698,7 @@
         // The introduction points at the list first.
         pane.putAway(false);
         startIntro();
-        navigate(addressOf(session.path));
+        void navigate(addressOf(session.path));
     }
 
     async function restore(): Promise<void> {
@@ -680,62 +714,31 @@
         }
     }
 
-    function onLeave(event: BeforeUnloadEvent): void {
-        if (session.isDirty && !isLeaving) {
-            event.preventDefault();
-        }
-    }
-
-    onMount(() => {
-        let stopPresence: (() => void) | undefined;
-
-        // The first beat ends being new here, so the account has to be read before it.
-        void session.start().finally(() => (stopPresence = presence.start()));
-
-        const stopRouter = startRouter();
-
-        addEventListener("keydown", onKeydown);
-        addEventListener("beforeunload", onLeave);
-
-        return () => {
-            stopRouter();
-            stopPresence?.();
-            removeEventListener("keydown", onKeydown);
-            removeEventListener("beforeunload", onLeave);
-        };
-    });
+    onMount(() => session.start());
 </script>
 
+<!-- A page that the browser kept while somebody was on the site has to ask again. -->
+<svelte:window onkeydown={onKeydown} onbeforeunload={holdBack} onpageshow={() => (isLeaving = false)} />
+
 {#snippet crowd()}
-    {#if session.me}
-        <Crowd
-            me={session.me}
-            others={presence.others}
-            path={session.path}
-            titleOf={session.titleOf}
-            placeOf={nameAt}
-            onjump={jumpTo}
-            onaccount={() => settingsWindow?.show("account")}
-            onpeople={session.isPublisher ? showPeople : undefined}
-            onsignout={signOut}
-        />
-    {/if}
+    <Crowd
+        me={session.me}
+        others={presence.others}
+        path={session.path}
+        titleOf={session.titleOf}
+        placeOf={nameAt}
+        onjump={jumpTo}
+        onaccount={() => settingsWindow?.show("account")}
+        onpeople={session.isPublisher ? showPeople : undefined}
+        onsignout={signOut}
+    />
 {/snippet}
 
 {#snippet embedMenu(close: () => void, at?: number)}
     <EmbedMenu {close} onadd={(address) => addEmbed(editor, address, { at })} />
 {/snippet}
 
-<a
-    class="skip"
-    href="#main"
-    onclick={(event) => {
-        event.preventDefault();
-        main?.focus();
-    }}
->
-    {t("skipToContent")}
-</a>
+<a class="skip" href="#main">{t("skipToContent")}</a>
 <Header
     {pane}
     isPlain={isAside}
@@ -778,70 +781,13 @@
     </Pane>
 
     <main id="main" tabindex="-1" bind:this={main}>
-        {#if apart === "guide"}
-            <!-- Mostly text that few open each day, so it loads apart from the editor. -->
-            {#await import("./Guide.svelte")}
-                <Skeleton kind="page" label={say("guide")} />
-            {:then { default: Guide }}
-                <Guide
-                    editor={bench}
-                    {trial}
-                    id={topic}
-                    lessons={session.menu}
-                    {site}
-                    isPublisher={session.isPublisher}
-                    onreal={() => tree?.ask()}
-                    onintro={introduce}
-                />
-            {:catch}
-                <LoadFailed />
-            {/await}
-        {:else if isMissing}
-            <StudioPage title={t("notFoundTitle")} note={t("notFoundText")} isOpen>
+        {@render children()}
+        {#if isMissing}
+            <StudioPage title={t("notFoundTitle")} note={t("notFoundText")}>
                 <a class="chip home" href={href("")}>{t("notFoundHome")}</a>
             </StudioPage>
-        {:else if !apart}
+        {:else if !isAside}
             <SettingForm editor={form} lessons={session.menu} />
-        {/if}
-        <TasksPage
-            isOpen={isShown("tasks")}
-            tasks={session.tasks}
-            waiting={presence.tasks}
-            lessons={session.menu}
-            canRemoveAny={session.isPublisher}
-            path={session.path}
-            title={session.titleOf(session.path) ?? ""}
-            onadd={session.addTask}
-            onload={() => session.loadTasks()}
-            onsettle={session.settleTask}
-            onremove={removeTask}
-        />
-        <ReportsPage
-            isOpen={isShown("reports")}
-            reports={session.reports}
-            waiting={presence.reports}
-            lessons={session.menu}
-            onSite={session.onSite}
-            canRemove={session.isPublisher}
-            onload={() => session.loadReports()}
-            onsettle={session.settleReport}
-            onremove={removeReport}
-        />
-        {#if hasStats}
-            {#await import("./StatsPage.svelte")}
-                {#if isShown("stats")}<Skeleton kind="page" label={say("stats")} />{/if}
-            {:then { default: StatsPage }}
-                <StatsPage
-                    isOpen={isShown("stats")}
-                    lessons={session.menu}
-                    stats={session.stats}
-                    readers={session.readers}
-                    onlessons={() => session.loadStats()}
-                    onreaders={(span) => session.loadReaders(span)}
-                />
-            {:catch}
-                {#if isShown("stats")}<LoadFailed />{/if}
-            {/await}
         {/if}
         <!-- The lesson stays behind a form, because its editor needs its place. -->
         <div class={["tools", { scrolled: isScrolled }]}>
@@ -898,12 +844,12 @@
                 <BlockHandle {editor} {page} oncube={addCube} onpicture={(at) => choosePicture({ at })} {embedMenu} />
             {/if}
         </div>
-        {#if !session.path && !isAside}
+        {#if isBetween || (!session.path && !isAside)}
             <div class="first">
                 {#if session.alert && !session.isBusy}
                     <p class="note bad">{session.alertText}</p>
                     <button type="button" class="button" onclick={retry}>{say("tryAgain")}</button>
-                {:else if session.me && !session.isBusy && !session.lessons.length}
+                {:else if !session.isBusy && !session.lessons.length}
                     <p class="note">{say("noLessons")}</p>
                 {:else}
                     <Skeleton kind="page" label={say("loading")} />
@@ -978,9 +924,9 @@
 <PeopleDialog
     bind:this={peopleDialog}
     people={session.people}
-    own={session.me?.email ?? ""}
-    studio={session.me?.studio ?? ""}
-    isLocal={!session.me?.canSignOut}
+    own={session.me.email}
+    studio={session.me.studio}
+    isLocal={!session.me.canSignOut}
     problem={session.alertText}
     onclear={() => (session.alert = undefined)}
     onretry={() => session.loadPeople()}
@@ -999,19 +945,17 @@
 <ConfirmDialog bind:this={confirmDialog} />
 <SignIn
     bind:this={signIn}
-    {isGate}
-    email={session.me?.email ?? ""}
+    email={session.me.email}
     onsignin={session.signIn}
     ondone={() => inSight?.hasCursor && inSight.view?.focus()}
 />
 
-{#if isUnknown}<div class="cover"></div>{/if}
 {#if stop}<Intro canPublish={session.isPublisher} />{/if}
 
 <Tooltip />
 <SpotCube />
 <Notice
-    alert={isGate ? undefined : session.alert}
+    alert={session.alert}
     isStale={session.isStale}
     ondismiss={() => (session.alert = undefined)}
     onoverwrite={() => session.save(true)}
@@ -1027,13 +971,6 @@
     .grip,
     .chip.details {
         display: none;
-    }
-
-    .cover {
-        position: fixed;
-        inset: 0;
-        z-index: 100;
-        background: var(--bg);
     }
 
     .shell {

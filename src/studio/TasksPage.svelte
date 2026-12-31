@@ -1,55 +1,57 @@
 <script lang="ts">
-    import type { ComponentProps } from "svelte";
     import WaitingPage from "./WaitingPage.svelte";
     import { MAX_TASK, type Task } from "./lessons.ts";
     import { say } from "./messages.ts";
+    import { shell } from "./shell.ts";
 
-    interface Props extends Pick<
-        ComponentProps<typeof WaitingPage<Task>>,
-        "isOpen" | "lessons" | "waiting" | "onload" | "onsettle" | "onremove"
-    > {
-        /** What is to be done, or nothing while it is on its way. */
-        tasks: Task[] | undefined;
-        /** Whether this person may also delete what others wrote. */
-        canRemoveAny: boolean;
-        /** Address and name of the lesson that is open, which a task can be about. */
-        path: string;
-        title: string;
-        /** Tells whether the task was kept. */
-        onadd: (text: string, path: string) => Promise<boolean>;
-    }
+    const { session, ask } = shell();
+    const { task, presence } = session;
+    const title = $derived(session.titleOf(session.path) ?? "");
 
-    let { tasks, canRemoveAny, path, title, onadd, ...rest }: Props = $props();
-
-    let text = $state("");
-    let isAbout = $state(false);
     let isSending = $state(false);
 
     async function add(event: SubmitEvent): Promise<void> {
         event.preventDefault();
 
-        if (!text.trim() || isSending) {
+        if (!task.text.trim() || isSending) {
             return;
         }
 
         isSending = true;
 
         // What was written stays when it could not be kept.
-        if (await onadd(text, isAbout ? path : "")) {
-            text = "";
-            isAbout = false;
+        if (await session.addTask(task.text, task.isAbout ? session.path : "")) {
+            task.text = "";
+            task.isAbout = false;
         }
 
         isSending = false;
     }
+
+    async function remove(item: Task): Promise<void> {
+        const isSure = await ask({
+            title: say("deleteTaskTitle"),
+            text: say("deleteTaskText"),
+            yes: say("deleteReport"),
+            no: say("cancel"),
+        });
+
+        if (isSure) {
+            await session.removeTask(item);
+        }
+    }
 </script>
 
 <WaitingPage
-    {...rest}
-    items={tasks}
+    items={session.tasks}
+    waiting={presence.tasks}
+    lessons={session.menu}
+    onload={() => session.loadTasks()}
+    onsettle={session.settleTask}
+    onremove={remove}
     name={say("tasks")}
     words={{ none: say("tasksNone"), noneDone: say("tasksNoneDone") }}
-    canRemove={({ isMine }) => isMine || canRemoveAny}
+    canRemove={({ isMine }) => isMine || session.isPublisher}
 >
     {#snippet top()}
         <form onsubmit={add}>
@@ -58,16 +60,16 @@
                 maxlength={MAX_TASK}
                 aria-label={say("taskNew")}
                 placeholder={say("taskNew")}
-                bind:value={text}></textarea>
+                bind:value={task.text}></textarea>
             <div>
-                {#if path}
-                    <label><input type="checkbox" bind:checked={isAbout} />{say("taskAbout", { title })}</label>
+                {#if session.path}
+                    <label><input type="checkbox" bind:checked={task.isAbout} />{say("taskAbout", { title })}</label>
                 {/if}
-                <button type="submit" class="button" disabled={!text.trim() || isSending}>{say("taskAdd")}</button>
+                <button type="submit" class="button" disabled={!task.text.trim() || isSending}>{say("taskAdd")}</button>
             </div>
         </form>
     {/snippet}
-    {#snippet about(task)}{" · "}{task.author}{/snippet}
+    {#snippet about({ author })}{" · "}{author}{/snippet}
 </WaitingPage>
 
 <style lang="scss">

@@ -153,8 +153,8 @@ function expect(isTrue: boolean, what: string): void {
 
 /** Opens a lesson in Studio on a second visit, since the tour lies over it on the first. */
 async function openStudio(page: Page, studio: string, path: string): Promise<void> {
-    await Promise.all([page.waitForResponse("**/api/presence"), page.goto(`${studio}/studio/`)]);
-    await page.goto(`${studio}/studio/${path}`);
+    await Promise.all([page.waitForResponse("**/api/presence"), page.goto(studio)]);
+    await page.goto(`${studio}/${path}/`);
     await page.locator(".document .ProseMirror > p").first().waitFor();
 }
 
@@ -170,7 +170,7 @@ async function openOther(page: Page): Promise<void> {
 /** Goes back to the lesson before, and waits until it has taken its place. */
 async function goBack(page: Page, path: string, steps = 1): Promise<void> {
     await page.evaluate((count) => history.go(-count), steps);
-    await page.locator(`nav .scroller a[href="${encodeURI(path)}/"][aria-current]`).waitFor();
+    await page.locator(`nav .scroller a[href="/${encodeURI(path)}/"][aria-current]`).waitFor();
     await page.waitForTimeout(300);
 }
 
@@ -247,6 +247,21 @@ const trials: Record<string, Trial> = {
         await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
         expect(!(await waiting.count()), "A printed page lacks some cubes");
         expect(String(await heights()) === String(before), "A card changed its height when its cube was built");
+    },
+    "a long lesson that a link leads to is as whole as one that is opened": async (page, site) => {
+        const path = longestLesson();
+        const count = () => page.locator("main figure").count();
+
+        await page.goto(`${site}/${path}/`);
+
+        const all = await count();
+
+        await page.goto(site);
+        await page
+            .locator(`nav .scroller a[href="/${encodeURI(path)}/"]`)
+            .evaluate((link) => (link as HTMLElement).click());
+        await page.locator("main .pager").waitFor();
+        expect((await count()) === all, `Only ${await count()} of ${all} cubes are there`);
     },
     "the language changes and stays": async (page, site) => {
         await page.goto(site);
@@ -387,7 +402,7 @@ const trials: Record<string, Trial> = {
         // Only the sample home page is sure to have the part that leads back.
         if (readFileSync(new URL("pages/home.json", APP), "utf8").includes('"kind":"continue"')) {
             await page.goto(site);
-            await page.locator(`main a[href^="${path}/"]`, { hasText: messages.vi.continueLesson }).waitFor();
+            await page.locator(`main a[href^="/${path}/"]`, { hasText: messages.vi.continueLesson }).waitFor();
         }
     },
     "a draft is saved": async (page, _, studio) => {
@@ -572,7 +587,7 @@ const browser = await openBrowser();
 
 const [site, studio] = await Promise.all([
     serve("scripts/preview.ts"),
-    serve("scripts/studio.ts", { STUDIO_FILE: `${folder}/studio.sqlite` }),
+    serve("scripts/studio.ts", { STUDIO_FILE: `${folder}/studio.sqlite`, SITE_PORT: `${await freePort()}` }),
 ]);
 
 const results = await Promise.all(

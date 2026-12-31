@@ -11,8 +11,6 @@ interface Env {
     /** The page of Studio with its scripts. */
     ASSETS: { fetch(request: Request): Promise<Response> };
     SITE: string;
-    /** What the page may load, worked out while Studio is built. */
-    POLICY: string;
     /** Secret address that starts a new build of the public site. */
     DEPLOY_HOOK?: string;
     BACKUPS: Store;
@@ -50,7 +48,20 @@ async function respond(request: Request, env: Env): Promise<Response> {
         });
     }
 
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    const isPage = response.headers.get("content-type")?.startsWith("text/html");
+
+    // A file that an older Studio had is answered with the page, which must not be kept in its place.
+    if (!response.ok || isPage || !pathname.startsWith("/_app/immutable/")) {
+        return response;
+    }
+
+    const { body, status, headers } = response;
+    const kept = new Headers(headers);
+
+    kept.set("Cache-Control", "public, max-age=31536000, immutable");
+
+    return new Response(body, { status, headers: kept });
 }
 
 export default {
@@ -67,7 +78,8 @@ export default {
         const { body, status, headers } = await respond(request, env);
         const guarded = new Headers(headers);
 
-        guarded.set("Content-Security-Policy", env.POLICY);
+        // The page names what it may load itself, but who may frame it only counts here.
+        guarded.set("Content-Security-Policy", "frame-ancestors 'none'");
         guarded.set("Strict-Transport-Security", "max-age=31536000");
         guarded.set("Referrer-Policy", "strict-origin-when-cross-origin");
         guarded.set("X-Content-Type-Options", "nosniff");

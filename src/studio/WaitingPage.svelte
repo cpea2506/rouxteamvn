@@ -1,6 +1,6 @@
 <!-- A list of what waits and of what is done, such as the reports of readers. -->
 <script lang="ts" generics="Item extends Waiting">
-    import { tick, untrack, type Snippet } from "svelte";
+    import { onMount, tick, untrack, type Snippet } from "svelte";
     import Icon from "../lib/Icon.svelte";
     import Menu from "../lib/Menu.svelte";
     import StudioPage from "./StudioPage.svelte";
@@ -16,7 +16,6 @@
     interface Props {
         name: string;
         note?: string;
-        isOpen: boolean;
         /** All of them, or nothing while they are on their way. */
         items: Item[] | undefined;
         words: { none: string; noneDone: string };
@@ -35,21 +34,8 @@
         about?: Snippet<[item: Item, hasLesson: boolean]>;
     }
 
-    let {
-        name,
-        note,
-        isOpen,
-        items,
-        words,
-        lessons,
-        canRemove,
-        waiting,
-        onload,
-        onsettle,
-        onremove,
-        top,
-        about,
-    }: Props = $props();
+    let { name, note, items, words, lessons, canRemove, waiting, onload, onsettle, onremove, top, about }: Props =
+        $props();
 
     let page = $state<StudioPage>();
     let root = $state<HTMLElement>();
@@ -68,9 +54,11 @@
         hasFailed = !items;
     }
 
+    onMount(load);
+
     // Somebody else added or settled one while the list is in sight.
     $effect(() => {
-        const isStale = isOpen && items && waiting !== open;
+        const isStale = items && waiting !== open;
 
         if (isStale && busy === undefined) {
             untrack(() => void load());
@@ -96,13 +84,13 @@
         await tick();
 
         // The button goes away with its entry, and would take the keyboard along.
-        if (isOpen && !root?.contains(document.activeElement)) {
+        if (root && !root.contains(document.activeElement)) {
             page?.focus();
         }
     }
 </script>
 
-<StudioPage bind:this={page} title={name} {note} {isOpen} onopen={load}>
+<StudioPage bind:this={page} title={name} {note}>
     {@render top?.()}
     <div class={{ which: top }}>
         <Tabs

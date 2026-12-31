@@ -100,7 +100,7 @@
         {/if}
         <!-- Last, so they stay in place on a page without the buttons before them. -->
         <div class="crowd">{@render crowd()}</div>
-        <Languages />
+        <div class="languages"><Languages /></div>
     </div>
 </header>
 
@@ -200,8 +200,8 @@
     }
 
     // Saving and publishing matter more here, and the preview still has the switch.
-    @include cramped(17rem) {
-        .actions :global(.languages) {
+    @include cramped(18rem) {
+        .languages {
             display: none;
         }
     }
@@ -213,7 +213,7 @@
             padding: 0 2px;
         }
 
-        .actions .button {
+        .actions :is(.button, .chip) {
             padding-inline: 8px;
         }
     }

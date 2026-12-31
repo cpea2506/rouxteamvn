@@ -1,80 +1,18 @@
 import { tick } from "svelte";
 
-const STORAGE_KEY = "scroll";
+/** How far down the page that opens was left, which is 0 for one opened anew. */
+let place = 0;
 
-/** How far each history entry was scrolled, by the key stored in its state. */
-let positions = new Map<string, number>();
-let entry = "";
-let arrived: number | undefined;
-
-/** Names the current history entry and looks up where the reader left it. */
-export function arrive(): void {
-    entry = (history.state as { key?: string } | null)?.key ?? "";
-
-    if (!entry) {
-        entry = Math.random().toString(36).slice(2);
-        history.replaceState({ key: entry }, "");
-    }
-
-    arrived = positions.get(entry);
-}
-
-function restore(): void {
-    try {
-        positions = new Map(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]") as [string, number][]);
-    } catch {
-        positions = new Map();
-    }
-}
-
-function store(): void {
-    try {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...positions]));
-    } catch {
-        // Without storage only a reload forgets the place.
-    }
-}
-
-/**
- * Remembers the place in every page the reader has opened. The browser cannot do it, because a
- * lesson has no height yet when the browser would scroll.
- */
-export function startScrollMemory(): void {
-    const remember = () => positions.set(entry, scrollY);
-
-    history.scrollRestoration = "manual";
-    restore();
-    arrive();
-    addEventListener("scroll", remember, { passive: true });
-    addEventListener("pagehide", store);
-}
-
-/** Scrolls to an element and moves the focus there, telling whether the page has it. */
-export function scrollToAnchor(anchor: string): boolean {
-    const target = anchor ? document.getElementById(anchor) : null;
-
-    if (!target) {
-        return false;
-    }
-
-    target.scrollIntoView();
-
-    if (!target.hasAttribute("tabindex")) {
-        target.tabIndex = -1;
-    }
-
-    target.focus({ preventScroll: true });
-
-    return true;
-}
+/** Notes where the page that opens was left, before it is there. */
+export const comeBackTo = (at: number): void => void (place = at);
 
 /** Longest time a page takes to reach its height, after its cubes and letters are drawn. */
 const SETTLING = 1000;
 const MOVES = ["wheel", "touchstart", "pointerdown", "keydown", "popstate"];
 
 /** Keeps a place in view while the page settles, unless the reader moves first. */
-function hold(place: number): void {
-    const go = () => scrollTo(0, place);
+function hold(at: number): void {
+    const go = () => scrollTo(0, at);
     const observer = new ResizeObserver(go);
 
     const stop = () => {
@@ -97,8 +35,8 @@ function hold(place: number): void {
 
 /** Keeps the block being read where it is while all of them are drawn anew, which a browser can take for a move. */
 export async function keepInPlace(parent: Element, draw: () => void): Promise<void> {
-    const at = [...parent.children].findIndex((each) => each.getBoundingClientRect().bottom > innerHeight / 3);
-    const topNow = (): number => parent.children[at]?.getBoundingClientRect().top ?? 0;
+    const index = [...parent.children].findIndex((each) => each.getBoundingClientRect().bottom > innerHeight / 3);
+    const topNow = (): number => parent.children[index]?.getBoundingClientRect().top ?? 0;
     const top = topNow();
 
     draw();
@@ -106,21 +44,19 @@ export async function keepInPlace(parent: Element, draw: () => void): Promise<vo
     await tick();
 
     // The top of a page stays the top, however high its title is.
-    if (at >= 0 && scrollY) {
+    if (index >= 0 && scrollY) {
         scrollBy({ top: topNow() - top, behavior: "instant" });
     }
 }
 
-/** Tells whether the reader comes back to a place further down. */
-export const hasPlace = (): boolean => Boolean(arrived);
+/** Tells whether somebody comes back to a place further down. */
+export const hasPlace = (): boolean => place > 0;
 
-/** Scrolls to where the reader left this history entry, telling whether there was such a place. */
-export function scrollBack(): boolean {
-    if (arrived === undefined) {
-        return false;
+/** Scrolls to where the page was left, or to its top. */
+export function showPlace(): void {
+    if (place) {
+        hold(place);
+    } else {
+        scrollTo(0, 0);
     }
-
-    hold(arrived);
-
-    return true;
 }

@@ -1,4 +1,4 @@
-import type { Failure, StudioError } from "./lessons.ts";
+import { StudioError, type Failure } from "./lessons.ts";
 import { say, type StudioKey } from "./messages.ts";
 
 export interface Alert {
@@ -91,3 +91,18 @@ export const alertOf = (
 });
 
 export const textOf = ({ key, detail }: Alert): string => [say(key), detail].filter(Boolean).join(" ");
+
+/** Does something for a form that tells itself what is wrong, and returns that. */
+export async function attempt(work: () => Promise<unknown>): Promise<string> {
+    try {
+        await work();
+
+        return "";
+    } catch (error) {
+        if (!(error instanceof StudioError)) {
+            throw error;
+        }
+
+        return textOf(alertOf(error));
+    }
+}

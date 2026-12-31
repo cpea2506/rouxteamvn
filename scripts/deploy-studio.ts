@@ -1,15 +1,16 @@
 // Builds Studio for the web and puts it on Cloudflare. `--dry-run` only checks the build.
 import cf from "cf/package.json" with { type: "json" };
 import siteConfig from "../cloudflare.config.ts";
-import { FOLDER, OUTPUT, WORKER, buildStudio } from "./build-studio.ts";
+import { buildStudio } from "./build-studio.ts";
 import { migrationFiles } from "./content/local-database.ts";
 import { ask } from "./content/web-database.ts";
+import { STUDIO, STUDIO_OUTPUT, STUDIO_WORKER } from "./folders.ts";
 import { DATASET } from "../src/studio/server/visits.ts";
 import { setting } from "./studio-settings.ts";
 
 const text = (value: string) => ({ type: "text", value });
 
-const configOf = (policy: string) => ({
+const configOf = () => ({
     name: "studio",
     compatibilityDate: siteConfig.worker.compatibilityDate,
     // Versions have addresses of their own, where an old one would stay open.
@@ -18,7 +19,6 @@ const configOf = (policy: string) => ({
         DB: { type: "d1", id: setting("STUDIO_DATABASE") },
         ASSETS: { type: "assets" },
         SITE: text(setting("SITE_URL")),
-        POLICY: text(policy),
         DEPLOY_HOOK: { type: "secret" },
         BACKUPS: { type: "r2", name: "rouxteamvn-backups" },
         ACCOUNT: text(setting("STUDIO_ACCOUNT")),
@@ -53,11 +53,11 @@ if (!process.argv.includes("--dry-run")) {
     }
 }
 
-const policy = await buildStudio();
+await buildStudio();
 
-await Bun.write(`${WORKER}/worker.config.json`, JSON.stringify(configOf(policy), null, 2));
+await Bun.write(`${STUDIO_WORKER}/worker.config.json`, JSON.stringify(configOf(), null, 2));
 await Bun.write(
-    `${OUTPUT}/config.json`,
+    `${STUDIO_OUTPUT}/config.json`,
     JSON.stringify({
         producer: { name: "cf", version: cf.version },
         buildContext: { isPreview: false },
@@ -65,7 +65,7 @@ await Bun.write(
 );
 
 const deploy = Bun.spawn(["bunx", "cf", "deploy", "--prebuilt", ...process.argv.slice(2)], {
-    cwd: FOLDER,
+    cwd: STUDIO,
     stdio: ["inherit", "inherit", "inherit"],
 });
 

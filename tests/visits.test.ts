@@ -201,20 +201,19 @@ describe("a visit sent by the site", () => {
 });
 
 describe("the site", () => {
+    const COUNTER = `${STUDIO}/api/visits`;
     const store = new Map<string, string>();
     let isOnline = true;
     let isReached = true;
     let sent: Visit[][] = [];
     let asked: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
     let site: typeof import("../src/lib/visits.ts");
-    let meta: object | null;
     const own = ["document", "location", "localStorage", "navigator"] as const;
     const before = own.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
 
     beforeAll(async () => {
         const stand = {
             document: {
-                querySelector: () => meta,
                 referrer: "https://www.google.com/",
                 documentElement: { dataset: {} },
             },
@@ -255,7 +254,7 @@ describe("the site", () => {
         sent = [];
         isOnline = true;
         isReached = true;
-        meta = { content: `${STUDIO}/api/visits`, dataset: { site: SITE } };
+        site.startVisits(COUNTER)();
 
         const respond = async (_: unknown, init?: RequestInit) => {
             if (!isReached) {
@@ -282,9 +281,7 @@ describe("the site", () => {
     });
 
     test("sends nothing from a preview or a copy of the site", () => {
-        meta = { content: `${STUDIO}/api/visits`, dataset: { site: "https://real.test" } };
-        site.countVisit(PATH, false, "vi");
-        meta = null;
+        site.startVisits(undefined);
         site.countVisit(PATH, false, "vi");
         expect(sent).toEqual([]);
     });
@@ -297,12 +294,12 @@ describe("the site", () => {
 
         isOnline = true;
         isReached = false;
-        site.startVisits()();
+        site.startVisits(COUNTER)();
         await Bun.sleep(0);
         isReached = true;
-        site.startVisits()();
+        site.startVisits(COUNTER)();
         await Bun.sleep(0);
-        site.startVisits()();
+        site.startVisits(COUNTER)();
         expect(sent.map((visits) => visits.map(({ isOffline }) => isOffline))).toEqual([[true, true]]);
     });
 });

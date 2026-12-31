@@ -19,12 +19,10 @@ const FORM = targetOf(REPORT_LINK);
 export const isReportLink = ({ path, anchor }: { path: string; anchor: string }): boolean =>
     path === FORM?.path && anchor === FORM.anchor;
 
-/** Sends a report to Studio, whose address the build writes into the page. In a local Studio it is the same one. */
-export async function sendReport(report: NewReport): Promise<boolean> {
-    const studio = document.querySelector<HTMLMetaElement>('meta[name="reports"]')?.content;
-
+/** Sends a report to an address of Studio, and tells whether it arrived. */
+export async function sendReport(address: string, report: NewReport): Promise<boolean> {
     try {
-        const { ok } = await fetch(studio ?? "/api/report", {
+        const { ok } = await fetch(address, {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify(report),

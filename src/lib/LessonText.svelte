@@ -1,10 +1,11 @@
 <script lang="ts">
     import { untrack, type Snippet } from "svelte";
+    import { browser } from "$app/env";
+    import { navigating } from "$app/state";
     import Blocks from "./Blocks.svelte";
     import Credits from "./Credits.svelte";
     import { t } from "./i18n.svelte.ts";
     import { href, route } from "./router.svelte.ts";
-    import { hasPlace } from "./scroll.ts";
     import { nextEnd } from "./content/parts.ts";
     import { flat } from "./content/figures.ts";
     import { inGrids, present } from "./content/present.ts";
@@ -34,17 +35,21 @@
     const showsTitle = $derived(!page.layout?.hides?.includes("title"));
     const isTitled = $derived(flat(blocks).some((block) => block.type === "heading" && block.level === 1));
 
-    const isServer = typeof HTMLElement === "undefined";
-    // A place further down only exists once everything above it does.
-    const hasMoved = !isServer && Boolean(document.documentElement.dataset.first) && scrollY > 0;
-    const isDirect = hasMoved || hasPlace();
+    // The page a reader lands on was drawn whole, and going back leads to a place that has to exist.
+    const isDirect =
+        !browser ||
+        document.documentElement.dataset.first !== undefined ||
+        untrack(() => navigating.type) === "popstate";
+
     let end = $state(untrack(() => nextEnd(blocks)));
     const shown = $derived(isDirect || route.anchor ? blocks : blocks.slice(0, end));
+    /** How many blocks still wait, which changes with every step and so asks for the next one. */
+    const left = $derived(blocks.length - shown.length);
 
     $effect(() => {
-        isWhole = shown.length === blocks.length;
+        isWhole = !left;
 
-        if (isWhole) {
+        if (!left) {
             return;
         }
 
@@ -55,7 +60,7 @@
     });
 </script>
 
-<article class={{ growing: !isWhole, unruled: page.layout?.hides?.includes("rules") }} style:--accent={accent}>
+<article class={{ growing: left, unruled: page.layout?.hides?.includes("rules") }} style:--accent={accent}>
     {#if showsTitle}
         <header>
             {@render top?.()}
@@ -75,7 +80,7 @@
 
     <Blocks blocks={shown} title={page.title} addressOf={(id) => href(page.path, id)} {pictureOf} />
 
-    {#if isWhole || isServer}
+    {#if !left}
         <!-- A page without a title begins with a cover of its own, which nothing should come before. -->
         {#if page.credits && !showsTitle}<Credits {...page.credits} isLast />{/if}
         {@render bottom?.()}

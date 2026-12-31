@@ -56,7 +56,7 @@ test("spaces that are not on the scale do not become more", () => {
 
 test("the bar of the browser has the colour of the page", () => {
     const grounds = [...read("src/styles/_tokens.scss").matchAll(/"?\bbg"?: (#\w+)/g)].map(([, color]) => color);
-    const bars = [...read("index.html").matchAll(/name="theme-color" content="(#\w+)"/g)].map(([, color]) => color);
+    const bars = [...read("src/app.html").matchAll(/name="theme-color" content="(#\w+)"/g)].map(([, color]) => color);
 
     expect(bars).toHaveLength(2);
     expect(bars.map((color) => color?.replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3"))).toEqual(

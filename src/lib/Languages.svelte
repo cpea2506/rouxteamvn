@@ -1,7 +1,10 @@
 <script lang="ts">
     import Segments from "./Segments.svelte";
     import { i18n, setLocale, t } from "./i18n.svelte.ts";
-    import { LOCALES } from "./types.ts";
+    import { LOCALES, type Locale } from "./types.ts";
+
+    /** What a press does, which on the site leads to another address. */
+    let { onpick = setLocale }: { onpick?: (locale: Locale) => void } = $props();
 </script>
 
 <div>
@@ -9,7 +12,7 @@
         options={LOCALES.map((locale) => ({ value: locale, label: locale.toUpperCase() }))}
         value={i18n.locale}
         label={t("languageLabel")}
-        onpick={setLocale}
+        {onpick}
     />
 </div>
 

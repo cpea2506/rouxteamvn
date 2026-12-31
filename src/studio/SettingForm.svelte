@@ -15,7 +15,7 @@
 </script>
 
 {#if editor.path}
-    <StudioPage title={say(`page-${editor.path}`)} isOpen>
+    <StudioPage title={say(`page-${editor.path}`)}>
         <SettingFields
             fields={SETTINGS[editor.path]}
             content={editor.content}

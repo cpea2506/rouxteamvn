@@ -128,6 +128,8 @@ leaves when that did not work or is turned off.
 
 | File                                                   | What it does                                   |
 | ------------------------------------------------------ | ---------------------------------------------- |
+| [`studio/src/routes/`](../studio/src/routes)           | The pages, and who may see them                |
+| [`Studio.svelte`](../src/studio/Studio.svelte)         | The window around them and the open lesson     |
 | [`session.svelte.ts`](../src/studio/session.svelte.ts) | What is open, and saving and publishing it     |
 | [`schema.ts`](../src/studio/schema.ts)                 | What a lesson may contain, for ProseMirror     |
 | [`document.ts`](../src/studio/document.ts)             | Turns a stored lesson into a document and back |
@@ -180,9 +182,9 @@ travel while they are typed, which would need a Durable Object with a WebSocket 
 The guide, `To-do`, `Reader reports` and `Statistics` are pages beside the lessons, with an address that
 starts with `~` and follows the Vietnamese name in plain letters, such as `~cach-dung/cot`.
 [`addresses.ts`](../src/studio/addresses.ts) lists them, and
-[`StudioPage.svelte`](../src/studio/StudioPage.svelte) is the frame around all but the guide. They stay on the page while
-they are hidden, so a note that is half written is still there afterwards. An address that leads nowhere says
-so. A window is only for the settings, for `People`, which administrators open from the menu of their account, for the
+[`StudioPage.svelte`](../src/studio/StudioPage.svelte) is the frame around all but the guide. Each is a route in `studio/src/routes/`, while the lesson stays open
+behind it. The session keeps a note that is half written, so it is still there afterwards. An address that leads
+nowhere says so. A window is only for the settings, for `People`, which administrators open from the menu of their account, for the
 preview, and for a question that has to be answered first.
 
 ## Reports from readers

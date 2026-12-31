@@ -5,7 +5,6 @@
     import { i18n, said } from "../lib/i18n.svelte.ts";
     import { sectionColor } from "../lib/sections.ts";
     import { localized } from "../lib/types.ts";
-    import type { WidgetSite } from "../lib/widgets/site.ts";
     import { OWN_PAGES } from "./addresses.ts";
     import Bench from "./Bench.svelte";
     import FirstLesson from "./FirstLesson.svelte";
@@ -14,34 +13,26 @@
     import Tabs from "./Tabs.svelte";
     import Told from "./Told.svelte";
     import TopicNav from "./TopicNav.svelte";
-    import type { LessonEditor } from "./editor.svelte.ts";
     import { CHAPTERS, ENTRIES, type Sample } from "./guide.ts";
     import { CASES } from "./guide-cases.ts";
     import { PART_ICONS } from "./icons.ts";
-    import type { LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
     import { nodes } from "./schema.ts";
+    import { shell } from "./shell.ts";
     import { FIRST, slugOf, type Topic } from "./topics.ts";
     import { findPicture } from "./widgets.ts";
 
     interface Props {
-        /** An editor of its own, whose lesson is never saved. */
-        editor: LessonEditor;
-        /** Another one for the first lesson, which stays while other topics are open. */
-        trial: LessonEditor;
         /** Which topic is shown, by the last part of its address. */
         id: string;
-        lessons: LessonLink[];
-        site: WidgetSite;
-        /** Whether the reader is an administrator, who has more to know. */
-        isPublisher: boolean;
-        /** Asks for the name of a lesson that is kept. */
-        onreal: () => void;
-        /** Shows the main places of Studio once more. */
-        onintro: () => void;
     }
 
-    let { editor, trial, id, lessons, site, isPublisher, onreal, onintro }: Props = $props();
+    let { id }: Props = $props();
+
+    // The lesson of the first page is one of its own, which stays while other topics are open.
+    const { session, site, bench: editor, trial, addLesson, introduce } = shell();
+    const lessons = $derived(session.menu);
+    const isPublisher = $derived(session.isPublisher);
 
     const ICONS: Record<Topic, IconName> = {
         ...PART_ICONS,
@@ -190,8 +181,8 @@
         {#if !entry}
             <h1>{say("firstLesson")}</h1>
             <p class="purpose">{say("firstLessonNote")}</p>
-            <button type="button" class="chip intro" onclick={onintro}>{say("replayIntro")}</button>
-            <FirstLesson editor={trial} {lessons} {site} {onreal} />
+            <button type="button" class="chip intro" onclick={introduce}>{say("replayIntro")}</button>
+            <FirstLesson editor={trial} {lessons} {site} onreal={addLesson} />
         {:else}
             {#if hasBench}
                 <div class="views">

@@ -1,6 +1,6 @@
 /** Closes a dialog on a press beside it, in browsers that do not read `closedby` themselves. */
 export function dismissible(dialog: HTMLDialogElement): (() => void) | undefined {
-    if ("closedBy" in dialog) {
+    if (Object.hasOwn(HTMLDialogElement.prototype, "closedBy")) {
         return undefined;
     }
 

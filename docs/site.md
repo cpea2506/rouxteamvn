@@ -15,19 +15,22 @@ flowchart LR
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `bun run pull`    | Copies the published revisions, the settings and the pictures out of the database                                      |
 | `bun run content` | Turns them into the pages, the menu, the search and small pictures ([`build-content.ts`](../scripts/build-content.ts)) |
-| `bun run build`   | Bundles the scripts, then writes one HTML file for each page ([`build-pages.ts`](../scripts/build-pages.ts))           |
+| `bun run build`   | Lets SvelteKit draw every address and write it as a file ([`vite.config.ts`](../vite.config.ts))                       |
 | `bun run deploy`  | Checks that the build holds the newest lessons, then puts it online                                                    |
 
 ## A page file
 
-A page is drawn while the site is built, by the same components that run in the browser
-([`server.ts`](../src/server.ts)). The file holds the text of the whole lesson, its title, its description and links
-to the scripts it needs, so it can be read before any script has run and without one. The end of a long lesson is
-plain text in the file, and its cubes are drawn once somebody gets there.
+All pages share one route, `src/routes/[...address=address]`. SvelteKit draws it for every address while the site is
+built, with the lesson that [`+page.server.ts`](../src/routes/[...address=address]/+page.server.ts) finds for it. The
+file holds the whole lesson, its title, its description and links to the scripts it needs, so it can be read before any
+script has run and without one. Cubes further down are drawn once somebody gets there.
 
-When the scripts are ready, [`main.ts`](../src/main.ts) replaces the drawn page with a living one. Nothing may move at
-that moment. The layout therefore comes from CSS alone, and what a reader chose before, such as the theme or the size
-of the text, is set by the short script in `index.html` before anything is drawn.
+When the scripts are ready, they take over the drawn page as it is. Nothing may move at that moment. The layout
+therefore comes from CSS alone, and what a reader chose before, such as the theme or the size of the text, is set by
+the short script in [`app.html`](../src/app.html) before anything is drawn.
+
+A link in a lesson to a place that is gone shows up as `prerender_missing_id` in the build. A link to a page that does
+not exist stops it.
 
 ## Addresses
 
@@ -44,15 +47,15 @@ A page without a translation shows the original at the translated address, and n
 
 ## In the browser
 
-- [`router.svelte.ts`](../src/lib/router.svelte.ts) opens links to other lessons without loading the site again, and each
-  lesson is a small file of its own ([`site.ts`](../src/lib/site.ts)).
+- SvelteKit opens links to other lessons without loading the site again, and fetches the next one as soon as a pointer
+  rests on its link. [`router.svelte.ts`](../src/lib/router.svelte.ts) turns pages into addresses and back.
 - [`present.ts`](../src/lib/content/present.ts) turns the stored blocks into the ones that are shown, and
   [`Blocks.svelte`](../src/lib/Blocks.svelte) picks the component for each.
 - [`reading.ts`](../src/lib/reading.ts) tells which part of a lesson is being read. The outline beside the text marks it,
   and in a window without room for one a bar over the text names it, with arrows to the parts around it.
   Besides the headings it lists each line in the look "label" that leads to a dozen cubes or more.
 - A heading, and a line that introduces cubes, has a button that copies its address ([`CopyLink.svelte`](../src/lib/CopyLink.svelte)). Studio hides it.
-- [`offline.ts`](../src/offline.ts) keeps the pages somebody has opened, so they also work without internet.
+- [`service-worker`](../src/service-worker/index.ts) keeps the pages somebody has opened, so they also work without internet.
 - A list of several cases is one row each, which opens to the whole cube
   ([`Figure.svelte`](../src/lib/Figure.svelte)). The styles alone decide on it, so nothing moves when the scripts arrive.
 - The lesson and the heading read last are kept in the browser

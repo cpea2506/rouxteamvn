@@ -37,6 +37,7 @@
         display: inline-flex;
         align-items: center;
         gap: 10px;
+        min-height: 24px;
         font-weight: 600;
         font-size: var(--size-lead);
         text-decoration: none;

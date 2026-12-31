@@ -1,10 +1,12 @@
 <script lang="ts">
     import { onMount, tick } from "svelte";
+    import { STUDIO_URL } from "$app/env/public";
+    import { onNavigate } from "$app/navigation";
     import Icon from "./Icon.svelte";
     import { dismissible } from "./dismiss.ts";
     import { i18n, t } from "./i18n.svelte.ts";
     import { MAX_REPORT, isReportLink, sendReport } from "./report.ts";
-    import { read, route, trail } from "./router.svelte.ts";
+    import { read, route } from "./router.svelte.ts";
     import { SITE } from "./identity.ts";
     import { titleOf } from "./site.ts";
 
@@ -14,6 +16,8 @@
     let place = $state.raw({ path: "", anchor: "" });
     /** The cube used last on a page, which a mistake is most likely about. */
     let used = { path: "", cube: "" };
+    /** Where the reader comes from. */
+    let trail = { path: "", anchor: "" };
     let text = $state("");
     let close = $state<HTMLButtonElement>();
     /** As high as the form was, so nothing jumps when the thanks take its place. */
@@ -42,7 +46,12 @@
         field?.focus();
     }
 
-    // Comes before the router, which would leave the page for the address of the link.
+    onNavigate(({ to }) => {
+        if (to && read(to.url).path !== route.path) {
+            trail = { path: route.path, anchor: route.anchor };
+        }
+    });
+
     onMount(() => {
         const open = (event: MouseEvent): void => {
             const { target, button, ctrlKey, metaKey, shiftKey } = event;
@@ -60,7 +69,8 @@
             used = cube ? { path: route.path, cube } : used;
         };
 
-        document.addEventListener("click", open);
+        // Comes before Kit, which would leave the page for the address of the link.
+        document.addEventListener("click", open, true);
         document.addEventListener("pointerdown", remember);
         document.addEventListener("focusin", remember);
 
@@ -69,7 +79,7 @@
         }
 
         return () => {
-            document.removeEventListener("click", open);
+            document.removeEventListener("click", open, true);
             document.removeEventListener("pointerdown", remember);
             document.removeEventListener("focusin", remember);
         };
@@ -84,7 +94,7 @@
 
         step = "sending";
 
-        if (await sendReport({ ...place, locale: i18n.locale, text })) {
+        if (await sendReport(new URL("/api/report", STUDIO_URL).href, { ...place, locale: i18n.locale, text })) {
             height = dialog?.querySelector("form")?.offsetHeight ?? 0;
             step = "sent";
             text = "";
@@ -98,6 +108,7 @@
 
 <!-- A press beside it must not lose what is half written. -->
 <dialog
+    id="report"
     bind:this={dialog}
     closedby={text.trim() ? "closerequest" : "any"}
     aria-labelledby="report-title"
