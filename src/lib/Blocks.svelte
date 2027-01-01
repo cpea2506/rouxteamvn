@@ -11,7 +11,7 @@
     import type { FigureData } from "./content/types.ts";
     import { countIn } from "./content/values.ts";
     import { inOwnColors } from "./own-colors.svelte.ts";
-    import { plainText } from "./text.ts";
+    import { plainText } from "./content/runs.ts";
     import Widget from "./widgets/Widget.svelte";
 
     interface Props {

@@ -1,5 +1,6 @@
 // Splits a lesson into parts, since drawing hundreds of cubes at once freezes a phone for seconds.
-import { isListed, plainText } from "../text.ts";
+import { isListed } from "../text.ts";
+import { plainText } from "./runs.ts";
 import { flat } from "./figures.ts";
 import { present, type Shown } from "./present.ts";
 import type { Page } from "./types.ts";

@@ -11,9 +11,6 @@ import { liftLines } from "./lists.ts";
 import type { StudioKey } from "./messages.ts";
 import { marks, nodes } from "./schema.ts";
 
-/** Marks a change that takes care of the translations itself. */
-export const TRANSLATED = "translated";
-
 export type Style = "text" | "h1" | "h2" | "h3" | "h4" | Look;
 
 /** Kinds of text to choose from. */

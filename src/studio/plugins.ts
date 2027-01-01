@@ -24,11 +24,11 @@ import { frameDepth, insertAfter, isAwaitingText, move } from "./blocks.ts";
 import { columnsOf, marker, placeOf } from "./columns.ts";
 import { carrier, gliding } from "./carry.ts";
 import { company } from "./company.ts";
-import { TRANSLATED, linkAt, setStyle, spotsIn, toggleBold, toggleBox, toggleItalic, waiting } from "./commands.ts";
+import { linkAt, setStyle, spotsIn, toggleBold, toggleBox, toggleItalic, waiting } from "./commands.ts";
 import { indent, listOf, outdent } from "./lists.ts";
 import { children, lacksTranslation, otherFrom, runsOf, type Other } from "./document.ts";
 import { SOURCE, type Locale } from "../lib/types.ts";
-import { nodes, schema } from "./schema.ts";
+import { TRANSLATED, nodes, schema } from "./schema.ts";
 import { actionOf, habits, type Action } from "./shortcuts.ts";
 
 interface Place {

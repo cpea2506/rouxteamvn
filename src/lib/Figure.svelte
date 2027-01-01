@@ -13,7 +13,7 @@
     import { isMove, isRotation, parseAlg, straight } from "./cube/notation.ts";
     import { Copying } from "./copying.svelte.ts";
     import { inOwnColors } from "./own-colors.svelte.ts";
-    import { plainText } from "./text.ts";
+    import { plainText } from "./content/runs.ts";
     import { t } from "./i18n.svelte.ts";
     import { curveOf, glideTime } from "./motion.ts";
     import { whenNear } from "./near.ts";

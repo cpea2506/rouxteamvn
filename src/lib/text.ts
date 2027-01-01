@@ -1,6 +1,3 @@
-import { plain } from "./content/runs.ts";
-import type { Run } from "./content/types.ts";
-
 const VIETNAMESE = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
 
 export const hasVietnamese = (text: string): boolean => VIETNAMESE.test(text);
@@ -34,6 +31,3 @@ export function initialsOf(name: string): string {
 /** Returns what a person is called, or the first part of the address until there is a name. */
 export const calledBy = (name: string | null | undefined, email: string): string =>
     name || email.split("@")[0] || email;
-
-/** Returns the words of a text without how they look. */
-export const plainText = (runs: Run[]): string => plain(runs).replace(/\s+/g, " ").trim();

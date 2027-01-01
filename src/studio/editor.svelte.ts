@@ -10,7 +10,6 @@ import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../lib/
 import type { WidgetSite } from "../lib/widgets/site.ts";
 import { blockAt, findCube, insertAfter, isInStep, withoutLastLine } from "./blocks.ts";
 import { insertButton, removeButton, rowOf } from "./buttons.ts";
-import { TRANSLATED } from "./commands.ts";
 import { blocksOf, cubeOf, documentOf } from "./document.ts";
 import { draftOf, newCube, type CubeDraft } from "./draft.ts";
 import { drawRest, fill } from "./filling.ts";
@@ -20,7 +19,7 @@ import { EXTRAS, extrasOf, type Lesson, type SaveResult } from "./lessons.ts";
 import { say } from "./messages.ts";
 import { chosenOf, focusAlg, focusButton, panel } from "./panel.svelte.ts";
 import { cubeIds, cubePrefixOf, nextId, pluginsOf, writeBelow } from "./plugins.ts";
-import { nodes, schema } from "./schema.ts";
+import { TRANSLATED, nodes, schema } from "./schema.ts";
 import { mergedLesson, stable } from "./shared/merge.ts";
 import { headingOf, type Stored } from "./shared/pages.ts";
 import { nodeViewsOf } from "./views.svelte.ts";

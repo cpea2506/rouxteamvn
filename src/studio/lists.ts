@@ -4,9 +4,8 @@ import { type Command, EditorState, TextSelection, type Transaction } from "pros
 import { MARKER, withoutPrefix } from "../lib/content/present.ts";
 import { mapOther } from "./document.ts";
 import { frameDepth } from "./blocks.ts";
-import { TRANSLATED } from "./commands.ts";
 import { children } from "./document.ts";
-import { nodes } from "./schema.ts";
+import { TRANSLATED, nodes } from "./schema.ts";
 
 export function listOf({ selection: { $from } }: EditorState) {
     for (let depth = $from.depth; depth > 0; depth -= 1) {

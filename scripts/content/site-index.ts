@@ -1,12 +1,10 @@
 import type { DisplayBlock, List, NavNode, Page, Run, SearchEntry } from "../../src/lib/content/types.ts";
 import { flat } from "../../src/lib/content/figures.ts";
-import { plain } from "../../src/lib/content/runs.ts";
+import { plain, plainText } from "../../src/lib/content/runs.ts";
 import { normalizeText } from "../../src/lib/text.ts";
 import { parentOf } from "../../src/studio/lessons.ts";
 
 const ALG_SEPARATOR = "  |  ";
-
-const lineOf = (runs: Run[]): string => plain(runs).replace(/\s+/g, " ").trim();
 
 const itemsOf = ({ items, children }: List): Run[][] =>
     items.flatMap((item, i) => [item, ...(children?.[i]?.items ?? [])]);
@@ -15,7 +13,9 @@ export function searchEntries(path: string, title: string, all: DisplayBlock[]):
     const blocks = flat(all);
 
     const pageText = blocks
-        .flatMap((b) => (b.type === "paragraph" ? [lineOf(b.runs)] : b.type === "list" ? itemsOf(b).map(lineOf) : []))
+        .flatMap((b) =>
+            b.type === "paragraph" ? [plainText(b.runs)] : b.type === "list" ? itemsOf(b).map(plainText) : [],
+        )
         .join(" ");
 
     const entries: SearchEntry[] = [
@@ -44,7 +44,7 @@ export function searchEntries(path: string, title: string, all: DisplayBlock[]):
 
     for (const block of blocks) {
         if (block.type === "heading") {
-            heading = lineOf(block.runs);
+            heading = plainText(block.runs);
 
             entries.push({
                 id: `section:${path}#${block.id}`,
@@ -60,7 +60,7 @@ export function searchEntries(path: string, title: string, all: DisplayBlock[]):
                 entries.push(algEntry(figure.id, heading, "", figure));
             }
         } else if (block.type === "figure" && block.algs.length) {
-            entries.push(algEntry(block.id, heading, lineOf(block.title), block));
+            entries.push(algEntry(block.id, heading, plainText(block.title), block));
         }
     }
 

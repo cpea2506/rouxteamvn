@@ -17,6 +17,9 @@ import { isColor, isEmbed, isFields, isId, isLink, isOneOf, isPictureFile, isRun
 import { MOTION, WIDGETS, hasWrongText } from "./settings.ts";
 import { SOURCE, isLocale, localized } from "../lib/types.ts";
 
+/** Marks a change that takes care of the translations itself. */
+export const TRANSLATED = "translated";
+
 /** Runs of the other languages, kept on the block so moving, copying and undo carry them along. */
 const other = { default: null };
 
