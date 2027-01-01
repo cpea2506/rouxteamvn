@@ -11,6 +11,8 @@ bun run sample && bun run content
 bun run dev      # http://localhost:3000
 ```
 
+[`docs/development.md`](docs/development.md) lists every command and folder.
+
 ## Before you open a pull request
 
 ```sh
