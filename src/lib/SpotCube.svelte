@@ -2,8 +2,8 @@
     import { isCalm } from "./calm.ts";
     import CubeView from "./CubeView.svelte";
     import { stickers } from "./cube/colors.svelte.ts";
-    import { applyMoves } from "./cube/model.ts";
-    import { parseAlg } from "./cube/notation.ts";
+    import { applyMoves, type CubeSize } from "./cube/model.ts";
+    import { isMove, parseAlg } from "./cube/notation.ts";
     import { cubeTurning, cubeWith, facesOf, viewOf } from "./cube/spots.ts";
     import { t } from "./i18n.svelte.ts";
     import { route } from "./router.svelte.ts";
@@ -19,6 +19,7 @@
     let name = $state("");
     /** A move to play in place of a name to find. */
     let move = $state("");
+    let size = $state<CubeSize>(3);
     /** Counts the openings, so a move that the reader stopped plays again. */
     let openings = $state(0);
     let trigger: HTMLElement | undefined;
@@ -43,6 +44,7 @@
         trigger = next;
         name = next.dataset.spot ?? "";
         move = next.dataset.move ?? "";
+        size = next.closest("[data-big-cubes]") || !isMove(move) ? 4 : 3;
         openings += 1;
         bars = barsEnd();
         // Knowing its button, the browser leads the Tab key from there into the cube.
@@ -104,6 +106,26 @@
         wasPinned = false;
     }
 
+    /** Opens a move of a text like a button and goes along its row, which has a single stop for the Tab key. */
+    function onKey(event: KeyboardEvent): void {
+        const { key, target } = event;
+
+        if (!(target instanceof HTMLElement) || !target.matches(".move[data-move]")) {
+            return;
+        }
+
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[key];
+
+        if (step) {
+            const moves = [...document.querySelectorAll<HTMLElement>(".move[data-move]")];
+
+            moves[moves.indexOf(target) + step]?.focus();
+        } else if (key === "Enter" || key === " ") {
+            event.preventDefault();
+            target.click();
+        }
+    }
+
     /** Makes way for what has the focus now, which the cube could cover. */
     function onFocus({ target }: FocusEvent): void {
         if (isOpen() && target !== trigger && !panel?.contains(target as Node)) {
@@ -124,6 +146,7 @@
 
         addEventListener("pointerdown", onPress, { signal, capture: true });
         addEventListener("click", onClick, { signal });
+        addEventListener("keydown", onKey, { signal });
         addEventListener("pointerover", onHover, { signal });
         addEventListener("focusin", onFocus, { signal });
         // A page inside a window scrolls by itself, which only a capturing listener hears.
@@ -174,7 +197,7 @@
             <!-- Without movement the turned layer has to tell. -->
             <CubeView
                 alg={isCalm() ? "" : move}
-                initial={isCalm() ? applyMoves(cubeTurning(move), parseAlg(move)) : cubeTurning(move)}
+                initial={isCalm() ? applyMoves(cubeTurning(move, size), parseAlg(move, size)) : cubeTurning(move, size)}
                 view={viewOf(/^l/i.test(move) ? "L" : "R")}
                 label={move}
                 mode="cube"

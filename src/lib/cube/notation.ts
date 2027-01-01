@@ -119,6 +119,41 @@ export const withMoveSets = (text: string): { text: string; moves?: string[] }[]
         })
         .filter((piece) => piece.text);
 
+const WRITTEN =
+    "(?<![\\p{L}\\p{N}'’‘])(?:Rr|Ll|Uu|Dd|Ff|Bb|[RLUDFB]w?|[MESrludfbxyz])(?:2['’‘]?|['’‘]2?)?(?![\\p{L}\\p{N}'’‘])";
+
+const JOINT = "(?:[^\\S\\n]+(?:(?:và|hoặc|hay|and|or)[^\\S\\n]+)?|,[^\\S\\n]*|/)";
+
+const ONE = new RegExp(`(${WRITTEN})`, "u");
+const ROW = new RegExp(`(${WRITTEN}(?:${JOINT}${WRITTEN})*)`, "u");
+
+/**
+ * Tells moves from faces and cases, which share their letters but have no M or U2 beside them.
+ * A rotation counts alone, except y before a word in Vietnamese and x before a number.
+ */
+const isPlayed = (row: string, next: string): boolean =>
+    row.split(ONE).some((part, i) => i % 2 && /[Mrw2'’‘]|^.[ludfb]/.test(part)) ||
+    /^\S(\s\S)+$/.test(row) ||
+    (/[xyz]$/.test(row) && !/^\s*[\p{L}\p{N}]/u.test(next));
+
+interface Piece {
+    text: string;
+    isMove: boolean;
+    /** Whether a row of moves begins here, which the Tab key passes as one. */
+    isFirst?: boolean;
+}
+
+/** Splits a text at the moves it names, alone or in a row. */
+export const withMoves = (text: string): Piece[] =>
+    text
+        .split(ROW)
+        .flatMap((row, i, rows) =>
+            i % 2 && isPlayed(row, rows[i + 1] ?? "")
+                ? row.split(ONE).map((part, at) => ({ text: part, isMove: at % 2 === 1, isFirst: at === 1 }))
+                : { text: row, isMove: false },
+        )
+        .filter((piece) => piece.text);
+
 /** Tells whether a move turns the cube as a whole, which leaves its case as it is. */
 export const isRotation = (token: string): boolean => /^[xyz]/.test(token);
 
