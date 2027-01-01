@@ -9,14 +9,12 @@
         value: string | undefined;
         /** What it means to choose no colour here, where that can be. */
         none?: MessageKey;
-        /** Whether a colour without a name can be chosen. */
-        hasOwn?: boolean;
         /** Set where the colour is drawn as it is, such as on a cube, and nobody has to read it as text. */
         isExact?: boolean;
         onpick: (color: string | undefined) => void;
     }
 
-    let { value, none, hasOwn = true, isExact = false, onpick }: Props = $props();
+    let { value, none, isExact = false, onpick }: Props = $props();
 
     const OTHERS = (Object.keys(HUES) as Hue[]).filter((hue) => !RECOMMENDED.includes(hue));
 
@@ -43,15 +41,15 @@
     <Swatches hues={RECOMMENDED} value={hue} {shown} {onpick} />
     <p>{t("moreColors")}</p>
     <Swatches hues={OTHERS} value={hue} {shown} {onpick} />
-    {#if hasOwn}<label class="item">
-            <span class="swatch" style:--hue={shown(own) ?? WHEEL}></span>
-            {t("ownColor")}
-            <input
-                type="color"
-                value={own ?? HUES[hue ?? "blue"]}
-                onchange={({ currentTarget }) => pickOwn(currentTarget.value)}
-            />
-        </label>{/if}
+    <label class="item">
+        <span class="swatch" style:--hue={shown(own) ?? WHEEL}></span>
+        {t("ownColor")}
+        <input
+            type="color"
+            value={own ?? HUES[hue ?? "blue"]}
+            onchange={({ currentTarget }) => pickOwn(currentTarget.value)}
+        />
+    </label>
     {#if isUnreadable}<p class="bad" role="alert">{t("unreadable")}</p>{/if}
     {#if none}
         <button type="button" class="item" aria-pressed={!value} onclick={() => onpick(undefined)}>

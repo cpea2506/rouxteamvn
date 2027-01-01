@@ -285,9 +285,9 @@ export const placeAtStart = (draft: CubeDraft, slot: number, movesDone: number):
 
 /** Returns how the next arrow looks, which is like the last one. */
 export function nextStyle({ arrows }: CubeDraft): ArrowStyle {
-    const { hue, bend, width, heads, tip } = arrows.at(-1) ?? { ...PLAIN_ARROW, hue: "grey" };
+    const { color, bend, heads, tip } = arrows.at(-1) ?? PLAIN_ARROW;
 
-    return { hue, bend, width, heads, tip };
+    return { color, bend, heads, tip };
 }
 
 /** Returns the arrow between two places, or -1. */

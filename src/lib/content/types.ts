@@ -1,7 +1,6 @@
 import type { Addresses } from "../addresses.ts";
 import type { Localized } from "../types.ts";
 import type { Motion } from "./motion.ts";
-import type { Hue } from "./palette.ts";
 import type { Settings } from "./settings.ts";
 import type { Widget } from "./widgets.ts";
 
@@ -59,9 +58,6 @@ export interface Spot {
 /** A sticker by its place at the start, or a place beside the cube that stays there while it turns. */
 export type ArrowEnd = number | Spot;
 
-export const ARROW_WIDTHS = ["thin", "medium", "thick"] as const;
-export type ArrowWidth = (typeof ARROW_WIDTHS)[number];
-
 /** The ends of an arrow that have a head. */
 export const ARROW_HEADS = ["end", "both"] as const;
 type ArrowHeads = (typeof ARROW_HEADS)[number];
@@ -73,10 +69,10 @@ type ArrowTip = (typeof ARROW_TIPS)[number];
 export const MAX_BEND = 100;
 
 export interface ArrowStyle {
-    hue: Hue;
+    /** As #rrggbb. */
+    color: string;
     /** Above 0 it bends to the left of its direction, and below 0 to the right. */
     bend: number;
-    width: ArrowWidth;
     heads: ArrowHeads;
     tip: ArrowTip;
 }

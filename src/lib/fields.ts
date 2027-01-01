@@ -1,5 +1,4 @@
 // The controls that a value can be set with, on the site and in Studio.
-import { HUES, type Hue } from "./content/palette.ts";
 import type { SharedKey } from "./messages.ts";
 
 /** One of a few choices, where `Key` names the texts that they are called by. */
@@ -21,7 +20,6 @@ export interface Amount {
 
 export type Control<Key extends string = SharedKey> =
     | { type: "toggle"; start?: boolean }
-    | { type: "hue"; start: Hue }
     /** Any colour at all, as #rrggbb. */
     | { type: "color"; start: string }
     | Choice<Key>
@@ -53,7 +51,7 @@ export const choice = <Value extends string, Key extends string>(
 });
 
 /** Takes only what the colour picker of a browser gives. */
-const isColor = (value: unknown): value is string => typeof value === "string" && /^#[0-9a-f]{6}$/.test(value);
+export const isColor = (value: unknown): value is string => typeof value === "string" && /^#[0-9a-f]{6}$/.test(value);
 
 /** Returns a value that the control can show, which is the one it starts with for anything unknown. */
 export function valueIn(control: Control<string>, value: unknown): unknown {
@@ -67,8 +65,6 @@ export function valueIn(control: Control<string>, value: unknown): unknown {
             return typeof value === "number" && Number.isFinite(value)
                 ? Math.min(control.max, Math.max(control.min, value))
                 : control.start;
-        case "hue":
-            return typeof value === "string" && Object.hasOwn(HUES, value) ? value : control.start;
         case "color":
             return isColor(value) ? value : control.start;
         case "toggle":

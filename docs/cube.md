@@ -165,12 +165,12 @@ People who ask their device for less motion get no autoplay, no flick, and steps
 
 An arrow is stored as text, such as `UFL>UFR:red:bend=45:heads=both`. Each end is a sticker, by its name, or a place
 beside the cube, such as `@80,-50`. Such a place counts in hundredths of half the picture from its middle, so it holds
-at every size. After the colour come only the parts that differ from a plain arrow. They are the bend, the width, whether
-both ends have a head, and whether the head is filled. A plain arrow is thin, with one filled head.
+at every size. The colour is the name of a hue or one of the writer's own, such as `#12ab9f`. After it come only the
+parts that differ from a plain arrow. They are the bend, whether both ends have a head, and whether the head is filled.
+A plain arrow is straight, with one filled head.
 
 An arrow belongs to the start of a case, so it fades during the first move and comes back with it. It is drawn after the
-cube, with a light rim that keeps it apart from a sticker of its own colour, and only when every sticker it ends on faces
-the camera.
+cube, in its plain colour without a rim, and only when every sticker it ends on faces the camera.
 
 ## Many cubes on one page
 

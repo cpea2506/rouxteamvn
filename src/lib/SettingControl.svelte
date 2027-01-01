@@ -2,7 +2,7 @@
     import AmountField from "./AmountField.svelte";
     import ColorPick from "./ColorPick.svelte";
     import Segments from "./Segments.svelte";
-    import { exact, hueDrawnAs, type Hue } from "./content/palette.ts";
+    import { exact, hueDrawnAs } from "./content/palette.ts";
     import { looksMasked } from "./cube/renderer.ts";
     import type { Setting } from "./fields.ts";
     import { t } from "./i18n.svelte.ts";
@@ -40,26 +40,22 @@
         </label>
         {@render help()}
     </div>
-{:else if setting.type === "hue" || setting.type === "color"}
+{:else if setting.type === "color"}
     <div class="setting inline">
         <span>
             {label}
-            {#if setting.type === "color" && looksMasked(value as string)}
+            {#if looksMasked(value as string)}
                 <small>{t("looksHidden")}</small>
             {/if}
         </span>
-        {#if setting.type === "hue"}
-            <ColorPick {label} value={value as Hue} none={undefined} hasOwn={false} isExact onpick={onchange} />
-        {:else}
-            <ColorPick
-                {label}
-                value={value === setting.start ? undefined : (hueDrawnAs(value as string) ?? (value as string))}
-                usual={setting.start}
-                none="usualColor"
-                isExact
-                onpick={(next) => onchange(exact(next) ?? setting.start)}
-            />
-        {/if}
+        <ColorPick
+            {label}
+            value={value === setting.start ? undefined : (hueDrawnAs(value as string) ?? (value as string))}
+            usual={setting.start}
+            none="usualColor"
+            isExact
+            onpick={(next) => onchange(exact(next) ?? setting.start)}
+        />
     </div>
 {:else}
     <div class="setting">

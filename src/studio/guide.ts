@@ -175,8 +175,6 @@ function propertyOf(field: Field): Property {
         }
         case "toggle":
             return { ...common, ...switched(label) };
-        case "hue":
-            return { ...common, values: ["moreColors"] };
         case "color":
             return { ...common, values: ["moreColors", "ownColor"] };
         case "list":
@@ -608,8 +606,8 @@ export const ENTRIES: Entry[] = [
                 "Click the start, then the end. Each can be a sticker or an empty spot beside the cube.",
             ),
             w(
-                "Mở từng mũi tên trong danh sách để đổi màu, độ dày, độ cong và đầu mũi tên.",
-                "Open an arrow in the list to change its colour, thickness, curve and arrowheads.",
+                "Mở từng mũi tên trong danh sách để đổi màu, độ cong và đầu mũi tên.",
+                "Open an arrow in the list to change its colour, curve and arrowheads.",
             ),
         ],
         samples: [
@@ -618,20 +616,20 @@ export const ENTRIES: Entry[] = [
                 blocks: [
                     grid({
                         alg: "R U R' U'",
-                        arrows: "UBL>UFR:red:bend=45:width=thick UFL>UBR:blue:bend=-30:tip=open",
+                        arrows: "UBL>UFR:red:bend=45 UFL>UBR:blue:bend=-30:tip=open",
                     }),
                 ],
             },
             {
                 name: w("Từ ngoài rubik", "From outside the cube"),
-                blocks: [grid({ alg: "R U R' U'", arrows: "@-90,-80>UBL:purple:bend=25:width=thick" })],
+                blocks: [grid({ alg: "R U R' U'", arrows: "@-90,-80>UBL:purple:bend=25" })],
             },
             {
                 name: w("Các kiểu đầu", "Arrowheads"),
                 blocks: [
                     grid({
                         alg: "R U R' U'",
-                        arrows: "UBL>UBR:green:width=medium UFL>UFR:green:heads=both FDL>FDR:orange:tip=open:width=thick",
+                        arrows: "UBL>UBR:green UFL>UFR:green:heads=both FDL>FDR:orange:tip=open",
                     }),
                 ],
             },

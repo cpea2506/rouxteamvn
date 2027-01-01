@@ -1,5 +1,6 @@
 // Checks what the cube panel stores about stickers, and that the site then shows the same.
 import { describe, expect, test } from "bun:test";
+import { readArrows, writeArrows } from "../src/lib/content/arrows.ts";
 import { buildFigure, cubeSpec, isCubeFields } from "../src/lib/content/case.ts";
 import { applyMoves, solvedFacelets } from "../src/lib/cube/model.ts";
 import { parseAlg } from "../src/lib/cube/notation.ts";
@@ -44,10 +45,18 @@ describe("an arrow", () => {
         expect(problemOf(drawn)).toBeUndefined();
     });
 
+    test("keeps a colour without a name, and the name of one that has it", () => {
+        const arrows = "UFL>UFR:#12ab9f UBL>UBR:red:bend=30";
+
+        expect(writeArrows(readArrows(arrows))).toBe(arrows);
+        expect(writeArrows(readArrows("UFL>UFR:#FF0000"))).toBe("UFL>UFR:red");
+    });
+
     test.each([
         "UFL>UFL:grey",
         "UFL>XX:grey",
         "UFL>UFR:nothing",
+        "UFL>UFR:#12ab9",
         "UFL",
         "@-101,0>UF:grey",
         "UFL>UFR:grey:bend=101",

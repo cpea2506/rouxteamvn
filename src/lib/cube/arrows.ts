@@ -1,5 +1,4 @@
-import { HUES } from "../content/palette.ts";
-import type { Arrow, ArrowEnd, ArrowWidth, Spot } from "../content/types.ts";
+import type { Arrow, ArrowEnd, Spot } from "../content/types.ts";
 import { slotsOf, type CubeSize } from "./model.ts";
 import { dot, stickerPlace, sub } from "./geometry.ts";
 import { cameraOf, toView } from "./renderer.ts";
@@ -8,13 +7,10 @@ import type { View } from "./view.ts";
 type Point = readonly [x: number, y: number];
 
 /** Thickness of the line, and length of the head, as shares of a sticker's width. */
-const LINE_SHARES: Record<ArrowWidth, number> = { thin: 0.12, medium: 0.2, thick: 0.3 };
-const HEAD_SHARES: Record<ArrowWidth, number> = { thin: 0.44, medium: 0.6, thick: 0.8 };
+const LINE_SHARE = 0.11;
+const HEAD_SHARE = 0.34;
 /** Half the width of a head beside its length. */
 const HEAD_SPREAD = 0.6;
-/** Light rim, which keeps an arrow apart from a sticker of its own colour. */
-const RIM_COLOR = "#ffffff";
-const RIM_SHARE = 0.05;
 
 /** Returns a point that lies some way from another one towards a third. */
 function towards([x, y]: Point, [toX, toY]: Point, distance: number): Point {
@@ -48,11 +44,11 @@ function strokeArrow(ctx: CanvasRenderingContext2D, arrow: Arrow, start: Point, 
         return;
     }
 
-    const { bend, width, heads, tip, hue } = arrow;
+    const { bend, heads, tip, color } = arrow;
     const pull = pullOf(start, end, bend);
     const share = heads === "both" ? 0.4 : 0.6;
-    const head = Math.min(sticker * HEAD_SHARES[width], length * share);
-    const line = Math.max(1.5, Math.min(sticker * LINE_SHARES[width], head * 0.6));
+    const head = Math.min(Math.max(4.5, sticker * HEAD_SHARE), length * share);
+    const line = Math.max(1.5, Math.min(sticker * LINE_SHARE, head * 0.6));
     // A filled head covers the end of the line, which would show beside its point otherwise.
     const inset = tip === "filled" ? head * 0.8 : line * 0.5;
     const hasStart = heads === "both";
@@ -82,23 +78,18 @@ function strokeArrow(ctx: CanvasRenderingContext2D, arrow: Arrow, start: Point, 
         }
     }
 
-    const trace = (color: string, rim: number) => {
-        ctx.strokeStyle = ctx.fillStyle = color;
-        ctx.lineWidth = line + rim * 2;
-        ctx.stroke(body);
-
-        if (tip === "filled") {
-            // A thin line around the head rounds its corners.
-            ctx.lineWidth = line * 0.4 + rim * 2;
-            ctx.fill(tips);
-        }
-
-        ctx.stroke(tips);
-    };
-
     ctx.lineCap = ctx.lineJoin = "round";
-    trace(RIM_COLOR, Math.max(1, sticker * RIM_SHARE));
-    trace(HUES[hue], 0);
+    ctx.strokeStyle = ctx.fillStyle = color;
+    ctx.lineWidth = line;
+    ctx.stroke(body);
+
+    if (tip === "filled") {
+        // A thin line around the head rounds its corners.
+        ctx.lineWidth = line * 0.4;
+        ctx.fill(tips);
+    }
+
+    ctx.stroke(tips);
 }
 
 /** Returns where a place beside the cube is on its picture. */
@@ -172,7 +163,7 @@ export function drawArrows(
         ctx.beginPath();
         ctx.arc(...start, 5, 0, 2 * Math.PI);
         ctx.fillStyle = "#0d0d0d";
-        ctx.strokeStyle = RIM_COLOR;
+        ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 2;
         ctx.fill();
         ctx.stroke();

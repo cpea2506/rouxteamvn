@@ -2,14 +2,7 @@
 import { MOTION_KINDS, MOTION_NUMBERS, MOTION_PACES, MOTION_SIDES, type Motion } from "../../lib/content/motion.ts";
 import { PLAIN_ARROW } from "../../lib/content/arrows.ts";
 import type { SettingName, Settings } from "../../lib/content/settings.ts";
-import {
-    ARROW_HEADS,
-    ARROW_TIPS,
-    ARROW_WIDTHS,
-    MAX_BEND,
-    type ArrowStyle,
-    type CreditsChoice,
-} from "../../lib/content/types.ts";
+import { ARROW_HEADS, ARROW_TIPS, MAX_BEND, type ArrowStyle, type CreditsChoice } from "../../lib/content/types.ts";
 import {
     BUTTON_ALIGNS,
     BUTTON_STYLES,
@@ -168,8 +161,7 @@ export const MOTION: FieldsOf<Motion> = {
 
 /** How an arrow on a cube looks, wherever it starts and ends. */
 export const ARROW: FieldsOf<ArrowStyle> = {
-    hue: { type: "hue", label: "color", start: "grey" },
-    width: { ...choice("arrowWidth", ARROW_WIDTHS, (width) => `width-${width}`), start: PLAIN_ARROW.width },
+    color: { type: "color", label: "color", start: PLAIN_ARROW.color },
     bend: { type: "number", label: "bend", min: -MAX_BEND, max: MAX_BEND, step: 5, start: 0, unit: "percent" },
     heads: choice("arrowHeads", ARROW_HEADS, (heads) => `heads-${heads}`),
     tip: choice("arrowTip", ARROW_TIPS, (tip) => `tip-${tip}`),
@@ -189,7 +181,7 @@ export const SETTINGS: { [Name in SettingName]: FieldsOf<Settings[Name]> } = {
     },
 };
 
-const CONTROLS = ["toggle", "hue", "color", "choice", "number"] satisfies Control["type"][] as string[];
+const CONTROLS = ["toggle", "color", "choice", "number"] satisfies Control["type"][] as string[];
 
 /** Tells whether a field is a single control, which the settings of a person have as well. */
 export const isControl = (field: Field): field is Common & Control<StudioKey> => CONTROLS.includes(field.type);
@@ -243,7 +235,6 @@ export function isWrong(field: Field, value: unknown): boolean {
             return Boolean(isRequired) && !partsOf(value).length;
         case "choice":
         case "number":
-        case "hue":
         case "color":
         case "toggle":
             return valueIn(field, value) !== value;
