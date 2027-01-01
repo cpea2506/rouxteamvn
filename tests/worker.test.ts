@@ -19,7 +19,7 @@ type Env = Parameters<typeof worker.fetch>[1];
 let db: LocalDatabase;
 let cookie = "";
 let calls: string[] = [];
-let answerHook: () => Response;
+let answerHook: () => Response | Promise<Response>;
 let asked: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
 
 beforeEach(async () => {
@@ -80,13 +80,19 @@ const draftOf = (path: string) =>
     String((db.sqlite.query("SELECT draft FROM lessons WHERE path = ?").get(path) as { draft: number }).draft);
 
 describe("publishing", () => {
-    test.each<[string, () => Partial<Env>, string]>([
-        ["Cloudflare refuses", () => ({}), "Cloudflare 503"],
-        ["nobody has set its address", () => ({ DEPLOY_HOOK: undefined }), "DEPLOY_HOOK"],
-    ])("tells when %s, and can start it again", async (_, own, detail) => {
-        answerHook = () => new Response("", { status: 503 });
+    test.each<[string, Partial<Env>, typeof answerHook, string]>([
+        ["Cloudflare refuses", {}, () => new Response("", { status: 503 }), "Cloudflare 503"],
+        [
+            "Cloudflare cannot be reached",
+            {},
+            () => Promise.reject(new TypeError(`No answer from ${HOOK}`)),
+            "Cloudflare",
+        ],
+        ["nobody has set its address", { DEPLOY_HOOK: undefined }, () => new Response("{}"), "DEPLOY_HOOK"],
+    ])("tells when %s, and can start it again", async (_, own, respond, detail) => {
+        answerHook = respond;
 
-        const response = await post("publish", { versions: { [PATH]: draftOf(PATH) } }, envOf(own()));
+        const response = await post("publish", { versions: { [PATH]: draftOf(PATH) } }, envOf(own));
 
         expect([response.status, await response.json()]).toEqual([409, { failure: "build", detail }]);
 

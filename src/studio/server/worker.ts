@@ -29,10 +29,13 @@ async function rebuild({ DEPLOY_HOOK }: Env): Promise<void> {
         throw new StudioError("build", "DEPLOY_HOOK");
     }
 
-    const response = await fetch(DEPLOY_HOOK, { method: "POST" });
+    // The reason stays out, since it can name the secret address.
+    const response = await fetch(DEPLOY_HOOK, { method: "POST", signal: AbortSignal.timeout(10_000) }).catch(
+        () => undefined,
+    );
 
-    if (!response.ok) {
-        throw new StudioError("build", `Cloudflare ${response.status}`);
+    if (!response?.ok) {
+        throw new StudioError("build", `Cloudflare ${response?.status ?? ""}`.trim());
     }
 }
 
