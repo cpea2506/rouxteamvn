@@ -36,6 +36,8 @@ function waiting(): Visit[] {
     }
 }
 
+const wait = (visits: Visit[]): void => save(WAITING, JSON.stringify([...waiting(), ...visits].slice(-MAX_VISITS)));
+
 /** Returns the address before this one, which a page kept that only led on to the language of the reader. */
 function referrer(): string {
     try {
@@ -74,25 +76,32 @@ function sourceOf(): string | null {
 /** Sends visits as plain text, for which the browser needs not ask Studio first. */
 async function send(address: string, visits: Visit[]): Promise<boolean> {
     try {
-        const { ok } = await fetch(address, {
+        const { ok, status } = await fetch(address, {
             method: "POST",
             body: JSON.stringify(visits),
             credentials: "omit",
             keepalive: true,
         });
 
-        return ok;
+        // What is refused as broken would be refused forever.
+        return ok || status === 400;
     } catch {
         return false;
     }
 }
 
-/** Sends what was read without internet, and keeps it when that fails. */
+/** Sends what was read without internet, and keeps it for later when that fails. */
 async function sendWaiting(): Promise<void> {
     const visits = waiting();
 
-    if (counter && visits.length && (await send(counter, visits))) {
-        save(WAITING, "[]");
+    if (!counter || !visits.length) {
+        return;
+    }
+
+    save(WAITING, "[]");
+
+    if (!(await send(counter, visits))) {
+        wait(visits);
     }
 }
 
@@ -111,7 +120,7 @@ export function countVisit(path: string, isMissing: boolean, locale: Locale): vo
     };
 
     if (visit.isOffline) {
-        save(WAITING, JSON.stringify([...waiting(), visit].slice(-MAX_VISITS)));
+        wait([visit]);
     } else {
         void send(counter, [visit]);
     }

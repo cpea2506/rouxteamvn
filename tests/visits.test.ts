@@ -197,6 +197,7 @@ describe("the site", () => {
     const session = new Map<string, string>();
     let isOnline = true;
     let isReached = true;
+    let status = 204;
     let sent: Visit[][] = [];
     let asked: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
     let site: typeof import("../src/lib/visits.ts");
@@ -250,6 +251,7 @@ describe("the site", () => {
         sent = [];
         isOnline = true;
         isReached = true;
+        status = 204;
         site.startVisits(COUNTER)();
 
         const respond = async (_: unknown, init?: RequestInit) => {
@@ -259,7 +261,7 @@ describe("the site", () => {
 
             sent.push(JSON.parse(init?.body as string) as Visit[]);
 
-            return new Response(null, { status: 204 });
+            return new Response(null, { status });
         };
 
         asked = spyOn(globalThis, "fetch").mockImplementation(Object.assign(respond, { preconnect: () => undefined }));
@@ -314,5 +316,36 @@ describe("the site", () => {
         await Bun.sleep(0);
         site.startVisits(COUNTER)();
         expect(sent.map((visits) => visits.map(({ isOffline }) => isOffline))).toEqual([[true, true]]);
+    });
+
+    test("keeps what is read while older visits are on their way", async () => {
+        isOnline = false;
+        site.countVisit(PATH, false, "vi");
+        site.startVisits(COUNTER)();
+        isOnline = true;
+        site.startVisits(COUNTER)();
+        isOnline = false;
+        site.countVisit("", false, "vi");
+        await Bun.sleep(0);
+        isOnline = true;
+        site.startVisits(COUNTER)();
+        expect(sent.map((visits) => visits.map(({ path }) => path))).toEqual([[PATH], [""]]);
+    });
+
+    test.each([
+        ["drops what Studio will never take", 400, 1],
+        ["tries again later when Studio is busy", 429, 2],
+    ])("%s", async (_, answered, times) => {
+        isOnline = false;
+        site.countVisit(PATH, false, "vi");
+        isOnline = true;
+        status = answered;
+
+        for (let i = 0; i < 2; i += 1) {
+            site.startVisits(COUNTER)();
+            await Bun.sleep(0);
+        }
+
+        expect(sent).toHaveLength(times);
     });
 });
