@@ -237,7 +237,7 @@
         <Menu
             label={say("box")}
             chosen={box && styleName(box)}
-            icon={box ?? "note"}
+            icon="note"
             word={width < ROOM.small ? undefined : say("box")}
             isActive={Boolean(box)}
             disabled={!canBox}
