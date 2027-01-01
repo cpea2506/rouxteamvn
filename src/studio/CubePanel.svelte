@@ -261,8 +261,10 @@
         position: sticky;
         top: -16px;
         z-index: 2;
-        margin: -12px 0 0;
-        padding: 12px 0 16px;
+
+        // Partly margin below, or the background would cover the frame of a focused field.
+        margin: -12px 0 8px;
+        padding: 12px 0 8px;
         background: var(--bg);
 
         // The panel is a low sheet at this width, with the lesson and its cube above it.

@@ -66,8 +66,10 @@
     // Only the list scrolls, so the buttons stay in sight below many lessons.
     ul {
         min-height: 0;
-        margin: 0;
-        padding: 0;
+
+        // Room for the frame of a focused box, which the list would cut off.
+        margin: 0 -5px;
+        padding: 0 5px;
         overflow: auto;
         overscroll-behavior: contain;
         list-style: none;
