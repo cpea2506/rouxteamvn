@@ -287,7 +287,6 @@
 
     .topic {
         grid-area: 1 / 1;
-        width: 100%;
         min-width: 0;
 
         // Beside the list of topics, which is as wide as this.
