@@ -846,7 +846,7 @@ $at-once: linear(0.01, 1);
     }
 
     &:global(.current) {
-        @include current(tint(var(--accent), 20%));
+        @include current(tint(var(--accent), var(--accent-share)));
     }
 
     &:active {

@@ -1,6 +1,8 @@
 $light: (
     // Lightness of a chosen colour in text, dark or light enough to read on every ground.
     readable: 0.51,
+    // Share of its colour in the ground of a lesson, which black swallows more of than white.
+    accent-share: 18%,
     // Lightness that a line under a letter may have at most.
     lightest: 0.78,
     // Share of grey behind a see-through cube, whose white stickers have to stand out.
@@ -26,6 +28,7 @@ $light: (
 
 $dark: (
     readable: 0.78,
+    accent-share: 30%,
     lightest: 1,
     haze: 28%,
     bg: #000000,

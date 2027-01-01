@@ -117,7 +117,7 @@
             position: absolute;
             z-index: -1;
             inset: -100vmax -100vmax 0;
-            background: tint(var(--accent), 18%);
+            background: tint(var(--accent), var(--accent-share));
         }
     }
 
