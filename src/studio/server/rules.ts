@@ -48,7 +48,7 @@ import {
 } from "../settings.ts";
 import { isColor, isEmbed, isId, isOneOf, isPictureFile, isRun, isWebAddress } from "../safe.ts";
 import { joinedText } from "../shared/merge.ts";
-import { bundleOf, headingOf, textIn, type Stored } from "../shared/pages.ts";
+import { bundleOf, headingOf, textIn, wordsIn, type Stored } from "../shared/pages.ts";
 import { upgraded } from "../shared/upgrade.ts";
 
 const MAX_DEPTH = 3;
@@ -56,15 +56,6 @@ const MAX_DEPTH = 3;
 const MAX_CONTENT = 1_500_000;
 /** Most moves of one way or scramble, since a browser draws and counts every one of them. */
 const MAX_MOVES = 500;
-
-const wordsIn = (blocks: LessonBlock[]): Words[] =>
-    flat(blocks).flatMap((block): Words[] => {
-        if (block.type === "list") {
-            return block.items.flatMap((item) => [item, ...(item.children?.items ?? [])]);
-        }
-
-        return block.type === "heading" || block.type === "paragraph" ? [block] : [];
-    });
 
 const runsIn = (blocks: LessonBlock[]): Run[] =>
     wordsIn(blocks).flatMap((words) => LOCALES.flatMap((locale) => words[locale] ?? []));
