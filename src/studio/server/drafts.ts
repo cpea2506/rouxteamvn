@@ -134,13 +134,12 @@ export abstract class Drafts<T> {
              WHERE path = ? AND draft = ?`,
                     )
                     .bind(path, now.id),
+                this.tidying(path),
             ]);
 
             const id = added?.results[0]?.id;
 
             if (id) {
-                await this.tidy(path);
-
                 return resultOf(id);
             }
         }
@@ -152,16 +151,16 @@ export abstract class Drafts<T> {
      * Clears old drafts away, since saving without being asked makes many. The first copy tells who made
      * the page, and one from today may still be what somebody has open.
      */
-    private async tidy(path: string): Promise<void> {
-        await this.rows(
-            `DELETE FROM revisions WHERE path = ?1 AND NOT is_kept AND created < datetime('now', '-1 day')
+    private tidying(path: string): Statement {
+        return this.db
+            .prepare(
+                `DELETE FROM revisions WHERE path = ?1 AND NOT is_kept AND created < datetime('now', '-1 day')
          AND id > (SELECT min(id) FROM revisions WHERE path = ?1)
          AND id NOT IN (SELECT id FROM revisions WHERE path = ?1 AND NOT is_kept ORDER BY id DESC LIMIT ?2)
          AND id NOT IN (SELECT draft FROM ${this.table} WHERE path = ?1)
          AND id NOT IN (SELECT published FROM ${this.table} WHERE path = ?1 AND published IS NOT NULL)`,
-            path,
-            DRAFTS,
-        );
+            )
+            .bind(path, DRAFTS);
     }
 
     /**

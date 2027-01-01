@@ -12,6 +12,8 @@ export async function buildStudio(): Promise<void> {
         entrypoints: ["./src/studio/server/worker.ts"],
         outdir: `${STUDIO_WORKER}/bundle`,
         target: "browser",
+        // Names stay, so an error in the logs of Cloudflare still tells where it came from.
+        minify: { whitespace: true, syntax: true },
     });
 }
 

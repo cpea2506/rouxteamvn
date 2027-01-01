@@ -41,23 +41,24 @@ export class Lessons extends Drafts<Stored> {
 
     /** Lists the lessons in their order, with those that only `email` ever worked on as their own. */
     async menu(email = ""): Promise<LessonLink[]> {
-        const rows = await this.rows<{
-            path: string;
-            draft: number;
-            published: number | null;
-            author: string;
-            title: string;
-            color: string | null;
-            isOwn: number;
-        }>(
-            `SELECT l.path, l.draft, l.published, ${AUTHOR},
+        const [rows, needed] = await Promise.all([
+            this.rows<{
+                path: string;
+                draft: number;
+                published: number | null;
+                author: string;
+                title: string;
+                color: string | null;
+                isOwn: number;
+            }>(
+                `SELECT l.path, l.draft, l.published, ${AUTHOR},
          json_extract(r.content, '$.title') AS title,
          json_extract(r.content, '$.color') AS color, ${IS_OWN} AS isOwn
        FROM lessons l JOIN revisions r ON r.id = l.draft ORDER BY l.position`,
-            email,
-        );
-
-        const needed = await neededPages(this.db);
+                email,
+            ),
+            neededPages(this.db),
+        ]);
 
         return rows.map(({ path, draft, published, author, title, color, isOwn }) => ({
             path,
@@ -72,16 +73,21 @@ export class Lessons extends Drafts<Stored> {
     }
 
     async open(path: string, version?: string): Promise<Lesson> {
-        const { content, ...found } = await this.read(path, version);
+        const [{ content, ...found }, history] = await Promise.all([
+            this.read(path, version),
+            this.historyOf(path, version),
+        ]);
 
-        return { path, ...found, ...content, history: await this.historyOf(found.version) };
+        return { path, ...found, ...content, history };
     }
 
     /** Tells who made a page and who saved this copy, by their names and never by their addresses. */
-    private async historyOf(version: string): Promise<Credits> {
+    private async historyOf(path: string, version?: string): Promise<Credits> {
         const [found] = await this.rows<Credits>(
-            `SELECT ${MAKERS}, substr(r.created, 1, 10) AS updated FROM revisions r WHERE r.id = ?`,
-            Number(version),
+            `SELECT ${MAKERS}, substr(r.created, 1, 10) AS updated FROM revisions r
+       WHERE r.id = coalesce(?, (SELECT draft FROM lessons WHERE path = ?))`,
+            version ? Number(version) : null,
+            path,
         );
 
         return found ?? { creator: "", maintainer: "", updated: "" };
@@ -130,7 +136,7 @@ export class Lessons extends Drafts<Stored> {
     }
 
     async reorder(paths: string[]): Promise<void> {
-        const known = (await this.menu()).map(({ path }) => path);
+        const known = (await this.rows<{ path: string }>("SELECT path FROM lessons")).map(({ path }) => path);
 
         if (stable([...paths].sort()) !== stable(known.sort())) {
             throw new StudioError("outdated");
@@ -143,16 +149,16 @@ export class Lessons extends Drafts<Stored> {
     }
 
     async create(title: Localized<string>, parent: string, author: string): Promise<string> {
-        const menu = await this.rows<{ path: string; position: number }>(
-            "SELECT path, position FROM lessons ORDER BY position",
-        );
-
-        const used = await this.rows<{ path: string }>("SELECT DISTINCT path FROM revisions");
+        const [menu, used, links] = await Promise.all([
+            this.rows<{ path: string; position: number }>("SELECT path, position FROM lessons ORDER BY position"),
+            this.rows<{ path: string }>("SELECT DISTINCT path FROM revisions"),
+            this.menu(),
+        ]);
 
         const path = newPath(
             title,
             parent,
-            await this.menu(),
+            links,
             used.map((each) => each.path),
         );
 
@@ -194,20 +200,22 @@ export class Lessons extends Drafts<Stored> {
 
     /** Throws what speaks against removing a lesson. With a `maker` it has to be theirs alone and never on the site. */
     async checkRemoval(path: string, maker?: string): Promise<void> {
-        if (maker !== undefined) {
-            const mine = (await this.menu(maker)).find((each) => each.path === path);
+        const [menu, rows, needed] = await Promise.all([
+            maker === undefined ? [] : this.menu(maker),
+            this.rows<{ path: string; content: string }>(
+                `SELECT l.path, r.content FROM lessons l
+       JOIN revisions r ON r.id IN (l.draft, l.published)`,
+            ),
+            neededPages(this.db),
+        ]);
 
-            if (!mine?.isOwn || mine.published) {
-                throw new StudioError("forbidden");
-            }
+        const mine = menu.find((each) => each.path === path);
+
+        if (maker !== undefined && (!mine?.isOwn || mine.published)) {
+            throw new StudioError("forbidden");
         }
 
-        const rows = await this.rows<{ path: string; content: string }>(
-            `SELECT l.path, r.content FROM lessons l
-       JOIN revisions r ON r.id IN (l.draft, l.published)`,
-        );
-
-        if ((await neededPages(this.db)).has(path)) {
+        if (needed.has(path)) {
             throw new StudioError("fixed");
         }
 
