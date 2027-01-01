@@ -320,7 +320,7 @@
                             class="icon-button"
                             onclick={copy}
                             aria-label={copying.isDone ? t("copied") : t("copyAlg")}
-                            data-tip={copying.isDone ? t("copied") : t("copyAlg")}
+                            data-tip
                         >
                             <Icon name={copying.isDone ? "check" : "copy"} />
                         </button>
@@ -333,7 +333,7 @@
                                 aria-pressed={isOn}
                                 onclick={toggle}
                                 aria-label={action}
-                                data-tip={action}
+                                data-tip
                             >
                                 <Icon name={kind} fill={isOn ? FILLS[kind] : undefined} />
                             </button>

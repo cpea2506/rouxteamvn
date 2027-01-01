@@ -19,7 +19,8 @@
     async function show(next: Element): Promise<void> {
         clearTimeout(timer);
         target = next;
-        text = next.getAttribute("data-tip") ?? "";
+        // An empty one stands for the name that the button has for screen readers.
+        text = next.getAttribute("data-tip") || (next.getAttribute("aria-label") ?? "");
         await tick();
 
         if (!tip || !text || target !== next || !next.isConnected) {

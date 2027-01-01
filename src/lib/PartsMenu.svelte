@@ -20,7 +20,7 @@
 
 {#snippet step(id: string | undefined, label: string, side: string)}
     {#if id}
-        <a class={["icon-button", side]} href={href(route.path, id)} aria-label={label} data-tip={label}>
+        <a class={["icon-button", side]} href={href(route.path, id)} aria-label={label} data-tip>
             <Icon name="chevron" size={18} />
         </a>
     {:else}

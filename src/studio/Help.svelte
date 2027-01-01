@@ -12,7 +12,7 @@
 </script>
 
 <!-- Beside the heading it explains. The guide shows the same headings and needs no way to itself. -->
-<a href={href(guideAt(topic))} aria-label={say("guide")} data-tip={say("guide")}>
+<a href={href(guideAt(topic))} aria-label={say("guide")} data-tip>
     <Icon name="help" size={16} />
 </a>
 

@@ -2,7 +2,7 @@
     import Icon from "../lib/Icon.svelte";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
-    import type { LessonLink, LessonStats } from "./shared/lessons.ts";
+    import { isDraft, type LessonLink, type LessonStats } from "./shared/lessons.ts";
     import { say, type StudioKey } from "./messages.ts";
 
     interface Props {
@@ -44,7 +44,7 @@
         stats.map((each): Row => {
             const link = lessons.find(({ path }) => path === each.path);
 
-            return { ...each, name: nameOf(each.path), isDraft: Boolean(link && link.draft !== link.published) };
+            return { ...each, name: nameOf(each.path), isDraft: Boolean(link && isDraft(link)) };
         }),
     );
 

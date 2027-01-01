@@ -35,13 +35,7 @@
     </Brand>
 
     <div class="actions">
-        <button
-            type="button"
-            class="search"
-            onclick={onSearch}
-            aria-label={t("searchButtonLabel", { keys })}
-            data-tip={t("searchButtonLabel", { keys })}
-        >
+        <button type="button" class="search" onclick={onSearch} aria-label={t("searchButtonLabel", { keys })} data-tip>
             <Icon name="search" size={18} />
             <span class="label">{t("searchButton")}</span>
             <kbd>{keys}</kbd>
@@ -55,19 +49,13 @@
                 href={href(favouritesPath)}
                 aria-current={route.path === favouritesPath ? "page" : undefined}
                 aria-label={titleOf(favouritesPath)}
-                data-tip={titleOf(favouritesPath)}
+                data-tip
             >
                 <Icon name="favourite" />
             </a>
         {/if}
 
-        <button
-            type="button"
-            class="icon-button"
-            onclick={onPreferences}
-            aria-label={t("preferences")}
-            data-tip={t("preferences")}
-        >
+        <button type="button" class="icon-button" onclick={onPreferences} aria-label={t("preferences")} data-tip>
             <Icon name="settings" />
         </button>
     </div>

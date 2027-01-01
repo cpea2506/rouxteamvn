@@ -1,6 +1,6 @@
 import { stickers } from "../lib/cube/colors.svelte.ts";
-import { Chosen, savedIn } from "../lib/preferences.svelte.ts";
-import { readSaved, save } from "../lib/storage.ts";
+import { Chosen } from "../lib/preferences.svelte.ts";
+import { readSaved, save, savedIn } from "../lib/storage.ts";
 import { isMac } from "../lib/system.ts";
 import {
     PREFERENCES,

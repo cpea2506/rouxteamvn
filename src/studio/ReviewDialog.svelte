@@ -149,13 +149,7 @@
 
 {#snippet tools()}
     {#if marked && count}
-        <button
-            type="button"
-            class="icon-button next"
-            aria-label={say("nextChange")}
-            data-tip={say("nextChange")}
-            onclick={toNext}
-        >
+        <button type="button" class="icon-button next" aria-label={say("nextChange")} data-tip onclick={toNext}>
             <Icon name="down" /><span aria-hidden="true">{at + 1}/{count}</span>
         </button>
     {/if}

@@ -9,7 +9,7 @@
     let { onclick }: Props = $props();
 </script>
 
-<button type="button" class="icon-button close" aria-label={t("dismiss")} data-tip={t("dismiss")} {onclick}>
+<button type="button" class="icon-button close" aria-label={t("dismiss")} data-tip {onclick}>
     <Icon name="close" />
 </button>
 

@@ -95,7 +95,7 @@
 </script>
 
 {#snippet action(icon: "up" | "down" | "copy" | "trash", label: StudioKey, disabled: boolean, onclick: () => void)}
-    <button type="button" class="icon-button" aria-label={say(label)} data-tip={say(label)} {disabled} {onclick}>
+    <button type="button" class="icon-button" aria-label={say(label)} data-tip {disabled} {onclick}>
         <Icon name={icon} size={18} />
     </button>
 {/snippet}

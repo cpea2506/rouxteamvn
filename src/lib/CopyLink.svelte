@@ -29,7 +29,7 @@
     }
 </script>
 
-<a class="copy-link" href={address} aria-label={label} data-tip={label} onclick={copy}>
+<a class="copy-link" href={address} aria-label={label} data-tip onclick={copy}>
     <Icon name={copying.isDone ? "check" : "link"} size={16} />
 </a>
 

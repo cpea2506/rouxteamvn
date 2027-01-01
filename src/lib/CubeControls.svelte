@@ -53,7 +53,7 @@
 <div class="controls" role="group" aria-label={t("controls")}>
     {#if length}
         <div class="group">
-            <button type="button" onclick={() => onstep(-1)} aria-label={t("stepBack")} data-tip={t("stepBack")}>
+            <button type="button" onclick={() => onstep(-1)} aria-label={t("stepBack")} data-tip>
                 <Icon name="previous" size={18} />
             </button>
             <button
@@ -61,28 +61,22 @@
                 class="primary"
                 onclick={ontoggle}
                 aria-label={isPlaying ? t("pause") : t("play")}
-                data-tip={isPlaying ? t("pause") : t("play")}
+                data-tip
             >
                 <Icon name={isPlaying ? "pause" : "play"} size={22} />
             </button>
-            <button type="button" onclick={() => onstep(1)} aria-label={t("stepForward")} data-tip={t("stepForward")}>
+            <button type="button" onclick={() => onstep(1)} aria-label={t("stepForward")} data-tip>
                 <Icon name="next" size={18} />
             </button>
         </div>
     {/if}
     <div class="group">
-        <button type="button" onclick={onrestart} aria-label={t("resetCube")} data-tip={t("resetCube")}>
+        <button type="button" onclick={onrestart} aria-label={t("resetCube")} data-tip>
             <Icon name="reset" size={18} />
         </button>
         {#if length}
             <!-- Kept for every cube, so somebody who follows slowly sets it once. -->
-            <button
-                type="button"
-                class="pace"
-                onclick={changePace}
-                aria-label={t("speed", { speed })}
-                data-tip={t("speed", { speed })}
-            >
+            <button type="button" class="pace" onclick={changePace} aria-label={t("speed", { speed })} data-tip>
                 {speed}
             </button>
         {/if}

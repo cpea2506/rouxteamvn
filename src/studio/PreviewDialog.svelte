@@ -86,7 +86,7 @@
                     class={["icon-button", { active: isMarking }]}
                     aria-pressed={isMarking}
                     aria-label={say("changes")}
-                    data-tip={say("changes")}
+                    data-tip
                     onclick={onmark}
                 >
                     <Icon name="marks" />

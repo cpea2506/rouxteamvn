@@ -46,13 +46,7 @@
         <h2>{say(words.title)}</h2>
         <p>{say(words.text)}</p>
     </div>
-    <button
-        type="button"
-        class="icon-button close"
-        aria-label={say("dismiss")}
-        data-tip={say("dismiss")}
-        onclick={closeIntro}
-    >
+    <button type="button" class="icon-button close" aria-label={say("dismiss")} data-tip onclick={closeIntro}>
         <Icon name="close" />
     </button>
     <div class="buttons">

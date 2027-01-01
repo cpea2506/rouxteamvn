@@ -1,15 +1,11 @@
-import { readSaved, save } from "./storage.ts";
+import { save, savedIn } from "./storage.ts";
 
 const KEY = "chosen-algs";
 
 function read(): Record<string, string> {
-    try {
-        const saved: unknown = JSON.parse(readSaved(KEY) ?? "{}");
+    const saved = savedIn(KEY);
 
-        return saved && typeof saved === "object" ? { ...saved } : {};
-    } catch {
-        return {};
-    }
+    return saved && typeof saved === "object" ? { ...saved } : {};
 }
 
 /** Read once, since a page can hold hundreds of cubes. */

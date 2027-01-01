@@ -10,6 +10,7 @@ import { type Alert, alertOf, attempt, isHalfWritten, isPassing, isShut, isUnset
 import { begin, store, type Beginning } from "./client.ts";
 import {
     StudioError,
+    isDraft,
     parentOf,
     sitePathOf,
     type Copies,
@@ -128,8 +129,8 @@ export class Session {
     /** Administrators delete every lesson, and editors their own as long as it was never on the site. */
     readonly canRemove = $derived(this.isPublisher || Boolean(this.lesson?.isOwn && !this.lesson.published));
     /** Lessons with a draft that readers do not see yet. */
-    readonly waiting = $derived(this.menu.filter(({ draft, published }) => draft !== published));
-    readonly isDraft = $derived(Boolean(this.link && this.link.draft !== this.link.published));
+    readonly waiting = $derived(this.menu.filter(isDraft));
+    readonly isDraft = $derived(Boolean(this.link && isDraft(this.link)));
     readonly isOnline = $derived(Boolean(this.link && this.release.has(this.link)));
     /** The alert as one line, for a dialog that lies over it. */
     readonly alertText = $derived(this.alert ? textOf(this.alert) : "");

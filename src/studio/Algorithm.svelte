@@ -137,7 +137,7 @@
             class="icon-button"
             disabled={!moveCount}
             aria-label={say("addAlgorithm")}
-            data-tip={say("addAlgorithm")}
+            data-tip
             onclick={add}
         >
             <Icon name="plus" />
@@ -186,7 +186,7 @@
                         class={["icon-button", "quiet", { best: row.recommended }]}
                         aria-pressed={row.recommended}
                         aria-label={say("best")}
-                        data-tip={say("best")}
+                        data-tip
                         onclick={() => {
                             row.recommended = !row.recommended;
                             send();
@@ -199,7 +199,7 @@
                     type="button"
                     class="icon-button quiet"
                     aria-label={say("removeAlgorithm", { n: i + 1 })}
-                    data-tip={say("removeAlgorithm", { n: i + 1 })}
+                    data-tip
                     onclick={() => {
                         rows.splice(i, 1);
                         send();

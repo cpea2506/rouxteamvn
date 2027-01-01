@@ -64,8 +64,8 @@ Tests cover edge cases only, such as a limit, a refusal, a failure, old data or 
 - Every action needs a 44px target on touch where there is room, and Escape closes what is on top.
 - No unnecessary elements, nothing jumps, and a short word or notation beats a long label.
 - An icon stands alone only when it is widely known or named nearby. A state, a rare action or a risky one gets a word.
-- Name a button that has only an icon in `aria-label` and `data-tip`, never in `title`, which phones and keyboards
-  do not show.
+- Name a button that has only an icon in `aria-label`, and add an empty `data-tip` to show that name. Never use `title`,
+  which phones and keyboards do not show.
 - Keep the words cubers use. The star is reserved for favourites, so recommended is a thumbs-up and learned is a tick.
 
 ## Content and licensing

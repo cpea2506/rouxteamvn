@@ -8,7 +8,14 @@
     import type { Localized } from "../lib/types.ts";
     import { toneOf } from "./company.ts";
     import { glide, moved, sortable } from "./drag.ts";
-    import { inMenuOrder, parentOf, type Colleague, type LessonLink, type SettingLink } from "./shared/lessons.ts";
+    import {
+        inMenuOrder,
+        isDraft,
+        parentOf,
+        type Colleague,
+        type LessonLink,
+        type SettingLink,
+    } from "./shared/lessons.ts";
     import { OWN_PAGES, addressOf, type OwnPage } from "./addresses.ts";
     import { say } from "./messages.ts";
     import NewLesson from "./NewLesson.svelte";
@@ -80,7 +87,6 @@
 
     const nodes = $derived(nodesIn(""));
 
-    const isDraft = ({ draft, published }: LessonLink | SettingLink): boolean => draft !== published;
     const linkOf = (path: string) => [...lessons, ...settings].find((each) => each.path === path);
 
     /** Counts what waits on a page and on those under it, whose own marks are out of sight. */
@@ -161,7 +167,7 @@
         class="icon-button"
         disabled={index <= 0}
         aria-label={say("moveUpOnline")}
-        data-tip={say("moveUpOnline")}
+        data-tip
         onclick={({ currentTarget }) => shift(currentTarget, -1)}
     >
         <Icon name="up" size={16} />
@@ -171,7 +177,7 @@
         class="icon-button"
         disabled={index >= siblings.length - 1}
         aria-label={say("moveDownOnline")}
-        data-tip={say("moveDownOnline")}
+        data-tip
         onclick={({ currentTarget }) => shift(currentTarget, 1)}
     >
         <Icon name="down" size={16} />
@@ -181,7 +187,7 @@
 <div class="head">
     <h2>{say("lessons")}</h2>
     <div class="crowd">{@render crowd()}</div>
-    <button type="button" class="icon-button" aria-label={say("newLesson")} data-tip={say("newLesson")} onclick={ask}>
+    <button type="button" class="icon-button" aria-label={say("newLesson")} data-tip onclick={ask}>
         <Icon name="plus" />
     </button>
 </div>

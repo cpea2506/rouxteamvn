@@ -7,7 +7,7 @@
     import type { LessonPane } from "../lib/lesson-pane.svelte.ts";
     import State from "./State.svelte";
     import type { Alert } from "./failures.ts";
-    import type { PageLink } from "./shared/lessons.ts";
+    import { isDraft, type PageLink } from "./shared/lessons.ts";
     import { say, type StudioKey } from "./messages.ts";
     import type { Stop } from "./intro.svelte.ts";
     import { keysOf } from "./preferences.svelte.ts";
@@ -69,7 +69,7 @@
         </span>
         {#if isPlain}
             <!-- The lesson that is open behind it cannot be seen, so nothing here acts on it. -->
-        {:else if !isPublisher && (isDirty || (link && link.draft !== link.published))}
+        {:else if !isPublisher && (isDirty || (link && isDraft(link)))}
             <button type="button" class="chip" disabled={isLocked} onclick={onreview}>{say("preview")}</button>
         {:else}
             <a

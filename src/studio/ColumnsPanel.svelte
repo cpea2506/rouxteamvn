@@ -126,7 +126,7 @@
         type="button"
         class="icon-button"
         aria-label={say(key)}
-        data-tip={say(key)}
+        data-tip
         disabled={!editor.can(command)}
         onclick={() => editor.run(command)}
     >

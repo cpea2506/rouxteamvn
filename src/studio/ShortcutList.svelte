@@ -124,7 +124,7 @@
                         class="icon-button"
                         disabled={Boolean(clashOf(usual, action, own.shortcuts))}
                         aria-label={say("usualKeys", { keys: wordsOf(usual) })}
-                        data-tip={say("usualKeys", { keys: wordsOf(usual) })}
+                        data-tip
                         onclick={() => set(action, usual)}
                     >
                         <Icon name="undo" size={18} />

@@ -1,5 +1,5 @@
 // Tells Studio that a page was opened, without anything that says who opened it.
-import { readSaved, save } from "./storage.ts";
+import { save, savedIn } from "./storage.ts";
 import type { Locale } from "./types.ts";
 
 export interface Visit {
@@ -27,13 +27,9 @@ let hasLanded = false;
 let counter: string | undefined;
 
 function waiting(): Visit[] {
-    try {
-        const saved: unknown = JSON.parse(readSaved(WAITING) ?? "[]");
+    const saved = savedIn(WAITING);
 
-        return Array.isArray(saved) ? (saved as Visit[]) : [];
-    } catch {
-        return [];
-    }
+    return Array.isArray(saved) ? (saved as Visit[]) : [];
 }
 
 const wait = (visits: Visit[]): void => save(WAITING, JSON.stringify([...waiting(), ...visits].slice(-MAX_VISITS)));

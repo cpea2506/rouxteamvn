@@ -84,6 +84,9 @@ export interface PageLink<Path extends string = string> {
     author: string;
 }
 
+/** Tells whether readers do not see the last saved copy yet. */
+export const isDraft = ({ draft, published }: PageLink): boolean => draft !== published;
+
 export interface LessonLink extends PageLink {
     title: Localized<string>;
     color?: string;

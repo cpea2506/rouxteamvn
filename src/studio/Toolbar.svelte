@@ -104,7 +104,7 @@
         disabled={isOff}
         aria-pressed={isActive}
         aria-label={labelOf(key)}
-        data-tip={labelOf(key)}
+        data-tip
         onmousedown={hold}
         onclick={() => editor.run(command)}
     >
@@ -267,7 +267,7 @@
                     type="button"
                     class={["icon-button", { worded: hasWords }]}
                     aria-label={labelOf(name)}
-                    data-tip={labelOf(name)}
+                    data-tip
                     onmousedown={hold}
                     onclick={onadd}
                 >

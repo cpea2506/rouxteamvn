@@ -16,7 +16,7 @@
     class={["icon-button tree-button", extra]}
     aria-expanded={pane.isShown}
     aria-label={t("lessons")}
-    data-tip={t("lessons")}
+    data-tip
     onclick={() => pane.toggle()}
     {@attach pane.opener}
 >

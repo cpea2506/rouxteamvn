@@ -3,18 +3,10 @@ import { styleOf } from "./cube/styles.ts";
 import type { Setting } from "./fields.ts";
 import { changedFrom, colorsOf, preferencesIn, type Preferences } from "./preferences.ts";
 import { setSound, sound } from "./sound.svelte.ts";
-import { readSaved, save } from "./storage.ts";
+import { save, savedIn } from "./storage.ts";
 import { setTheme, theme } from "./theme.svelte.ts";
 
 const STORAGE_KEY = "preferences";
-
-export function savedIn(key: string): unknown {
-    try {
-        return JSON.parse(readSaved(key) ?? "{}");
-    } catch {
-        return {};
-    }
-}
 
 /** What one person set for themselves, which this browser keeps. */
 export class Chosen<All extends Preferences> {

@@ -10,6 +10,15 @@ export function readSaved(key: string): string | null {
     }
 }
 
+/** Reads saved choices that were written as JSON, where broken ones count as none. */
+export function savedIn(key: string): unknown {
+    try {
+        return JSON.parse(readSaved(key) ?? "{}");
+    } catch {
+        return {};
+    }
+}
+
 /** Saves a choice. Where the browser blocks storage it lasts until the page is closed. */
 export function save(key: string, value: string): void {
     try {
