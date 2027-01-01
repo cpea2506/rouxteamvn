@@ -1,7 +1,7 @@
 // Copies the accounts made in Studio on this computer to the database on the web, after asking.
 import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
-import type { Role } from "../src/studio/lessons.ts";
+import type { Role } from "../src/studio/shared/lessons.ts";
 import { accountsIn, changesOf, newerThan, sqlFor } from "./content/accounts.ts";
 import { ask } from "./content/web-database.ts";
 

@@ -1,9 +1,9 @@
 // Joins two people's changes to one lesson, which only clash when both changed the same place.
 import { LOCALES, SOURCE, localized, type Localized } from "../../lib/types.ts";
 import type { Place } from "../../lib/content/types.ts";
-import { extrasOf, type LessonBlock } from "../lessons.ts";
-import { isFields } from "../safe.ts";
-import { SETTINGS, WIDGETS, type Fields } from "../settings.ts";
+import { extrasOf, type LessonBlock } from "./lessons.ts";
+import { isFields } from "./safe.ts";
+import { SETTINGS, WIDGETS, type Fields } from "./forms.ts";
 import type { Stored } from "./pages.ts";
 
 type Value = unknown;

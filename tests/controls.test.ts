@@ -28,7 +28,7 @@ import {
 } from "../src/studio/commands.ts";
 import { blocksOf, documentOf } from "../src/studio/document.ts";
 import { draftOf, fieldsOf, problemOf, resized, SCOPES, toggled, type CubeDraft } from "../src/studio/draft.ts";
-import type { LessonBlock } from "../src/studio/lessons.ts";
+import type { LessonBlock } from "../src/studio/shared/lessons.ts";
 import { indent, outdent, toggleList } from "../src/studio/lists.ts";
 import { pluginsOf, writeAtEnd } from "../src/studio/plugins.ts";
 import { checked } from "../src/studio/server/rules.ts";

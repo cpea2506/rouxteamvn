@@ -1,6 +1,6 @@
 import { SETTING_NAMES, isSettingName, type SettingName } from "../../lib/content/settings.ts";
-import { HOME, StudioError, type SettingLink, type SaveResult, type Setting } from "../lessons.ts";
-import { SETTINGS, isWrong, leavesOf, pagesIn, tidiedAll } from "../settings.ts";
+import { HOME, StudioError, type SettingLink, type SaveResult, type Setting } from "../shared/lessons.ts";
+import { SETTINGS, isWrong, leavesOf, pagesIn, tidiedAll } from "../shared/forms.ts";
 import { AUTHOR, Drafts, type Database } from "./drafts.ts";
 import { merged } from "../shared/merge.ts";
 import { withMenu } from "../shared/upgrade.ts";

@@ -4,9 +4,9 @@ import { type Command, type EditorState, NodeSelection, TextSelection, type Tran
 import { children, cubeOf } from "./document.ts";
 import type { WidgetKind } from "../lib/content/widgets.ts";
 import { SOURCE } from "../lib/types.ts";
-import type { CubeBlock } from "./lessons.ts";
+import type { CubeBlock } from "./shared/lessons.ts";
 import { nodes } from "./schema.ts";
-import { WIDGETS, missingIn } from "./settings.ts";
+import { WIDGETS, missingIn } from "./shared/forms.ts";
 
 export const isFrame = ({ type }: Node): boolean => type === nodes.doc || type === nodes.column;
 

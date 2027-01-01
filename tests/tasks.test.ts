@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { sampleLessons } from "../scripts/content/sample.ts";
-import { MAX_TASK, type Task } from "../src/studio/lessons.ts";
+import { MAX_TASK, type Task } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { openSample } from "./sample-database.ts";
 

@@ -3,7 +3,7 @@
     import type { FigureData } from "../lib/content/types.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { draftOf, figureOf } from "./draft.ts";
-    import type { CubeBlock } from "./lessons.ts";
+    import type { CubeBlock } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import { isUnfinished } from "./panel.svelte.ts";
 

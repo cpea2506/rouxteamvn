@@ -2,10 +2,10 @@
     import Icon from "../lib/Icon.svelte";
     import SettingFields from "./SettingFields.svelte";
     import StudioPage from "./StudioPage.svelte";
-    import type { LessonLink } from "./lessons.ts";
+    import type { LessonLink } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import type { SettingEditor } from "./setting.svelte.ts";
-    import { SETTINGS } from "./settings.ts";
+    import { SETTINGS } from "./shared/forms.ts";
 
     interface Props {
         editor: SettingEditor;

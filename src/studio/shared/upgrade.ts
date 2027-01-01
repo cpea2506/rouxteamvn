@@ -6,8 +6,8 @@ import { REPORT_LINK } from "../../lib/report.ts";
 import type { ColumnLook, ColumnOrder, Run } from "../../lib/content/types.ts";
 import type { ButtonLink } from "../../lib/content/widgets.ts";
 import { SOURCE, localized, type Localized } from "../../lib/types.ts";
-import type { CubeBlock, LessonBlock, LessonItem, WidgetBlock, Words } from "../lessons.ts";
-import { WIDGETS, tidiedAll } from "../settings.ts";
+import type { CubeBlock, LessonBlock, LessonItem, WidgetBlock, Words } from "./lessons.ts";
+import { WIDGETS, tidiedAll } from "./forms.ts";
 import { textIn, type Stored } from "./pages.ts";
 
 /** Joins the two lists of links from the time when the menu also stood in the top bar. */

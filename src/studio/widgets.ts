@@ -3,7 +3,8 @@ import { flat } from "../lib/content/figures.ts";
 import { trainerCasesOf } from "../lib/content/trainer.ts";
 import type { Totals } from "../lib/content/values.ts";
 import type { WidgetSite } from "../lib/widgets/site.ts";
-import { HOME, store, type LessonLink } from "./lessons.ts";
+import { store } from "./client.ts";
+import { HOME, type LessonLink } from "./shared/lessons.ts";
 import type { Session } from "./session.svelte.ts";
 import { bundleOf } from "./shared/pages.ts";
 

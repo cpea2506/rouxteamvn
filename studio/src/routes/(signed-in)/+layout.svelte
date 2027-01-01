@@ -2,7 +2,8 @@
     import { refreshAll } from "$app/navigation";
     import SignIn from "#studio/SignIn.svelte";
     import { attempt } from "#studio/failures.ts";
-    import { StudioError, store } from "#studio/lessons.ts";
+    import { store } from "#studio/client.ts";
+    import { StudioError } from "#studio/shared/lessons.ts";
     import type { LayoutProps } from "./$types";
 
     let { data, children }: LayoutProps = $props();

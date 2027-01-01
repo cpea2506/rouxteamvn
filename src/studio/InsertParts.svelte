@@ -10,7 +10,7 @@
     import { PART_ICONS } from "./icons.ts";
     import { say } from "./messages.ts";
     import { nodes } from "./schema.ts";
-    import { WIDGETS, tidiedAll } from "./settings.ts";
+    import { WIDGETS, tidiedAll } from "./shared/forms.ts";
 
     interface Props {
         editor: LessonEditor;

@@ -5,7 +5,7 @@
     import { SOURCE } from "../lib/types.ts";
     import GrowingField from "./GrowingField.svelte";
     import { MAX_TITLE } from "./draft.ts";
-    import type { CubeBlock } from "./lessons.ts";
+    import type { CubeBlock } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {

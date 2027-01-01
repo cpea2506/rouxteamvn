@@ -10,8 +10,8 @@ import {
     type Readers,
     type Share,
     type Span,
-} from "../lessons.ts";
-import { isFields } from "../safe.ts";
+} from "../shared/lessons.ts";
+import { isFields } from "../shared/safe.ts";
 import type { Database } from "./drafts.ts";
 import { printOf } from "./tries.ts";
 

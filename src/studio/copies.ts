@@ -1,4 +1,4 @@
-import type { PageLink } from "./lessons.ts";
+import type { PageLink } from "./shared/lessons.ts";
 
 interface Copies<Copy> {
     /** The copy that was saved last. */

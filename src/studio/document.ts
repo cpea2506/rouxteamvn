@@ -5,9 +5,9 @@ import { hasVietnamese } from "../lib/text.ts";
 import { STILL } from "../lib/content/motion.ts";
 import { PLACEHOLDER } from "../lib/content/values.ts";
 import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../lib/types.ts";
-import type { CubeBlock, Lesson, LessonBlock, LessonItem, WidgetBlock, Words } from "./lessons.ts";
+import type { CubeBlock, Lesson, LessonBlock, LessonItem, WidgetBlock, Words } from "./shared/lessons.ts";
 import { marks, nodes, schema } from "./schema.ts";
-import { WIDGETS, lacksWords } from "./settings.ts";
+import { WIDGETS, lacksWords } from "./shared/forms.ts";
 import { textIn } from "./shared/pages.ts";
 
 /** The text of a block in the languages that are not shown, as far as somebody wrote it. */

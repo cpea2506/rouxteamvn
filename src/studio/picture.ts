@@ -1,4 +1,4 @@
-import { MAX_PICTURE, StudioError } from "./lessons.ts";
+import { MAX_PICTURE, StudioError } from "./shared/lessons.ts";
 
 /** Twice the width of the reading column, which is as sharp as a screen shows it. */
 const MAX_WIDTH = 1800;

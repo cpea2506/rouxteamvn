@@ -7,7 +7,7 @@
     import { barsEnd, isBehindBars } from "../lib/scroll.ts";
     import { dropLink, linkAt, setLink, startLink, waitingText, type LinkRange } from "./commands.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
-    import { linkOf, type LessonLink } from "./lessons.ts";
+    import { linkOf, type LessonLink } from "./shared/lessons.ts";
     import LinkForm from "./LinkForm.svelte";
     import { say } from "./messages.ts";
 

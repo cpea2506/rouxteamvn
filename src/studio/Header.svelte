@@ -7,7 +7,7 @@
     import type { LessonPane } from "../lib/lesson-pane.svelte.ts";
     import State from "./State.svelte";
     import type { Alert } from "./failures.ts";
-    import type { PageLink } from "./lessons.ts";
+    import type { PageLink } from "./shared/lessons.ts";
     import { say, type StudioKey } from "./messages.ts";
     import type { Stop } from "./intro.svelte.ts";
     import { keysOf } from "./preferences.svelte.ts";

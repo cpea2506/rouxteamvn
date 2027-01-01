@@ -1,5 +1,5 @@
 // Remembers what Studio does by itself, so somebody hears about it once that stops.
-import type { Backup } from "../lessons.ts";
+import type { Backup } from "../shared/lessons.ts";
 import type { Database } from "./drafts.ts";
 
 /** Days after which the weekly backup counts as missing. */

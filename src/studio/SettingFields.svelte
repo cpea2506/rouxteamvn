@@ -12,9 +12,9 @@
     import { moved } from "./drag.ts";
     import LinkField from "./LinkField.svelte";
     import Self from "./SettingFields.svelte";
-    import type { LessonLink } from "./lessons.ts";
+    import type { LessonLink } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
-    import { isControl, isUsual, isWrong, leavesOf, tidiedAll, type Field, type Fields } from "./settings.ts";
+    import { isControl, isUsual, isWrong, leavesOf, tidiedAll, type Field, type Fields } from "./shared/forms.ts";
 
     type Content = Record<string, unknown>;
 

@@ -4,7 +4,7 @@ import { Database as Sqlite } from "bun:sqlite";
 import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { sampleLessons } from "../scripts/content/sample.ts";
 import type { Visit } from "../src/lib/visits.ts";
-import { OTHER, type Readers } from "../src/studio/lessons.ts";
+import { OTHER, type Readers } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { Visits, browserOf, type Counter } from "../src/studio/server/visits.ts";
 import { openSample } from "./sample-database.ts";

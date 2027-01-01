@@ -3,7 +3,7 @@ import { flat } from "../lib/content/figures.ts";
 import type { Mark, Run } from "../lib/content/types.ts";
 import { localized, type Locale } from "../lib/types.ts";
 import { textIn } from "./shared/pages.ts";
-import type { CubeBlock, LessonBlock, LessonItem, Words } from "./lessons.ts";
+import type { CubeBlock, LessonBlock, LessonItem, Words } from "./shared/lessons.ts";
 import { joined, placesIn, stable } from "./shared/merge.ts";
 
 type Columns = Extract<LessonBlock, { type: "columns" }>;

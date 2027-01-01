@@ -15,9 +15,9 @@ import {
     type PersonChange,
     type Role,
     type Setting,
-} from "../lessons.ts";
-import { followedIn } from "../preferences.ts";
-import { isFields } from "../safe.ts";
+} from "../shared/lessons.ts";
+import { followedIn } from "../shared/preferences.ts";
+import { isFields } from "../shared/safe.ts";
 import { Lessons } from "./database.ts";
 import type { Database } from "./drafts.ts";
 import { findWebsite } from "./embeds.ts";

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { i18n } from "../lib/i18n.svelte.ts";
-    import { OTHER, type Share } from "./lessons.ts";
+    import { OTHER, type Share } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {

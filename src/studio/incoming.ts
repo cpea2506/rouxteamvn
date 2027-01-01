@@ -4,7 +4,7 @@ import { NodeSelection, TextSelection, type Transaction } from "prosemirror-stat
 import { flat } from "../lib/content/figures.ts";
 import { blocksOf, documentOf, isGone, runsOf } from "./document.ts";
 import { SOURCE } from "../lib/types.ts";
-import type { LessonBlock } from "./lessons.ts";
+import type { LessonBlock } from "./shared/lessons.ts";
 import { nodes } from "./schema.ts";
 import { joinedText, placesIn, stable } from "./shared/merge.ts";
 import type { Stored } from "./shared/pages.ts";

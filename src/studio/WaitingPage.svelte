@@ -9,7 +9,7 @@
     import { dayIn } from "../lib/content/values.ts";
     import { i18n, said } from "../lib/i18n.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
-    import type { LessonLink, Waiting } from "./lessons.ts";
+    import type { LessonLink, Waiting } from "./shared/lessons.ts";
     import { addressOf } from "./addresses.ts";
     import { say } from "./messages.ts";
 

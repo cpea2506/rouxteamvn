@@ -12,9 +12,16 @@
     import SettingFields from "./SettingFields.svelte";
     import ShortcutList from "./ShortcutList.svelte";
     import { draftOf, fieldsOf, newCube } from "./draft.ts";
-    import type { Me } from "./lessons.ts";
+    import type { Me } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
-    import { CATEGORIES, FOLLOWING, PREFERENCES, changedIn, type Category, type Preferences } from "./preferences.ts";
+    import {
+        CATEGORIES,
+        FOLLOWING,
+        PREFERENCES,
+        changedIn,
+        type Category,
+        type Preferences,
+    } from "./shared/preferences.ts";
     import { own } from "./preferences.svelte.ts";
     import { SHORTCUTS } from "./shortcuts.ts";
 

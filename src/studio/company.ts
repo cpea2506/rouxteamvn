@@ -3,7 +3,7 @@ import type { Node } from "prosemirror-model";
 import { Plugin, PluginKey, type Command, type EditorState } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
 import { blockAt } from "./blocks.ts";
-import type { Colleague } from "./lessons.ts";
+import type { Colleague } from "./shared/lessons.ts";
 import { nodes } from "./schema.ts";
 
 /** Colours that tell people apart, each readable beside white in both themes. */

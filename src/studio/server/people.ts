@@ -1,6 +1,6 @@
 // Keeps who may open Studio, what each of them may do and what they chose for themselves.
-import { StudioError, type Member, type Person, type PersonChange } from "../lessons.ts";
-import type { Following } from "../preferences.ts";
+import { StudioError, type Member, type Person, type PersonChange } from "../shared/lessons.ts";
+import type { Following } from "../shared/preferences.ts";
 import type { Database, Statement } from "./drafts.ts";
 import { IS_THERE } from "./presence.ts";
 

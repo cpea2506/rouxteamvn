@@ -2,7 +2,7 @@
     import { untrack } from "svelte";
     import { said } from "../lib/i18n.svelte.ts";
     import { REPORT_LINK } from "../lib/report.ts";
-    import { linkOf, type LessonLink } from "./lessons.ts";
+    import { linkOf, type LessonLink } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {

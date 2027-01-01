@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { MOTION_KINDS, STILL } from "../src/lib/content/motion.ts";
 import { COLUMN_LOOKS, COLUMN_ORDERS, type ColumnsStyle } from "../src/lib/content/types.ts";
 import { blocksOf, documentOf } from "../src/studio/document.ts";
-import type { LessonBlock } from "../src/studio/lessons.ts";
+import type { LessonBlock } from "../src/studio/shared/lessons.ts";
 import { checked } from "../src/studio/server/rules.ts";
 import { bundleOf, type Stored } from "../src/studio/shared/pages.ts";
 

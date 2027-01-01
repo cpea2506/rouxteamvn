@@ -98,6 +98,24 @@ export default defineConfig(
         },
     },
     {
+        // These also run on Cloudflare, so they never reach back into the editor.
+        files: ["src/studio/server/**", "src/studio/shared/**"],
+        rules: {
+            "@typescript-eslint/no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            regex: "^\\.\\./(?!\\.\\./lib/|shared/)",
+                            allowTypeImports: true,
+                            message: "Only lib and shared may be used here",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
         // ProseMirror types node attributes as `any`, and only svelte-check knows the types of components.
         files: ["src/studio/**", "**/*.svelte"],
         ignores: ["src/studio/server/**", "src/studio/shared/**"],

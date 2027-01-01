@@ -2,7 +2,7 @@
     import { dismissible } from "../lib/dismiss.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { LOCALES, SOURCE, localized, type Localized } from "../lib/types.ts";
-    import { inMenuOrder, type LessonLink } from "./lessons.ts";
+    import { inMenuOrder, type LessonLink } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {

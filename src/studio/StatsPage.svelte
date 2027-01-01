@@ -6,7 +6,7 @@
     import StatsReaders from "./StatsReaders.svelte";
     import StudioPage from "./StudioPage.svelte";
     import Tabs from "./Tabs.svelte";
-    import type { Span } from "./lessons.ts";
+    import type { Span } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import { shell } from "./shell.ts";
 

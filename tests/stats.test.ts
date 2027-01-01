@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { sampleReaders } from "../scripts/content/sample-readers.ts";
 import { sampleLessons } from "../scripts/content/sample.ts";
-import { type LessonBlock, type LessonStats } from "../src/studio/lessons.ts";
+import { type LessonBlock, type LessonStats } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { lessonStats } from "../src/studio/server/stats.ts";
 import type { VisitLog } from "../src/studio/server/visits.ts";

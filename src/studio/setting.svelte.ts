@@ -1,7 +1,7 @@
 import type { SettingName } from "../lib/content/settings.ts";
-import type { SaveResult, Setting } from "./lessons.ts";
+import type { SaveResult, Setting } from "./shared/lessons.ts";
 import { merged, stable } from "./shared/merge.ts";
-import { SETTINGS, tidiedAll } from "./settings.ts";
+import { SETTINGS, tidiedAll } from "./shared/forms.ts";
 
 type Content = Setting["content"];
 

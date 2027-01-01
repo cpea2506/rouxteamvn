@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { sampleLessons } from "../scripts/content/sample.ts";
 import { MAX_REPORT, REPORT_LINK } from "../src/lib/report.ts";
-import type { Report } from "../src/studio/lessons.ts";
+import type { Report } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { Reports } from "../src/studio/server/reports.ts";
 import { upgraded } from "../src/studio/shared/upgrade.ts";

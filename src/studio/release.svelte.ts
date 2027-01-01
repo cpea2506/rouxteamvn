@@ -1,5 +1,5 @@
 import type { Addresses } from "../lib/addresses.ts";
-import type { PageLink } from "./lessons.ts";
+import type { PageLink } from "./shared/lessons.ts";
 
 /** How often to look whether a published lesson has reached the site. */
 const CHECK_MS = 10_000;

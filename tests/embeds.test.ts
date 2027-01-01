@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { frameOf } from "../src/lib/content/embeds.ts";
-import type { Lesson } from "../src/studio/lessons.ts";
+import type { Lesson } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { letsShow } from "../src/studio/server/embeds.ts";
 import { openSample } from "./sample-database.ts";

@@ -11,7 +11,8 @@
     import PreviewDialog from "./PreviewDialog.svelte";
     import { changesBetween, outdatedBetween } from "./changes.ts";
     import { copiesOf } from "./copies.ts";
-    import { store, type Lesson, type LessonLink } from "./lessons.ts";
+    import { store } from "./client.ts";
+    import { type Lesson, type LessonLink } from "./shared/lessons.ts";
     import { markedBlocks } from "./marks.ts";
     import { say } from "./messages.ts";
     import { showSiteColors } from "./preferences.svelte.ts";

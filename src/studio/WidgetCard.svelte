@@ -6,7 +6,7 @@
     import { provideWidgetSite, type WidgetSite } from "../lib/widgets/site.ts";
     import { say } from "./messages.ts";
     import { chosenOf } from "./panel.svelte.ts";
-    import { WIDGETS, isUnfilled } from "./settings.ts";
+    import { WIDGETS, isUnfilled } from "./shared/forms.ts";
 
     interface Props {
         widget: WidgetData;

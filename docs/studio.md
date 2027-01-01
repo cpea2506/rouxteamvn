@@ -72,8 +72,8 @@ asks for less transparency or more contrast.
 
 `How to use` in the list of lessons shows every tool at work. Each page is a real editor on made-up content, where
 nothing is saved, beside a list of what the tool can be set to. That list is read from
-[`settings.ts`](../src/studio/settings.ts) and the types, so a new field or choice is in it without more work. It leaves
-out what explains itself where it is used. What is wrapped in `forAdmins` shows only to administrators.
+[`shared/forms.ts`](../src/studio/shared/forms.ts) and the types, so a new field or choice is in it without more
+work. It leaves out what explains itself where it is used. What is wrapped in `forAdmins` shows only to administrators.
 [`guide.ts`](../src/studio/guide.ts) holds the examples, when to use the tool, how, and what happens then, in chapters
 that follow where the controls are. [`topics.ts`](../src/studio/topics.ts) names its pages, which links to them need
 while the guide itself only loads once it is opened. [`guide-cases.ts`](../src/studio/guide-cases.ts) tells what may
@@ -106,8 +106,9 @@ without a connection is sent later.
 
 Readers have settings of their own, behind the gear in the top bar. The theme, text size, contrast, motion, cube view,
 cube colours and sound are the same in both places, so [`lib/preferences.ts`](../src/lib/preferences.ts) lists them
-once, with their names in `shared` of `src/lib/messages.ts`. [`preferences.ts`](../src/studio/preferences.ts) adds what
-only Studio has. A new setting needs a line in one of the two, its names, and a place in `CATEGORIES` or in
+once, with their names in `shared` of `src/lib/messages.ts`.
+[`shared/preferences.ts`](../src/studio/shared/preferences.ts) adds what only Studio has. A new setting needs a line in
+one of the two, its names, and a place in `CATEGORIES` or in
 [`PreferencesWindow.svelte`](../src/lib/PreferencesWindow.svelte). Only what differs from the usual choice is stored.
 [`shortcuts.ts`](../src/studio/shortcuts.ts) holds the keys, and the toolbar shows them as they are now.
 
@@ -117,27 +118,29 @@ leaves when that did not work or is turned off.
 
 ## Adding to it
 
-| New                      | Where                                                                                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Choice in a field        | Its list in `types.ts` or `widgets.ts`, its two names in `messages.ts` and its style                                                             |
-| Kind of motion           | Its name and frames in `content/motion.ts`, its two names in `messages.ts`                                                                       |
-| Colour                   | `content/palette.ts`, its two names in `messages.ts`                                                                                             |
-| Setting of Studio        | `preferences.ts` and its two names in `messages.ts`, with a help text unless it is plain                                                         |
-| Shortcut                 | `shortcuts.ts`, what it does in `plugins.ts` or `Studio.svelte`, and `ShortcutList`                                                              |
-| Part with a form         | `content/widgets.ts`, a component in `src/lib/widgets/`, `settings.ts`, `icons.ts`, and an entry in `topics.ts`, `guide.ts` and `guide-cases.ts` |
-| Practice for another set | Nothing in code. The part takes any lesson, and its answers, words and hints are typed in                                                        |
+| New                      | Where                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Choice in a field        | Its list in `types.ts` or `widgets.ts`, its two names in `messages.ts` and its style                                                                 |
+| Kind of motion           | Its name and frames in `content/motion.ts`, its two names in `messages.ts`                                                                           |
+| Colour                   | `content/palette.ts`, its two names in `messages.ts`                                                                                                 |
+| Setting of Studio        | `shared/preferences.ts` and its two names in `messages.ts`, with a help text unless it is plain                                                      |
+| Shortcut                 | `shortcuts.ts`, what it does in `plugins.ts` or `Studio.svelte`, and `ShortcutList`                                                                  |
+| Part with a form         | `content/widgets.ts`, a component in `src/lib/widgets/`, `shared/forms.ts`, `icons.ts`, and an entry in `topics.ts`, `guide.ts` and `guide-cases.ts` |
+| Practice for another set | Nothing in code. The part takes any lesson, and its answers, words and hints are typed in                                                            |
 
 | File                                                   | What it does                                   |
 | ------------------------------------------------------ | ---------------------------------------------- |
 | [`studio/src/routes/`](../studio/src/routes)           | The pages, and who may see them                |
 | [`Studio.svelte`](../src/studio/Studio.svelte)         | The window around them and the open lesson     |
 | [`session.svelte.ts`](../src/studio/session.svelte.ts) | What is open, and saving and publishing it     |
+| [`client.ts`](../src/studio/client.ts)                 | What the browser asks the server               |
+| [`shared/lessons.ts`](../src/studio/shared/lessons.ts) | What a lesson and an answer of the server hold |
 | [`schema.ts`](../src/studio/schema.ts)                 | What a lesson may contain, for ProseMirror     |
 | [`document.ts`](../src/studio/document.ts)             | Turns a stored lesson into a document and back |
 | [`draft.ts`](../src/studio/draft.ts)                   | What the tools do to a cube                    |
 | [`commands.ts`](../src/studio/commands.ts)             | What the toolbar does to text                  |
 | [`blocks.ts`](../src/studio/blocks.ts)                 | Moving, copying and adding blocks              |
-| [`settings.ts`](../src/studio/settings.ts)             | The fields of each part, for form and checks   |
+| [`shared/forms.ts`](../src/studio/shared/forms.ts)     | The fields of each part, for form and checks   |
 | [`shared/merge.ts`](../src/studio/shared/merge.ts)     | Joins what two people changed                  |
 | [`server/drafts.ts`](../src/studio/server/drafts.ts)   | Drafts and revisions, the same for every page  |
 | [`server/rules.ts`](../src/studio/server/rules.ts)     | What the server refuses to store               |

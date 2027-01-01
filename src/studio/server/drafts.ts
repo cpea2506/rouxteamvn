@@ -1,5 +1,5 @@
 // Saves what several people change at once, for lessons and for the pages beside them.
-import { StudioError, type SaveResult } from "../lessons.ts";
+import { StudioError, type SaveResult } from "../shared/lessons.ts";
 import { stable, type Merged } from "../shared/merge.ts";
 
 /** The part of a Cloudflare D1 database that is used here. */

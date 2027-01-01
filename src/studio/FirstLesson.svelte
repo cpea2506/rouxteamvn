@@ -9,7 +9,7 @@
     import type { LessonEditor } from "./editor.svelte.ts";
     import { STEPS } from "./first.ts";
     import { progress, startAgain } from "./first.svelte.ts";
-    import type { LessonLink } from "./lessons.ts";
+    import type { LessonLink } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {

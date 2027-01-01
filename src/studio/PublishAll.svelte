@@ -2,7 +2,7 @@
     import { dismissible } from "../lib/dismiss.ts";
     import { said } from "../lib/i18n.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
-    import type { LessonLink } from "./lessons.ts";
+    import type { LessonLink } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {

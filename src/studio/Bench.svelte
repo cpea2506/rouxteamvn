@@ -12,7 +12,8 @@
     import Segments from "../lib/Segments.svelte";
     import Toolbar from "./Toolbar.svelte";
     import type { LessonEditor } from "./editor.svelte.ts";
-    import { store, type LessonLink } from "./lessons.ts";
+    import { store } from "./client.ts";
+    import { type LessonLink } from "./shared/lessons.ts";
     import { addEmbed } from "./media.ts";
     import { say } from "./messages.ts";
     import { showSiteColors } from "./preferences.svelte.ts";

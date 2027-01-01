@@ -8,7 +8,7 @@
     import type { Localized } from "../lib/types.ts";
     import { toneOf } from "./company.ts";
     import { glide, moved, sortable } from "./drag.ts";
-    import { inMenuOrder, parentOf, type Colleague, type LessonLink, type SettingLink } from "./lessons.ts";
+    import { inMenuOrder, parentOf, type Colleague, type LessonLink, type SettingLink } from "./shared/lessons.ts";
     import { OWN_PAGES, addressOf, type OwnPage } from "./addresses.ts";
     import { say } from "./messages.ts";
     import NewLesson from "./NewLesson.svelte";

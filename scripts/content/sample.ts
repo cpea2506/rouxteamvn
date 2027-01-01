@@ -15,7 +15,7 @@ import {
 import { PLACEHOLDER } from "../../src/lib/content/values.ts";
 import type { Widget } from "../../src/lib/content/widgets.ts";
 import type { Localized } from "../../src/lib/types.ts";
-import { HOME, type CubeBlock, type LessonBlock, type Words } from "../../src/studio/lessons.ts";
+import { HOME, type CubeBlock, type LessonBlock, type Words } from "../../src/studio/shared/lessons.ts";
 import { checked } from "../../src/studio/server/rules.ts";
 import { checkedSetting } from "../../src/studio/server/settings.ts";
 import type { Picture, PublishedLesson, PublishedSetting } from "./published.ts";

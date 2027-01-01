@@ -1,6 +1,6 @@
 <script lang="ts">
     import WaitingPage from "./WaitingPage.svelte";
-    import type { Report } from "./lessons.ts";
+    import type { Report } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import { shell } from "./shell.ts";
 

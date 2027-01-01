@@ -1,4 +1,5 @@
-import { StudioError, store, type Activity, type Beat, type Colleague, type Copies } from "./lessons.ts";
+import { store } from "./client.ts";
+import { StudioError, type Activity, type Beat, type Colleague, type Copies } from "./shared/lessons.ts";
 
 /** How long somebody counts as editing after a change, and as there after any sign of use. */
 const EDITING_MS = 12_000;

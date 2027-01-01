@@ -1,5 +1,5 @@
 // Counts how often somebody asks for what a stranger may ask, such as to sign in.
-import { StudioError } from "../lessons.ts";
+import { StudioError } from "../shared/lessons.ts";
 import { base64Of } from "../shared/password.ts";
 import type { Database } from "./drafts.ts";
 

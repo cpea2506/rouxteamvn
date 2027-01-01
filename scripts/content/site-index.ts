@@ -2,7 +2,7 @@ import type { DisplayBlock, List, NavNode, Page, Run, SearchEntry } from "../../
 import { flat } from "../../src/lib/content/figures.ts";
 import { plain, plainText } from "../../src/lib/content/runs.ts";
 import { normalizeText } from "../../src/lib/text.ts";
-import { parentOf } from "../../src/studio/lessons.ts";
+import { parentOf } from "../../src/studio/shared/lessons.ts";
 
 const ALG_SEPARATOR = "  |  ";
 

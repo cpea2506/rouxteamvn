@@ -21,11 +21,11 @@
     import { MAX_TITLE, twinOf } from "./draft.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
     import type { Topic } from "./topics.ts";
-    import type { LessonLink } from "./lessons.ts";
+    import type { LessonLink } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import { PAGE_TABS, panel } from "./panel.svelte.ts";
     import { nodes } from "./schema.ts";
-    import { CREDITS, WIDGETS, tidiedAll } from "./settings.ts";
+    import { CREDITS, WIDGETS, tidiedAll } from "./shared/forms.ts";
 
     interface Props {
         editor: LessonEditor;

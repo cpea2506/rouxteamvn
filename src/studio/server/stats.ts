@@ -2,7 +2,7 @@
 import { plain } from "../../lib/content/runs.ts";
 import { hasVietnamese } from "../../lib/text.ts";
 import { SOURCE, TRANSLATIONS } from "../../lib/types.ts";
-import type { LessonStats, Words } from "../lessons.ts";
+import type { LessonStats, Words } from "../shared/lessons.ts";
 import { cubesIn, wordsIn } from "../shared/pages.ts";
 import { storedFrom } from "../shared/upgrade.ts";
 import type { Database } from "./drafts.ts";

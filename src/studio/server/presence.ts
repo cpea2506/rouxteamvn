@@ -1,7 +1,7 @@
 // Knows who has Studio open, so people see each other while they work.
 import { isSettingName } from "../../lib/content/settings.ts";
 import { calledBy } from "../../lib/text.ts";
-import { ACTIVITIES, StudioError, type Beat, type Company } from "../lessons.ts";
+import { ACTIVITIES, StudioError, type Beat, type Company } from "../shared/lessons.ts";
 import type { Database } from "./drafts.ts";
 
 /** How long a tab counts as open after it was last heard from. One in the background is throttled by its browser. */

@@ -1,7 +1,7 @@
 // What a lesson may hold, asked of text that is pasted here and again of all that is kept.
-import { isPlayer } from "../lib/content/embeds.ts";
-import { HUES } from "../lib/content/palette.ts";
-import { isSiteValue } from "../lib/content/values.ts";
+import { isPlayer } from "../../lib/content/embeds.ts";
+import { HUES } from "../../lib/content/palette.ts";
+import { isSiteValue } from "../../lib/content/values.ts";
 
 const matches =
     (pattern: RegExp) =>

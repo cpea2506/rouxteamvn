@@ -1,4 +1,4 @@
-import { StudioError, type Failure } from "./lessons.ts";
+import { StudioError, type Failure } from "./shared/lessons.ts";
 import { say, type StudioKey } from "./messages.ts";
 
 export interface Alert {

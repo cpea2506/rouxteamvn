@@ -5,7 +5,7 @@
     import { BUTTON_FIELDS, removeButton } from "./buttons.ts";
     import { setAttrs } from "./blocks.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
-    import type { LessonLink } from "./lessons.ts";
+    import type { LessonLink } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import { chosenOf } from "./panel.svelte.ts";
 

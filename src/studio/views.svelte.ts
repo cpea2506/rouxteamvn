@@ -12,7 +12,7 @@ import { isControl } from "./carry.ts";
 import CubeCard from "./CubeCard.svelte";
 import { cubeOf, widgetOf } from "./document.ts";
 import { drawSoon } from "./filling.ts";
-import { store } from "./lessons.ts";
+import { store } from "./client.ts";
 import { nodes } from "./schema.ts";
 import { say } from "./messages.ts";
 import { panel } from "./panel.svelte.ts";

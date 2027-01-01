@@ -1,7 +1,7 @@
 // Keeps the lessons in a database, as the web version and the one on this computer both do.
 import type { Credits } from "../../lib/content/types.ts";
 import { SOURCE, localized, type Localized } from "../../lib/types.ts";
-import { StudioError, extrasOf, parentOf, type Lesson, type LessonLink, type SaveResult } from "../lessons.ts";
+import { StudioError, extrasOf, parentOf, type Lesson, type LessonLink, type SaveResult } from "../shared/lessons.ts";
 import { AUTHOR, Drafts, MAKERS, type Database } from "./drafts.ts";
 import { joinedText, mergedLesson, stable } from "../shared/merge.ts";
 import type { Stored } from "../shared/pages.ts";

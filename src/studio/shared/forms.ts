@@ -1,7 +1,7 @@
 // Lists what the parts of a page and the whole site hold, which their forms and their checks follow.
-import { MOTION_KINDS, MOTION_NUMBERS, MOTION_PACES, MOTION_SIDES, type Motion } from "../lib/content/motion.ts";
-import { PLAIN_ARROW } from "../lib/content/arrows.ts";
-import type { SettingName, Settings } from "../lib/content/settings.ts";
+import { MOTION_KINDS, MOTION_NUMBERS, MOTION_PACES, MOTION_SIDES, type Motion } from "../../lib/content/motion.ts";
+import { PLAIN_ARROW } from "../../lib/content/arrows.ts";
+import type { SettingName, Settings } from "../../lib/content/settings.ts";
 import {
     ARROW_HEADS,
     ARROW_TIPS,
@@ -9,20 +9,20 @@ import {
     MAX_BEND,
     type ArrowStyle,
     type CreditsChoice,
-} from "../lib/content/types.ts";
+} from "../../lib/content/types.ts";
 import {
     BUTTON_ALIGNS,
     BUTTON_STYLES,
     type PracticeAnswer,
     type WidgetKind,
     type Widgets,
-} from "../lib/content/widgets.ts";
-import { choice, toggle, valueIn, type Control } from "../lib/fields.ts";
-import type { MessageKey } from "../lib/messages.ts";
-import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../lib/types.ts";
-import { targetOf } from "../lib/links.ts";
-import { hasVietnamese } from "../lib/text.ts";
-import type { StudioKey } from "./messages.ts";
+} from "../../lib/content/widgets.ts";
+import { choice, toggle, valueIn, type Control } from "../../lib/fields.ts";
+import type { MessageKey } from "../../lib/messages.ts";
+import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../../lib/types.ts";
+import { targetOf } from "../../lib/links.ts";
+import { hasVietnamese } from "../../lib/text.ts";
+import type { StudioKey } from "../messages.ts";
 import { isFields, isLink } from "./safe.ts";
 
 interface Common {

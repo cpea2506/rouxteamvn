@@ -12,7 +12,7 @@ import {
 } from "../../lib/content/types.ts";
 import { flat } from "../../lib/content/figures.ts";
 import { LOCALES, SOURCE, TRANSLATIONS, localized, type Locale } from "../../lib/types.ts";
-import { extrasOf, type CubeBlock, type Lesson, type LessonBlock, type Words } from "../lessons.ts";
+import { extrasOf, type CubeBlock, type Lesson, type LessonBlock, type Words } from "./lessons.ts";
 
 /** What is stored of a lesson. Its address and version are columns of their own. */
 export type Stored = Omit<Lesson, "path" | "version">;

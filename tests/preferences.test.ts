@@ -13,7 +13,7 @@ import {
     joinedChoices,
     preferencesFrom,
     withChoices,
-} from "../src/studio/preferences.ts";
+} from "../src/studio/shared/preferences.ts";
 import { ACTIONS, SHORTCUTS, clashOf, comboOf, shortcutsFrom } from "../src/studio/shortcuts.ts";
 
 const press = (key: string, held: Partial<KeyboardEvent> = {}, code = "") => ({

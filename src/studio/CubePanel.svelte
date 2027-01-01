@@ -34,7 +34,7 @@
         type Scope,
         type Tool,
     } from "./draft.ts";
-    import type { CubeBlock } from "./lessons.ts";
+    import type { CubeBlock } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import { CUBE_TABS, panel } from "./panel.svelte.ts";
     import { own } from "./preferences.svelte.ts";

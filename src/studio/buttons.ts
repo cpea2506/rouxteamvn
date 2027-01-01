@@ -4,7 +4,7 @@ import { type Command, NodeSelection } from "prosemirror-state";
 import type { ButtonLink, Widgets } from "../lib/content/widgets.ts";
 import { blockAt, insertAfter, setAttrs } from "./blocks.ts";
 import { nodes } from "./schema.ts";
-import { WIDGETS, tidiedAll } from "./settings.ts";
+import { WIDGETS, tidiedAll } from "./shared/forms.ts";
 
 type Row = Widgets["buttons"];
 

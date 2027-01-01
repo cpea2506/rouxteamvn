@@ -45,7 +45,8 @@
     import "./editor.scss";
     import { drawRest } from "./filling.ts";
     import { closeIntro, startIntro, stopOf } from "./intro.svelte.ts";
-    import { HOME, sitePathOf, store, type Beginning, type Person } from "./lessons.ts";
+    import { store, type Beginning } from "./client.ts";
+    import { HOME, sitePathOf, type Person } from "./shared/lessons.ts";
     import { addEmbed, addPictures, type Target } from "./media.ts";
     import { say } from "./messages.ts";
     import { nameOfBlock } from "./naming.ts";

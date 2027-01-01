@@ -4,7 +4,7 @@ import type { Settings } from "../../src/lib/content/settings.ts";
 import type { PageBundle, TranslatedSite } from "../../src/lib/content/translations.ts";
 import type { Page, SearchEntry, Site, SiteIndex } from "../../src/lib/content/types.ts";
 import { LOCALES, SOURCE, TRANSLATIONS, localized, type Localized } from "../../src/lib/types.ts";
-import { HOME } from "../../src/studio/lessons.ts";
+import { HOME } from "../../src/studio/shared/lessons.ts";
 import { leadsOf } from "./site-index.ts";
 import { translatedSite } from "./translations.ts";
 

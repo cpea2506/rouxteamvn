@@ -1,7 +1,7 @@
 // Keeps what readers report about a page until somebody in Studio has dealt with it.
 import { MAX_REPORT, type NewReport } from "../../lib/report.ts";
 import { LOCALES } from "../../lib/types.ts";
-import { HOME, StudioError, type Report } from "../lessons.ts";
+import { HOME, StudioError, type Report } from "../shared/lessons.ts";
 import type { Database } from "./drafts.ts";
 import { countTry } from "./tries.ts";
 

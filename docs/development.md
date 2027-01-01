@@ -71,7 +71,7 @@ STUDIO_FILE="$(mktemp -d)/studio.sqlite" PORT=3190 SITE_PORT=3090 bun run studio
 | `src/lib/widgets/`    | Parts of a page with a form in Studio, such as practice    |
 | `src/styles/`         | Colours, sizes, motion and everything two components share |
 | `src/service-worker/` | Keeps opened pages for reading offline                     |
-| `src/studio/`         | The lesson editor, with its server in `server/`            |
+| `src/studio/`         | The editor, its server in `server/`, both use `shared/`    |
 | `studio/`             | The pages of the editor, an app of its own in SvelteKit    |
 | `scripts/`            | Building, checking and publishing                          |
 | `migrations/`         | The tables of the database                                 |

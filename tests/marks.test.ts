@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { sampleLessons } from "../scripts/content/sample.ts";
 import type { Run } from "../src/lib/content/types.ts";
 import { outdatedBetween } from "../src/studio/changes.ts";
-import type { LessonBlock } from "../src/studio/lessons.ts";
+import type { LessonBlock } from "../src/studio/shared/lessons.ts";
 import { markedBlocks, markedRuns } from "../src/studio/marks.ts";
 
 const read = (runs: Run[]): string =>

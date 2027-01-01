@@ -7,7 +7,7 @@
     import Menu from "../lib/Menu.svelte";
     import { toneOf } from "./company.ts";
     import { addressOf, ownPageAt } from "./addresses.ts";
-    import type { Colleague, Me } from "./lessons.ts";
+    import type { Colleague, Me } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {

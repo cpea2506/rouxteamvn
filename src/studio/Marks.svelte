@@ -22,7 +22,7 @@
         toggled,
     } from "./draft.ts";
     import { say } from "./messages.ts";
-    import { ARROW } from "./settings.ts";
+    import { ARROW } from "./shared/forms.ts";
     import Segments from "../lib/Segments.svelte";
 
     interface Props {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { STILL, arrivalOf, type Motion } from "../src/lib/content/motion.ts";
-import { MOTION, tidiedAll } from "../src/studio/settings.ts";
+import { MOTION, tidiedAll } from "../src/studio/shared/forms.ts";
 
 const move: Motion = { ...STILL, kind: "move" };
 

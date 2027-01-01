@@ -1,6 +1,6 @@
 <script lang="ts">
     import WaitingPage from "./WaitingPage.svelte";
-    import { MAX_TASK, type Task } from "./lessons.ts";
+    import { MAX_TASK, type Task } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import { shell } from "./shell.ts";
 

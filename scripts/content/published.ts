@@ -1,12 +1,12 @@
 // Holds the published lessons on this computer, which the site is built from.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { bundleOf, type Stored } from "../../src/studio/shared/pages.ts";
-import { SETTINGS, tidiedAll } from "../../src/studio/settings.ts";
+import { SETTINGS, tidiedAll } from "../../src/studio/shared/forms.ts";
 import { upgraded, withMenu } from "../../src/studio/shared/upgrade.ts";
 import { SETTING_NAMES, type SettingName, type Settings } from "../../src/lib/content/settings.ts";
 import type { PageBundle } from "../../src/lib/content/translations.ts";
 import { totalsOf, type Totals } from "../../src/lib/content/values.ts";
-import { sitePathOf } from "../../src/studio/lessons.ts";
+import { sitePathOf } from "../../src/studio/shared/lessons.ts";
 
 const FOLDER = new URL("../../content/published/", import.meta.url);
 const LESSONS = new URL("lessons.json", FOLDER);

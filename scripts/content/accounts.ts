@@ -1,6 +1,6 @@
 // Finds out which accounts made on this computer the database on the web does not have yet.
 import type { Database as Sqlite } from "bun:sqlite";
-import type { Role } from "../../src/studio/lessons.ts";
+import type { Role } from "../../src/studio/shared/lessons.ts";
 
 /** An account with what its password is checked against, which nobody can turn back into the password. */
 interface Account {

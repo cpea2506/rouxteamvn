@@ -5,8 +5,8 @@
     import ChangeList from "./ChangeList.svelte";
     import PreviewDialog from "./PreviewDialog.svelte";
     import { copiesOf } from "./copies.ts";
-    import type { PageLink, Setting } from "./lessons.ts";
-    import { SETTINGS, changesIn } from "./settings.ts";
+    import type { PageLink, Setting } from "./shared/lessons.ts";
+    import { SETTINGS, changesIn } from "./shared/forms.ts";
 
     interface Props {
         canPublish: boolean;

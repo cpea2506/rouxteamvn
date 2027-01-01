@@ -24,10 +24,10 @@ import { PLACEHOLDER } from "../lib/content/values.ts";
 import type { WidgetKind } from "../lib/content/widgets.ts";
 import { BUTTON_FIELDS } from "./buttons.ts";
 import { CORNERS, SCOPES, draftOf, fieldsOf, type CubeDraft } from "./draft.ts";
-import type { CubeBlock, LessonBlock } from "./lessons.ts";
+import type { CubeBlock, LessonBlock } from "./shared/lessons.ts";
 import type { StudioKey } from "./messages.ts";
 import { NAMES, type Topic } from "./topics.ts";
-import { ARROW, CREDITS, MOTION, SETTINGS, WIDGETS, tidiedAll, type Field, type Fields } from "./settings.ts";
+import { ARROW, CREDITS, MOTION, SETTINGS, WIDGETS, tidiedAll, type Field, type Fields } from "./shared/forms.ts";
 
 /** Set for what only administrators can do, which nobody else is told about. */
 interface Audience {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import Icon from "../lib/Icon.svelte";
-    import { MAX_NAME, type Me } from "./lessons.ts";
+    import { MAX_NAME, type Me } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import { MIN_PASSWORD, isWeak, newPassword } from "./shared/password.ts";
 

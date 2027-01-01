@@ -1,6 +1,6 @@
 // Serves the lesson editor beside the site, with the lessons in a database on this computer. `--sign-in` asks for
 // an address and a password, as Studio on the web does.
-import { StudioError } from "../src/studio/lessons.ts";
+import { StudioError } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { openLocal, publishedIn } from "./content/local-database.ts";
 import { sampleReaders } from "./content/sample-readers.ts";

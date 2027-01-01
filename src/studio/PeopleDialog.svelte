@@ -8,7 +8,7 @@
     import { calledBy } from "../lib/text.ts";
     import Avatar from "./Avatar.svelte";
     import Menu from "../lib/Menu.svelte";
-    import { MAX_NAME, ROLES, type Member, type Person, type PersonChange, type Role } from "./lessons.ts";
+    import { MAX_NAME, ROLES, type Member, type Person, type PersonChange, type Role } from "./shared/lessons.ts";
     import { say } from "./messages.ts";
     import { MIN_PASSWORD, isWeak, newPassword } from "./shared/password.ts";
 

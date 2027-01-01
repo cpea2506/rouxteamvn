@@ -15,7 +15,7 @@ import { draftOf, newCube, type CubeDraft } from "./draft.ts";
 import { drawRest, fill } from "./filling.ts";
 import { hints } from "./hints.ts";
 import { keepOriginals, nameHeadings, showBlocks, writtenIn } from "./incoming.ts";
-import { EXTRAS, extrasOf, type Lesson, type SaveResult } from "./lessons.ts";
+import { EXTRAS, extrasOf, type Lesson, type SaveResult } from "./shared/lessons.ts";
 import { say } from "./messages.ts";
 import { chosenOf, focusAlg, focusButton, panel } from "./panel.svelte.ts";
 import { cubeIds, cubePrefixOf, nextId, pluginsOf, writeBelow } from "./plugins.ts";
@@ -508,7 +508,7 @@ export class LessonEditor {
         for (const name of EXTRAS) {
             const own = mine[name];
 
-            // A space at the end of what is being typed is not kept, and must not be taken away here.
+            // A space at the end is not kept, but must stay while somebody types.
             if (stable(now[name]) !== stable(typeof own === "string" ? own.trim() || undefined : own)) {
                 tr.setDocAttribute(name, now[name] ?? nodes.doc.spec.attrs?.[name]?.default);
             }

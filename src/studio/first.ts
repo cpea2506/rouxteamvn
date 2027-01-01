@@ -2,7 +2,7 @@
 import { flat } from "../lib/content/figures.ts";
 import { LOCALES, type Localized } from "../lib/types.ts";
 import { draftOf, type CubeDraft } from "./draft.ts";
-import type { Lesson } from "./lessons.ts";
+import type { Lesson } from "./shared/lessons.ts";
 
 /** What somebody has made so far, and what they did with it. */
 export interface Trial {

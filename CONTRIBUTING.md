@@ -50,7 +50,7 @@ Tests cover edge cases only, such as a limit, a refusal, a failure, old data or 
 - Code draws and the database decides. Page texts, links, colours and which lesson a page uses are set in Studio,
   never in code. Only the name, description and footer lines of the site are in `src/lib/identity.ts`.
 - Every page is a list of blocks, the home page too. A new kind of part needs its data in
-  `src/lib/content/widgets.ts`, its component in `src/lib/widgets/` and its fields in `src/studio/settings.ts`,
+  `src/lib/content/widgets.ts`, its component in `src/lib/widgets/` and its fields in `src/studio/shared/forms.ts`,
   which the form and the checks both follow.
 - A cube stores a scramble and moves, never a drawn position. Without a scramble it is solved.
 - `verify` prints known `WARN` lines and still passes. New ones need a look.

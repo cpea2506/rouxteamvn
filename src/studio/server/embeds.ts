@@ -1,6 +1,6 @@
 // Finds out whether a website lets a lesson show it, which only a server can read.
-import { StudioError } from "../lessons.ts";
-import { isEmbed } from "../safe.ts";
+import { StudioError } from "../shared/lessons.ts";
+import { isEmbed } from "../shared/safe.ts";
 
 /** Longest wait for a website, in milliseconds. */
 const PATIENCE = 8000;

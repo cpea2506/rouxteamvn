@@ -4,7 +4,7 @@
     import { i18n } from "../lib/i18n.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
     import StatsShares from "./StatsShares.svelte";
-    import { OTHER, SPANS, type Readers, type Share, type Span } from "./lessons.ts";
+    import { OTHER, SPANS, type Readers, type Share, type Span } from "./shared/lessons.ts";
     import { say, type StudioKey } from "./messages.ts";
 
     interface Props {

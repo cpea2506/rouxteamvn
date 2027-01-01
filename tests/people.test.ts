@@ -2,7 +2,16 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { publishedIn, type LocalDatabase } from "../scripts/content/local-database.ts";
 import { samplePictures } from "../scripts/content/sample.ts";
-import type { Beat, Company, Lesson, LessonLink, Me, Member, PersonChange, SaveResult } from "../src/studio/lessons.ts";
+import type {
+    Beat,
+    Company,
+    Lesson,
+    LessonLink,
+    Me,
+    Member,
+    PersonChange,
+    SaveResult,
+} from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { heard } from "../src/studio/server/presence.ts";
 import { creditsOf } from "../src/studio/shared/pages.ts";

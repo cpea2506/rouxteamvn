@@ -7,13 +7,11 @@ import { wakeSound } from "../lib/sound.svelte.ts";
 import { SOURCE, localized, type Localized } from "../lib/types.ts";
 import { LessonEditor } from "./editor.svelte.ts";
 import { type Alert, alertOf, attempt, isHalfWritten, isPassing, isShut, isUnsettling, textOf } from "./failures.ts";
+import { begin, store, type Beginning } from "./client.ts";
 import {
     StudioError,
-    begin,
     parentOf,
     sitePathOf,
-    store,
-    type Beginning,
     type Copies,
     type LessonLink,
     type LessonStats,
@@ -26,7 +24,7 @@ import {
     type PersonChange,
     type SettingLink,
     type Span,
-} from "./lessons.ts";
+} from "./shared/lessons.ts";
 import { placeIn } from "./company.ts";
 import { OWN_PAGES, ownPageAt } from "./addresses.ts";
 import { startIntro } from "./intro.svelte.ts";

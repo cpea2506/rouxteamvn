@@ -4,9 +4,9 @@
     import { said } from "../lib/i18n.svelte.ts";
     import EntryList from "./EntryList.svelte";
     import SettingFields from "./SettingFields.svelte";
-    import { store } from "./lessons.ts";
+    import { store } from "./client.ts";
     import { say } from "./messages.ts";
-    import { ANSWER, tidiedAll } from "./settings.ts";
+    import { ANSWER, tidiedAll } from "./shared/forms.ts";
     import { bundleOf } from "./shared/pages.ts";
 
     interface Props {

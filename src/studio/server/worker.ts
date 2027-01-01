@@ -1,5 +1,5 @@
 // Runs Studio on the web. Its page is there for everybody, and every request for data needs a sign-in.
-import { StudioError } from "../lessons.ts";
+import { StudioError } from "../shared/lessons.ts";
 import { answer } from "./api.ts";
 import { backUp, type Store } from "./backup.ts";
 import type { Database } from "./drafts.ts";

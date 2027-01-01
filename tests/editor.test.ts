@@ -5,7 +5,7 @@ import { TextSelection, type EditorState, type Transaction } from "prosemirror-s
 import type { EditorView } from "prosemirror-view";
 import type { Locale } from "../src/lib/types.ts";
 import type { LessonEditor } from "../src/studio/editor.svelte.ts";
-import type { Lesson, LessonBlock } from "../src/studio/lessons.ts";
+import type { Lesson, LessonBlock } from "../src/studio/shared/lessons.ts";
 import { startBrowser, stopBrowser } from "./browser.ts";
 
 const run = (value: string) => [{ text: value }];

@@ -12,10 +12,17 @@ import { SETTING_NAMES, type SiteContent } from "../src/lib/content/settings.ts"
 import type { WidgetKind, Widgets } from "../src/lib/content/widgets.ts";
 import type { Page, Run } from "../src/lib/content/types.ts";
 import { answersIn, trainerCasesOf } from "../src/lib/content/trainer.ts";
-import type { Lesson, LessonBlock, LessonLink, SaveResult, Setting, SettingLink } from "../src/studio/lessons.ts";
+import type {
+    Lesson,
+    LessonBlock,
+    LessonLink,
+    SaveResult,
+    Setting,
+    SettingLink,
+} from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { bundleOf, headingOf } from "../src/studio/shared/pages.ts";
-import { SETTINGS, WIDGETS, pagesIn, tidiedAll } from "../src/studio/settings.ts";
+import { SETTINGS, WIDGETS, pagesIn, tidiedAll } from "../src/studio/shared/forms.ts";
 import { openSample, sampleSeed } from "./sample-database.ts";
 
 const OWNER = "owner@example.com";

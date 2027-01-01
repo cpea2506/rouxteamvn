@@ -10,8 +10,9 @@ import {
     withChoices,
     type Following,
     type Preferences,
-} from "./preferences.ts";
-import { StudioError, store } from "./lessons.ts";
+} from "./shared/preferences.ts";
+import { store } from "./client.ts";
+import { StudioError } from "./shared/lessons.ts";
 import { SHORTCUTS, bindShortcuts, habits, keysIn, shortcutsFrom, type Action, type Shortcuts } from "./shortcuts.ts";
 
 const SHORTCUTS_KEY = "shortcuts";

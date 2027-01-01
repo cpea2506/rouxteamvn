@@ -27,7 +27,7 @@ import {
 import { indent } from "../src/studio/lists.ts";
 import { showBlocks } from "../src/studio/incoming.ts";
 import { blocksOf, documentOf, lacksTranslation, runsOf } from "../src/studio/document.ts";
-import type { CubeBlock, LessonBlock, Words } from "../src/studio/lessons.ts";
+import type { CubeBlock, LessonBlock, Words } from "../src/studio/shared/lessons.ts";
 import { cubePrefixOf, pluginsOf, writeAtEnd } from "../src/studio/plugins.ts";
 import { nodes } from "../src/studio/schema.ts";
 

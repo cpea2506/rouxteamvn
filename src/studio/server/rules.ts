@@ -34,7 +34,7 @@ import {
     type LessonItem,
     type LessonLink,
     type Words,
-} from "../lessons.ts";
+} from "../shared/lessons.ts";
 import {
     CREDITS,
     MOTION,
@@ -45,8 +45,8 @@ import {
     pagesIn,
     tidiedAll,
     type Fields,
-} from "../settings.ts";
-import { isColor, isEmbed, isId, isOneOf, isPictureFile, isRun, isWebAddress } from "../safe.ts";
+} from "../shared/forms.ts";
+import { isColor, isEmbed, isId, isOneOf, isPictureFile, isRun, isWebAddress } from "../shared/safe.ts";
 import { joinedText } from "../shared/merge.ts";
 import { bundleOf, headingOf, textIn, wordsIn, type Stored } from "../shared/pages.ts";
 import { upgraded } from "../shared/upgrade.ts";

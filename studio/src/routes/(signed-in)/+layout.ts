@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 import { alertOf, isShut, textOf } from "#studio/failures.ts";
-import { StudioError, begin } from "#studio/lessons.ts";
+import { begin } from "#studio/client.ts";
+import { StudioError } from "#studio/shared/lessons.ts";
 import type { LayoutLoad } from "./$types";
 
 export const load: LayoutLoad = async ({ fetch }) => {

@@ -35,7 +35,7 @@
     import { say, type StudioKey } from "./messages.ts";
     import { nameOf } from "./naming.ts";
     import { COLUMN_TABS, panel } from "./panel.svelte.ts";
-    import { MOTION } from "./settings.ts";
+    import { MOTION } from "./shared/forms.ts";
 
     interface Props {
         editor: LessonEditor;

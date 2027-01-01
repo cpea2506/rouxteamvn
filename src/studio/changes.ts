@@ -2,8 +2,8 @@
 import { plain } from "../lib/content/runs.ts";
 import { LOCALES, SOURCE, TRANSLATIONS, type Locale, type Localized } from "../lib/types.ts";
 import { flat } from "../lib/content/figures.ts";
-import type { CubeBlock, LessonBlock, WidgetBlock, Words } from "./lessons.ts";
-import { WIDGETS, leavesOf } from "./settings.ts";
+import type { CubeBlock, LessonBlock, WidgetBlock, Words } from "./shared/lessons.ts";
+import { WIDGETS, leavesOf } from "./shared/forms.ts";
 import { placesIn, stable } from "./shared/merge.ts";
 import { wordsIn as textsIn, type Stored } from "./shared/pages.ts";
 

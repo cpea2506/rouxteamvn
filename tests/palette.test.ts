@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { accentIn } from "../src/lib/accent.ts";
 import { HUES, hueOf, isReadable, shade } from "../src/lib/content/palette.ts";
-import { isColor } from "../src/studio/safe.ts";
+import { isColor } from "../src/studio/shared/safe.ts";
 
 const tokens = readFileSync(new URL("../src/styles/_tokens.scss", import.meta.url), "utf8");
 

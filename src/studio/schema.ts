@@ -13,8 +13,18 @@ import {
 import { columnsClass, columnsStyle, rowClasses } from "../lib/content/figures.ts";
 import { PLACEHOLDER, isSiteValue } from "../lib/content/values.ts";
 import { isWidgetKind } from "../lib/content/widgets.ts";
-import { isColor, isEmbed, isFields, isId, isLink, isOneOf, isPictureFile, isRun, isWebAddress } from "./safe.ts";
-import { MOTION, WIDGETS, hasWrongText } from "./settings.ts";
+import {
+    isColor,
+    isEmbed,
+    isFields,
+    isId,
+    isLink,
+    isOneOf,
+    isPictureFile,
+    isRun,
+    isWebAddress,
+} from "./shared/safe.ts";
+import { MOTION, WIDGETS, hasWrongText } from "./shared/forms.ts";
 import { SOURCE, isLocale, localized } from "../lib/types.ts";
 
 /** Marks a change that takes care of the translations itself. */

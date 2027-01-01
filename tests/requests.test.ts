@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { sampleLessons } from "../scripts/content/sample.ts";
-import { StudioError, type Company, type Failure } from "../src/studio/lessons.ts";
+import { StudioError, type Company, type Failure } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { SignIn } from "../src/studio/server/sign-in.ts";
 import { countTry, networkOf } from "../src/studio/server/tries.ts";

@@ -1,13 +1,13 @@
 // Lists what people can set for their own Studio. No page of the site ever holds any of it.
-import { choice, toggle, type Setting } from "../lib/fields.ts";
+import { choice, toggle, type Setting } from "../../lib/fields.ts";
 import {
     FACES,
     PREFERENCES as SHARED,
     changedFrom,
     preferencesIn,
     type Preferences as Shared,
-} from "../lib/preferences.ts";
-import type { StudioKey } from "./messages.ts";
+} from "../../lib/preferences.ts";
+import type { StudioKey } from "../messages.ts";
 
 export interface Preferences extends Shared {
     density: "roomy" | "compact";

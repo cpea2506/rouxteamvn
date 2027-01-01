@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { accountsIn, changesOf, newerThan, sqlFor, type Known } from "../scripts/content/accounts.ts";
 import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { samplePictures } from "../scripts/content/sample.ts";
-import type { Me, Member } from "../src/studio/lessons.ts";
+import type { Me, Member } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import type { Database as Racing } from "../src/studio/server/drafts.ts";
 import { SignIn, cookieOf } from "../src/studio/server/sign-in.ts";

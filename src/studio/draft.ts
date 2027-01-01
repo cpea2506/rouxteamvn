@@ -24,7 +24,7 @@ import { isMove, parseAlg, straight } from "../lib/cube/notation.ts";
 import { isSolvedBy } from "../lib/cube/solved.ts";
 import { STICKER_NAMES, slotOf, slotsOfPiece } from "../lib/cube/stickers.ts";
 import { DEFAULT_VIEW, MAX_PITCH } from "../lib/cube/view.ts";
-import type { CubeBlock } from "./lessons.ts";
+import type { CubeBlock } from "./shared/lessons.ts";
 
 export interface DraftAlg {
     /** What the card shows, which may hold a remark beside the moves. */

@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { STILL } from "../src/lib/content/motion.ts";
 import type { Run } from "../src/lib/content/types.ts";
-import type { LessonBlock } from "../src/studio/lessons.ts";
+import type { LessonBlock } from "../src/studio/shared/lessons.ts";
 import type { Stored } from "../src/studio/shared/pages.ts";
 import { upgraded } from "../src/studio/shared/upgrade.ts";
 

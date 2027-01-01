@@ -1,5 +1,5 @@
 // Makes up readers for Studio on this computer, where nobody is counted.
-import { DEVICES, type Device, type Readers, type Share, type Span } from "../../src/studio/lessons.ts";
+import { DEVICES, type Device, type Readers, type Share, type Span } from "../../src/studio/shared/lessons.ts";
 
 const COUNTRIES = { VN: 78, US: 8, AU: 4, JP: 3, DE: 3, TW: 2, SG: 2 };
 const BROWSERS = { Chrome: 52, Safari: 27, Edge: 9, Firefox: 7, "Samsung Internet": 5 };

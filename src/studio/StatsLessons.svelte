@@ -2,7 +2,7 @@
     import Icon from "../lib/Icon.svelte";
     import { i18n } from "../lib/i18n.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
-    import type { LessonLink, LessonStats } from "./lessons.ts";
+    import type { LessonLink, LessonStats } from "./shared/lessons.ts";
     import { say, type StudioKey } from "./messages.ts";
 
     interface Props {

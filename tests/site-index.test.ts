@@ -5,7 +5,7 @@ import { settingsOf, staleIn } from "../scripts/content/published.ts";
 import { sampleSettings } from "../scripts/content/sample.ts";
 import { SiteBuilder, buildNav, leadsOf } from "../scripts/content/site-index.ts";
 import type { NavNode, SearchEntry } from "../src/lib/content/types.ts";
-import type { CubeBlock, LessonBlock } from "../src/studio/lessons.ts";
+import type { CubeBlock, LessonBlock } from "../src/studio/shared/lessons.ts";
 import { bundleOf } from "../src/studio/shared/pages.ts";
 
 const cube = (id: string, title: string, enTitle: string, alg = "R U"): CubeBlock => ({
