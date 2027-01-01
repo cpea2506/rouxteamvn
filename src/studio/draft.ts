@@ -151,46 +151,6 @@ const colourOf = ({ size }: Pick<CubeDraft, "size">, sticker: number): Facelet =
 export const startOf = (draft: CubeDraft): Facelets =>
     stickersAt(draft, 0).map((sticker) => (draft.hidden.includes(sticker) ? null : colourOf(draft, sticker)));
 
-/** Where cubes start, as text to compare. A cube that changes has new fields, so none is ever out of date. */
-const starts = new WeakMap<CubeFields, string>();
-
-function startTextOf(fields: CubeFields): string {
-    let start = starts.get(fields);
-
-    if (start === undefined) {
-        const draft = draftOf(fields);
-
-        try {
-            const { yaw, pitch } = draft.camera;
-            // The same case from another side may have a name of its own.
-            const side = [Math.floor(yaw / 90), Math.sign(pitch)];
-
-            start = isSolvedBy(startOf(draft), "") ? "" : JSON.stringify([startOf(draft), draft.faded, side]);
-        } catch {
-            start = "";
-        }
-
-        starts.set(fields, start);
-    }
-
-    return start;
-}
-
-/** Returns the name of another cube that starts exactly like this one, so that one of the names is wrong. */
-export function twinOf(cube: CubeBlock, others: readonly CubeBlock[]): string | undefined {
-    const name = draftOf(cube.fields).title.trim();
-    const start = startTextOf(cube.fields);
-
-    if (!name || !start) {
-        return undefined;
-    }
-
-    return others
-        .filter(({ id, fields }) => id !== cube.id && startTextOf(fields) === start)
-        .map(({ fields }) => draftOf(fields).title.trim())
-        .find((other) => other && other !== name);
-}
-
 /** Returns the numbers of the algorithms that do not solve the cube, or of the last step. */
 export function unsolvedAlgs(draft: CubeDraft): number[] {
     const { algs, isStepped } = draft;

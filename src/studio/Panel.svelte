@@ -18,8 +18,8 @@
     import { findCube, setAttrs } from "./blocks.ts";
     import { rowOf } from "./buttons.ts";
     import { columnsOf } from "./columns.ts";
-    import { cubeOf, cubesIn, widgetOf } from "./document.ts";
-    import { MAX_TITLE, twinOf } from "./draft.ts";
+    import { cubeOf, widgetOf } from "./document.ts";
+    import { MAX_TITLE } from "./draft.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
     import type { Topic } from "./topics.ts";
     import type { LessonLink } from "./shared/lessons.ts";
@@ -61,7 +61,6 @@
     /** Stays when the cube is gone, since a field still asks for it in the moment it is taken away. */
     let last: typeof cube;
     const kept = $derived.by(() => (last = cube ?? last));
-    const twin = $derived(cube && twinOf(cube, cubesIn(editor.state.doc)));
 
     const widget = $derived(current && type === nodes.widget ? widgetOf(current.node) : undefined);
     /** Whether somebody chose a place, since a lesson opens with a cursor nobody sees. */
@@ -121,7 +120,7 @@
 {#if cube && kept}
     <!-- Stays on the page, so a line that is still wrong is kept while the columns around it are open. -->
     <div hidden={level !== "block"}>
-        {#key cube.id}<CubePanel cube={kept} {twin} onchange={(changes) => changeCube(kept.id, changes)} />{/key}
+        {#key cube.id}<CubePanel cube={kept} onchange={(changes) => changeCube(kept.id, changes)} />{/key}
     </div>
 {/if}
 

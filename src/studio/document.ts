@@ -211,19 +211,6 @@ export const children = (node: Node): Node[] => Array.from({ length: node.childC
 
 export const widgetOf = ({ attrs: { kind, data } }: Node) => ({ type: "widget", kind, data }) as WidgetBlock;
 
-/** Lists every cube of a lesson that is being edited. */
-export function cubesIn(doc: Node): CubeBlock[] {
-    const cubes: CubeBlock[] = [];
-
-    doc.descendants((node) => {
-        if (node.type === nodes.cube) {
-            cubes.push(cubeOf(node));
-        }
-    });
-
-    return cubes;
-}
-
 export const cubeOf = (node: Node): CubeBlock => ({ type: "cube", ...node.attrs }) as CubeBlock;
 
 const alignOf = ({ align }: Attrs) => (align ? { align } : {});

@@ -42,12 +42,10 @@
 
     interface Props {
         cube: CubeBlock;
-        /** Another cube of the page that starts the same way under another name. */
-        twin?: string;
         onchange: (changes: Partial<Pick<CubeBlock, "fields" | "titles">>) => void;
     }
 
-    let { cube, twin, onchange }: Props = $props();
+    let { cube, onchange }: Props = $props();
 
     /** How long a cube lies still before it counts as turned. */
     const SETTLE_MS = 200;
@@ -206,7 +204,6 @@
             onchange={(title) => change({ title })}
             ontranslate={(titles) => onchange({ titles })}
         />
-        {#if twin}<p class="note" role="status">{say("sameCase", { name: twin })}</p>{/if}
         <Scramble id={cube.id} {draft} onchange={change} />
     </div>
     <Algorithm id={cube.id} {draft} onchange={change} />
