@@ -23,7 +23,7 @@ $cover: #{"rgb(10 10 14 / 0.4)"};
     @return #{"oklch(from #{$color} 0.68 min(c, 0.17) h)"};
 }
 
-// Returns the ground of a section. A grey one gets less of it, or it would look switched off.
+// Returns the ground of a lesson. A grey one gets less of it, or it would look switched off.
 @function tint($color, $share) {
     @return #{"color-mix(in srgb, oklch(from #{$color} 0.68 min(c, 0.17) h / calc(0.35 + 6 * c)) #{$share}, var(--bg))"};
 }
@@ -802,7 +802,7 @@ $at-once: linear(0.01, 1);
     }
 }
 
-// One lesson in a list of them, with the colour of its section as `--accent`.
+// One lesson in a list of them, with its colour as `--accent`.
 @mixin lesson-link {
     display: flex;
     align-items: baseline;

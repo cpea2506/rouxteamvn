@@ -4,7 +4,7 @@
     import { pageIn } from "../lib/content/translations.ts";
     import { withValues, type Totals } from "../lib/content/values.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
-    import { sectionColor } from "../lib/sections.ts";
+    import { lessonColor } from "../lib/accent.ts";
     import type { WidgetSite } from "../lib/widgets/site.ts";
     import EmbedMenu from "./EmbedMenu.svelte";
     import LinkPopup from "./LinkPopup.svelte";
@@ -122,7 +122,7 @@
             {#if page}
                 <LessonText
                     page={hasTitle ? page : { ...page, layout: { hides: ["title"] } }}
-                    accent={sectionColor(undefined)}
+                    accent={lessonColor(undefined)}
                     pictureOf={(file) => ({ src: store.pictureUrl(file) })}
                 />
             {:else}

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { accentIn } from "../src/lib/accent.ts";
 import { HUES, hueOf, isReadable, shade } from "../src/lib/content/palette.ts";
 import { isColor } from "../src/studio/safe.ts";
 
@@ -95,6 +96,13 @@ describe("colours", () => {
             undefined,
         ]);
         expect(isReadable("#ffee00")).toBe(false);
+    });
+
+    test("a lesson without a colour takes the nearest one around it", () => {
+        const chosen: Record<string, string> = { lse: "green", "lse/eo": "#689730" };
+        const drawn = ["lse/eo/quick", "lse/ulur", "khac/subx"].map((path) => accentIn(path, (each) => chosen[each]));
+
+        expect(drawn).toEqual([shade("#689730")!, shade("green")!, "var(--ink)"]);
     });
 
     test("only hues and hex colours are kept", () => {

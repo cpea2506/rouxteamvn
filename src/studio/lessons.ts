@@ -59,7 +59,7 @@ export interface Lesson {
     banner: Localized<string>;
     /** What a shared link tells about the page, in the original language like the file that it leads to. */
     description?: string;
-    /** Colour of the section, on a main item of the menu that does not have the usual one. */
+    /** Colour of the lesson, where nothing means that of the lesson it is in. */
     color?: string;
     layout?: PageLayout;
     credits?: CreditsChoice;

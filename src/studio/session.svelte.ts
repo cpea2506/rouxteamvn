@@ -2,7 +2,7 @@ import { addressesOf, byLanguage } from "../lib/addresses.ts";
 import { isSettingName } from "../lib/content/settings.ts";
 import { i18n } from "../lib/i18n.svelte.ts";
 import { route } from "../lib/router.svelte.ts";
-import { sectionColor, sectionOf } from "../lib/sections.ts";
+import { accentIn } from "../lib/accent.ts";
 import { wakeSound } from "../lib/sound.svelte.ts";
 import { SOURCE, localized, type Localized } from "../lib/types.ts";
 import { LessonEditor } from "./editor.svelte.ts";
@@ -186,12 +186,10 @@ export class Session {
     };
 
     /** Reads the colour of the open lesson from the editor, where a new one shows before it is saved. */
-    readonly accentOf = (path: string): string => {
-        const root = sectionOf(path);
-        const saved = this.lessons.find((each) => each.path === root)?.color;
-
-        return sectionColor(root === this.editor.path ? this.editor.color : saved);
-    };
+    readonly accentOf = (path: string): string =>
+        accentIn(path, (each) =>
+            each === this.editor.path ? this.editor.color : this.lessons.find((other) => other.path === each)?.color,
+        );
 
     /**
      * Does some work once all that was asked for before is done, so nothing may ask for more from inside.

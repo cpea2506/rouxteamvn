@@ -61,7 +61,10 @@
         {#if inside.length && shows("pager")}
             <nav class="inside" aria-label={t("lessonsIn", { name: page.title })}>
                 {#each inside as { path, title } (path)}
-                    <a href={href(shownAt(path))}>{title} <Icon name="arrow-right" size={18} /></a>
+                    <a href={href(shownAt(path))} style:--accent={accentOf(path)}>
+                        {title}
+                        <Icon name="arrow-right" size={18} />
+                    </a>
                 {/each}
             </nav>
         {/if}
@@ -73,13 +76,17 @@
         {#if shows("pager")}
             <nav class="pager" aria-label={t("pager")}>
                 {#if around.previous}
-                    <a class="previous" href={href(around.previous.path)}>
+                    <a
+                        class="previous"
+                        href={href(around.previous.path)}
+                        style:--accent={accentOf(around.previous.path)}
+                    >
                         <span class="hint"><Icon name="arrow-left" size={16} /> {t("previousPage")}</span>
                         <strong>{around.previous.title}</strong>
                     </a>
                 {:else}<span></span>{/if}
                 {#if around.next}
-                    <a class="next" href={href(around.next.path)}>
+                    <a class="next" href={href(around.next.path)} style:--accent={accentOf(around.next.path)}>
                         <span class="hint">{t("nextPage")} <Icon name="arrow-right" size={16} /></span>
                         <strong>{around.next.title}</strong>
                     </a>
@@ -92,7 +99,7 @@
 <style lang="scss">
     @use "mixins" as *;
 
-    // The colour of the section runs to every edge of the page, which cuts it off.
+    // The colour of the lesson runs to every edge of the page, which cuts it off.
     :global(article > header) {
         --muted: var(--muted-on-glass);
 
@@ -157,6 +164,10 @@
             align-items: center;
             justify-content: space-between;
             font-weight: 600;
+
+            :global(svg) {
+                color: var(--accent);
+            }
         }
     }
 

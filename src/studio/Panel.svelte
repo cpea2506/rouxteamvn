@@ -111,8 +111,6 @@
             editor.run(setAttrs(found.pos, changes), false);
         }
     }
-
-    const isSection = $derived(!editor.path.includes("/"));
 </script>
 
 {#if level}
@@ -220,16 +218,14 @@
                     </label>
                     <p class="note" id="share-text">{say("shareTextHelp")}</p>
                 {/if}
-                {#if isSection}
-                    <div class="head">
-                        <p class="note">{say("sectionColor")}</p>
-                        <ColorPick
-                            label={say("sectionColor")}
-                            value={editor.color}
-                            onpick={(color) => editor.setColor(color)}
-                        />
-                    </div>
-                {/if}
+                <div class="head">
+                    <p class="note">{say("lessonColor")}</p>
+                    <ColorPick
+                        label={say("lessonColor")}
+                        value={editor.color}
+                        onpick={(color) => editor.setColor(color)}
+                    />
+                </div>
                 {#if canRemove}
                     <!-- The reason is on the wrapper, since a button that is off shows none. -->
                     <span class="remove" data-tip={isFixed ? say("isFixed") : undefined}>

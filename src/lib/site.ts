@@ -1,6 +1,7 @@
 import { goto } from "$app/navigation";
 import indexData from "../content/app/index.json";
 import { PAGES, SEARCH } from "../content/app/pages.ts";
+import { accentIn } from "./accent.ts";
 import { pageIn, type PageBundle } from "./content/translations.ts";
 import { trainerCasesOf, type TrainerCase } from "./content/trainer.ts";
 import type { PracticeSet } from "./content/widgets.ts";
@@ -9,7 +10,6 @@ import { i18n, keepLocale } from "./i18n.svelte.ts";
 import { nameAddresses, placed, route } from "./router.svelte.ts";
 import { figuresIn } from "./content/figures.ts";
 import type { SavedCubes } from "./widgets/site.ts";
-import { sectionColor, sectionOf } from "./sections.ts";
 import { SOURCE, localized, type Locale, type Localized } from "./types.ts";
 
 const index = indexData as unknown as SiteIndex;
@@ -141,8 +141,7 @@ export function ancestors(path: string): NavNode[] {
     return result;
 }
 
-/** Returns the colour of the section a page belongs to. */
-export const accentOf = (path: string): string => sectionColor(index.colors[sectionOf(path)]);
+export const accentOf = (path: string): string => accentIn(path, (each) => index.colors[each]);
 
 /** Loads the cubes with these ids by page. The language is read first, so an effect runs again with it. */
 export async function loadCubes(ids: ReadonlySet<string>): Promise<SavedCubes[]> {

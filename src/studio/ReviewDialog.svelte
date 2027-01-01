@@ -6,7 +6,7 @@
     import { pageIn } from "../lib/content/translations.ts";
     import { withValues, type Totals } from "../lib/content/values.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
-    import { sectionColor } from "../lib/sections.ts";
+    import { lessonColor } from "../lib/accent.ts";
     import ChangeList from "./ChangeList.svelte";
     import PreviewDialog from "./PreviewDialog.svelte";
     import { changesBetween, outdatedBetween } from "./changes.ts";
@@ -178,10 +178,10 @@
         {#if marked && hasSummary}
             <div class="summary">
                 {#if isRecoloured}
-                    <p class="colors" data-tip={say("sectionColor")}>
-                        <span style:background={sectionColor(live?.color)}></span>
+                    <p class="colors" data-tip={say("lessonColor")}>
+                        <span style:background={lessonColor(live?.color)}></span>
                         <Icon name="arrow-right" size={16} />
-                        <span style:background={sectionColor(lesson?.color)}></span>
+                        <span style:background={lessonColor(lesson?.color)}></span>
                     </p>
                 {/if}
                 <ChangeList {changes} />

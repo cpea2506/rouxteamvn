@@ -217,7 +217,7 @@ export interface Page {
     banner: string;
     /** What a shared link tells about the page, where nothing means its first lines. */
     description?: string;
-    /** Colour of the section, on a main item of the menu that does not have the usual one. */
+    /** Colour of the lesson, where nothing means that of the lesson it is in. */
     color?: string;
     layout?: PageLayout;
     credits?: Credits;
@@ -251,7 +251,7 @@ export interface SiteIndex {
     titles: Localized<Record<string, string>>;
     /** Where each page is on the site, by its path. */
     addresses: Addresses;
-    /** Colours chosen for sections, by the path of their main item. */
+    /** Colours chosen for lessons, by their paths. */
     colors: Record<string, string>;
     /** The page that shows what a reader marked, if there is one. */
     favourites?: string;

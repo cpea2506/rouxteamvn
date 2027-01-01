@@ -3,7 +3,7 @@
     import { tick, untrack } from "svelte";
     import type { IconName } from "../lib/Icon.svelte";
     import { i18n, said } from "../lib/i18n.svelte.ts";
-    import { sectionColor } from "../lib/sections.ts";
+    import { lessonColor } from "../lib/accent.ts";
     import { localized } from "../lib/types.ts";
     import { OWN_PAGES } from "./addresses.ts";
     import Bench from "./Bench.svelte";
@@ -174,7 +174,7 @@
     });
 </script>
 
-<div class="guide" style:--accent={sectionColor(undefined)}>
+<div class="guide" style:--accent={lessonColor(undefined)}>
     <TopicNav label={say("guide")} base={OWN_PAGES.guide} {chapters} current={entry ? slugOf(entry.id) : FIRST} />
 
     <div class="topic">

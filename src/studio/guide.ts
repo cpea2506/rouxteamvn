@@ -1107,11 +1107,11 @@ export const ENTRIES: Entry[] = [
                     ),
                 },
                 {
-                    label: "sectionColor",
+                    label: "lessonColor",
                     values: ["moreColors", "ownColor"],
                     about: w(
-                        "Chỉ có ở mục chính. Các bài con dùng chung màu đó.",
-                        "Main items only. Lessons inside share it.",
+                        "Bài con chưa có màu riêng thì dùng màu của bài chứa nó.",
+                        "A lesson inside without its own takes the colour of the one around it.",
                     ),
                 },
             ),

@@ -13,7 +13,7 @@
 
     interface Props {
         page: Page;
-        /** Colour of the section the page belongs to. */
+        /** Colour of the lesson. */
         accent: string;
         /** Where a picture is, with its size when that is known before it loads. */
         pictureOf: (file: string) => { src: string; width?: number; height?: number } | undefined;
