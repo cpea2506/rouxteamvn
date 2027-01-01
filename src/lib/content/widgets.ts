@@ -18,6 +18,10 @@ export interface PracticeSet {
     name: Localized<string>;
     question: Localized<string>;
     groups: PracticeAnswer[];
+    /** Whether faded and grey stickers and arrows wait for the answer, which they would give away. */
+    hidesMarks: boolean;
+    /** Moves that bring other pieces to a case and leave it the same, such as `U M2`. */
+    mix: string;
 }
 
 /** What practice says, where the words of the site stand in for an empty text. */

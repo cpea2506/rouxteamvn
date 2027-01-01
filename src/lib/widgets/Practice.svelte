@@ -9,8 +9,7 @@
     import { playedAlg } from "../content/algtext.ts";
     import type { PracticeAnswer, PracticeSet, Widgets } from "../content/widgets.ts";
     import { said, t } from "../i18n.svelte.ts";
-    import { lookOf } from "../cube/snapshot.ts";
-    import { Round, poolsOf, type Pool, type TrainerCase } from "../content/trainer.ts";
+    import { Round, looksOf, poolsOf, type Pool, type TrainerCase } from "../content/trainer.ts";
     import { favourites, learned } from "../reader-marks.svelte.ts";
     import { href } from "../router.svelte.ts";
     import { readSaved, save } from "../storage.ts";
@@ -43,20 +42,29 @@
     let options = $state<HTMLDivElement>();
     let board = $state<HTMLElement>();
     let current = $state.raw<TrainerCase>();
+    let looks = $state.raw<ReturnType<typeof looksOf>>();
     let answer = $state("");
     let streak = $state(0);
     let best = $state(0);
 
     let chosen = $state(0);
     const set = $derived<PracticeSet | undefined>(sets[chosen] ?? sets[0]);
+
     /** What the questions are made from. The words around them can change without a new round. */
-    const topic = $derived(set && JSON.stringify([set.source, set.groups.map(({ name }) => name)]));
+    const topic = $derived(
+        set && JSON.stringify([set.source, set.hidesMarks, set.mix, set.groups.map(({ name }) => name)]),
+    );
+
+    function ask(next: TrainerCase | undefined): void {
+        current = next;
+        looks = next && set && looksOf(next.figure, set);
+        answer = "";
+    }
 
     function begin(): void {
         streak = 0;
-        answer = "";
         round = new Round(pools.get(pool) ?? cases);
-        current = round.next();
+        ask(round.next());
     }
 
     function choosePool(next: Pool): void {
@@ -71,7 +79,7 @@
 
         best = of ? bestOf(of) : 0;
         round = undefined;
-        current = undefined;
+        ask(undefined);
         hasFailed = false;
 
         if (of) {
@@ -111,7 +119,7 @@
             : said(wrong).replaceAll("{answer}", name) || t("trainerWrong", { answer: name });
     });
 
-    const look = $derived(current && lookOf(current.figure));
+    const look = $derived(looks?.[isAnswered ? "answer" : "question"]);
 
     /** The best way to solve the case, which would give the answer away before there is one. */
     const solution = $derived.by(() => {
@@ -155,8 +163,7 @@
     }
 
     function next(): void {
-        current = round?.next(current);
-        answer = "";
+        ask(round?.next(current));
 
         // A small phone may have scrolled past the cube to reach the answers.
         if (board && board.getBoundingClientRect().top < 0) {

@@ -1,5 +1,7 @@
-import { expect, test } from "bun:test";
-import { Round, poolsOf, type TrainerCase } from "../src/lib/content/trainer.ts";
+import { describe, expect, test } from "bun:test";
+import { buildFigure } from "../src/lib/content/case.ts";
+import { slotOf } from "../src/lib/cube/stickers.ts";
+import { Round, looksOf, poolsOf, type TrainerCase } from "../src/lib/content/trainer.ts";
 
 const CASES = ["a", "b", "c", "d", "e", "f"];
 
@@ -47,4 +49,46 @@ test("only choices that ask something else than all cases are offered", () => {
     expect(offered("", "")).toEqual(["all"]);
     expect(offered("a", "b")).toEqual(["all", "unlearned", "favourite"]);
     expect(offered("ab", "ab")).toEqual(["all"]);
+});
+
+describe("a cube that is asked about", () => {
+    const EDGES = ["UF", "UB", "UL", "UR", "DF", "DB"].map((name) => slotOf(name));
+    const MARKED = { alg: "M' U' M'", scramble: "U M' U' M", faded: [0, 1], hide: ["UFR"] };
+
+    const looks = (spec: Parameters<typeof buildFigure>[1], mix: string, random?: () => number) =>
+        looksOf({ type: "figure", ...buildFigure("a", spec) }, { hidesMarks: true, mix }, random);
+
+    test("keeps its flipped edges where they are, whatever other pieces are there", () => {
+        const flipped = ({ question }: ReturnType<typeof looksOf>) =>
+            EDGES.map((slot) => !["U", "D"].includes(question.initial[slot]!));
+
+        const mixed = Array.from({ length: 50 }, () => looks(MARKED, "U M2"));
+
+        expect(flipped(looks(MARKED, ""))).toEqual([true, false, true, true, true, false]);
+        expect(new Set(mixed.map((each) => flipped(each).join())).size).toBe(1);
+        expect(new Set(mixed.map(({ question }) => question.initial.join())).size).toBeGreaterThan(20);
+    });
+
+    test("shows its marks only with the answer", () => {
+        const { question, answer } = looks(MARKED, "U M2");
+        const greys = answer.initial.flatMap((face, slot) => (face ? [] : [slot]));
+
+        expect(question.initial).not.toContain(null);
+        expect([question.faded, answer.faded]).toEqual([undefined, [0, 1]]);
+        expect(greys).toHaveLength(1);
+        expect(question.initial.filter((_, slot) => !greys.includes(slot))).toEqual(
+            answer.initial.filter((_, slot) => !greys.includes(slot)),
+        );
+    });
+
+    test("stays as it is when its page does not tell the scramble", () => {
+        const { question, answer } = looks({ ...MARKED, hidesScramble: true }, "U M2");
+
+        expect(question.initial).toEqual(answer.initial);
+        expect(question.faded).toBeUndefined();
+    });
+
+    test("leaves out a move that its size does not have", () => {
+        expect(looks(MARKED, "Rr", () => 0.9)).toEqual(looks(MARKED, ""));
+    });
 });

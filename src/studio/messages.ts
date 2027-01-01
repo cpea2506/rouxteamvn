@@ -401,6 +401,11 @@ const vi = {
     goalLeast: "Dễ nhất (số bước)",
     goalMost: "Khó nhất (số bước)",
     question: "Câu hỏi",
+    hidesMarks: "Chỉ làm mờ và tô xám sau khi trả lời",
+    hidesMarksHelp: "Lúc hỏi, rubik hiện đủ màu. Trả lời xong mới hiện như trong bài, kể cả mũi tên.",
+    mix: "Các bước xoay để đổi hình",
+    mixHelp:
+        "Mỗi lần hỏi, trang xoay ngẫu nhiên các bước này trước scramble để ra hình khác. Chọn các bước giữ nguyên trường hợp, ví dụ U M2 với EO.",
     setName: "Tên bộ câu hỏi",
     setNameHelp: "Chỉ hiện khi có từ hai bộ câu hỏi trở lên. Để trống thì trang dùng tên bài.",
     rightAnswer: "Lời nhắn khi trả lời đúng",
@@ -1030,6 +1035,11 @@ const en: Record<StudioKey, string> = {
     goalLeast: "Easiest (number of moves)",
     goalMost: "Hardest (number of moves)",
     question: "Question",
+    hidesMarks: "Only fade and grey out after the answer",
+    hidesMarksHelp: "The question shows every colour. The answer shows the cube as in the lesson, arrows included.",
+    mix: "Moves that vary the cube",
+    mixHelp:
+        "Each question does these at random before the scramble, so the cube looks different every time. Choose moves that keep the case the same, such as U M2 for EO.",
     setName: "Name of the question set",
     setNameHelp: "Only shown when there are two or more sets. Left empty, it takes the name of the lesson.",
     rightAnswer: "Message after a correct answer",

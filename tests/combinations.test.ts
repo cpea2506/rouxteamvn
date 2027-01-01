@@ -41,6 +41,8 @@ const CONTENTS: ((id: string) => LessonBlock[])[] = [
                         name: words(""),
                         question: words("Hình nào?"),
                         groups: [{ name: "Sune", label: words("Cá"), hint: words("Một góc đúng") }],
+                        hidesMarks: true,
+                        mix: "U M2",
                     },
                 ],
                 right: words("Đúng"),

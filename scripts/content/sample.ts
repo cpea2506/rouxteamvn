@@ -244,6 +244,8 @@ const practice: LessonBlock[] = [
                         { name: "T", label: both("", ""), hint: both("Hai ô vàng cạnh nhau.", "Two yellow stickers.") },
                         { name: "S", label: both("Sune", "Sune"), hint: both("", "") },
                     ],
+                    hidesMarks: true,
+                    mix: "M",
                 },
             ],
             right: both("", ""),

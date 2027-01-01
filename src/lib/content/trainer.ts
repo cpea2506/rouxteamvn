@@ -1,7 +1,11 @@
+import { applyMoves, sizeOf, solvedFacelets } from "../cube/model.ts";
+import { invertAlg, isMove, parseAlg } from "../cube/notation.ts";
+import { lookOf } from "../cube/snapshot.ts";
+import { playedAlg } from "./algtext.ts";
 import { flat } from "./figures.ts";
 import { plain } from "./runs.ts";
 import type { FigureBlock, Page } from "./types.ts";
-import type { PracticeAnswer } from "./widgets.ts";
+import type { PracticeAnswer, PracticeSet } from "./widgets.ts";
 
 export interface TrainerCase {
     figure: FigureBlock;
@@ -30,6 +34,42 @@ export const trainerCasesOf = (page: Page, groups: readonly Pick<PracticeAnswer,
 
         return group ? [{ figure, group }] : [];
     });
+
+/** Enough rounds of turns for every arrangement to be about as likely. */
+const MIX_ROUNDS = 10;
+
+type Look = ReturnType<typeof lookOf>;
+
+/** Returns how a cube looks while it is asked about, and once the reader has answered. */
+export function looksOf(
+    figure: FigureBlock,
+    { hidesMarks, mix }: Pick<PracticeSet, "hidesMarks" | "mix">,
+    random: () => number = Math.random,
+): Record<"question" | "answer", Look> {
+    const look = lookOf(figure);
+    const size = sizeOf(look.initial);
+    const unmarked = { ...look, faded: undefined, arrows: undefined };
+    const setup = parseAlg(figure.scramble ?? invertAlg(playedAlg(figure.algs, figure.steps), size), size);
+    const solved = solvedFacelets(size);
+    const isShown = (slot: number) => look.initial[slot] !== null;
+
+    // A scramble that is kept off the page is not known here, so such a cube stays as it is.
+    if (applyMoves(solved, setup).some((face, slot) => isShown(slot) && face !== look.initial[slot])) {
+        return { question: hidesMarks ? unmarked : look, answer: look };
+    }
+
+    const moves = mix.split(/\s+/).filter((move) => isMove(move, size));
+
+    const mixing = Array.from({ length: MIX_ROUNDS }, () =>
+        moves.flatMap((move) => Array<string>(Math.floor(random() * 4)).fill(move)),
+    );
+
+    // Mixed before the setup, the case keeps its places and its algorithm, and only the pieces differ.
+    const whole = applyMoves(applyMoves(solved, parseAlg(mixing.flat().join(" "), size)), setup);
+    const answer = { ...look, initial: whole.map((face, slot) => (isShown(slot) ? face : null)) };
+
+    return { question: hidesMarks ? { ...unmarked, initial: whole } : answer, answer };
+}
 
 export type Pool = "all" | "unlearned" | "favourite";
 

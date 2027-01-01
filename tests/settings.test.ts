@@ -161,6 +161,15 @@ describe("what is refused", () => {
             "a width for a column that is not there",
             (home) => home.blocks.find((block) => block.type === "columns")!.widths.push(1),
         ],
+        [
+            "a mixing move that no cube has",
+            (home) =>
+                home.blocks.push({
+                    type: "widget",
+                    kind: "practice",
+                    data: { sets: [{ source: "cmll", groups: ["T"], mix: "U X2" }] },
+                } as never),
+        ],
         ["an unknown layout", (home) => (home.layout = { width: "huge" } as never)],
     ])("%s in a page", async (_, spoil) => {
         const home = await openPage("home");

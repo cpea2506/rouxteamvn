@@ -294,6 +294,16 @@ export const CASES: Record<Topic, Case[]> = {
             ["Đổi tên tiêu đề trong bài gốc", "Đáp án đó được ghi {@answersMissing}. Hãy chọn lại tên mới."],
             ["A heading in that lesson is renamed", "Its answer says {@answersMissing}. Tick the new name."],
         ),
+        on(
+            [
+                "Rubik trong bài làm nổi sẵn phần cần nhận ra",
+                "Mở {@advanced} rồi bật {@hidesMarks}. Người xem trả lời xong mới thấy phần đó.",
+            ],
+            [
+                "The cubes of the lesson already highlight what to recognise",
+                "Open {@advanced} and turn on {@hidesMarks}. Readers then see it once they have answered.",
+            ],
+        ),
     ],
     solving: [
         on(

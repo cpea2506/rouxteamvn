@@ -126,7 +126,7 @@ leaves when that did not work or is turned off.
 | Setting of Studio        | `shared/preferences.ts` and its two names in `messages.ts`, with a help text unless it is plain                                                      |
 | Shortcut                 | `shortcuts.ts`, what it does in `plugins.ts` or `Studio.svelte`, and `ShortcutList`                                                                  |
 | Part with a form         | `content/widgets.ts`, a component in `src/lib/widgets/`, `shared/forms.ts`, `icons.ts`, and an entry in `topics.ts`, `guide.ts` and `guide-cases.ts` |
-| Practice for another set | Nothing in code. The part takes any lesson, and its answers, words and hints are typed in                                                            |
+| Practice for another set | Nothing in code. The part takes any lesson, and its answers, words, hints and mixing moves are typed in                                              |
 
 | File                                                   | What it does                                   |
 | ------------------------------------------------------ | ---------------------------------------------- |

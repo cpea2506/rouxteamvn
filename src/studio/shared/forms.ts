@@ -17,6 +17,7 @@ import {
     type WidgetKind,
     type Widgets,
 } from "../../lib/content/widgets.ts";
+import { isMove } from "../../lib/cube/notation.ts";
 import { choice, toggle, valueIn, type Control } from "../../lib/fields.ts";
 import type { MessageKey } from "../../lib/messages.ts";
 import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../../lib/types.ts";
@@ -38,6 +39,8 @@ interface Common {
     when?: (content: Record<string, unknown>) => boolean;
     /** Returns the one choice that goes with what else is chosen. */
     only?: (content: Record<string, unknown>) => string | undefined;
+    /** Tells whether what is written can be used. */
+    accepts?: (written: string) => boolean;
     /** Tells whether the field changes nothing beside what else is chosen. */
     isIdle?: (content: Record<string, unknown>) => boolean;
 }
@@ -86,6 +89,8 @@ export const ANSWER: FieldsOf<PracticeAnswer> = {
     hint: { ...spare("answerHint"), help: "answerHintHelp" },
 };
 
+const areMoves = (written: string): boolean => written.split(/\s+/).every((move) => isMove(move) || isMove(move, 4));
+
 /** The form of every part of a page, by its kind. */
 export const WIDGETS: { [Kind in WidgetKind]: FieldsOf<Widgets[Kind]> } = {
     buttons: {
@@ -105,6 +110,8 @@ export const WIDGETS: { [Kind in WidgetKind]: FieldsOf<Widgets[Kind]> } = {
             source: { type: "lesson", label: "source", isRequired: true },
             question: spare("question", "trainerQuestion"),
             groups: { type: "answers", of: "source", label: "groups", isRequired: true },
+            hidesMarks: { ...toggle("hidesMarks"), isAdvanced: true, help: "hidesMarksHelp" },
+            mix: { ...text("mix"), isAdvanced: true, help: "mixHelp", accepts: areMoves },
             name: { ...spare("setName"), isAdvanced: true, help: "setNameHelp" },
         }),
         right: { ...spare("rightAnswer", "trainerCorrect"), isAdvanced: true },
@@ -228,7 +235,7 @@ export const isUsual = (field: Field, value: unknown): boolean =>
 
 /** Tells whether a single value cannot be shown on the site. */
 export function isWrong(field: Field, value: unknown): boolean {
-    const { type, isRequired } = field;
+    const { type, isRequired, accepts } = field;
     const written = type === "words" && isFields(value) ? textIn(value[SOURCE]) : textIn(value);
 
     switch (type) {
@@ -243,7 +250,7 @@ export function isWrong(field: Field, value: unknown): boolean {
         case "link":
             return written ? !isLink(written) : Boolean(isRequired);
         default:
-            return !written && Boolean(isRequired);
+            return written ? accepts?.(written) === false : Boolean(isRequired);
     }
 }
 
