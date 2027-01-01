@@ -584,6 +584,14 @@ describe("the menu", () => {
 
         expect(results).toContainEqual({ path: "cung-luc" });
         expect(results).toContainEqual({ failure: "exists", detail: "" });
+
+        // Whoever came second leaves nothing behind that would take the lesson from its author.
+        const winner = [OWNER, WRITER][results.findIndex((each) => !("failure" in (each as object)))]!;
+
+        expect(db.sqlite.query("SELECT author FROM revisions WHERE path = 'cung-luc'").all()).toEqual([
+            { author: winner },
+        ]);
+        expect(db.sqlite.query("SELECT max(position) - count(*) AS gaps FROM lessons").get()).toEqual({ gaps: -1 });
     });
 
     test("keeps a lesson that has others under it, until the last of them is gone", async () => {

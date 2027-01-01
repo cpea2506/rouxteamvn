@@ -166,11 +166,16 @@ export class Lessons extends Drafts<Stored> {
         const last = menu.findLast((each) => !parent || each.path === parent || each.path.startsWith(`${parent}/`));
         const at = (last?.position ?? -1) + 1;
 
+        // A lesson that somebody else just made keeps its place, and its author as the only one.
+        const isNew = "NOT EXISTS (SELECT 1 FROM lessons WHERE path = ?)";
+
         const added = await this.db.batch<{ path: string }>([
-            this.db.prepare("UPDATE lessons SET position = position + 1 WHERE position >= ?").bind(at),
             this.db
-                .prepare("INSERT INTO revisions (path, author, content) VALUES (?, ?, ?)")
-                .bind(path, author, JSON.stringify(lesson)),
+                .prepare(`UPDATE lessons SET position = position + 1 WHERE position >= ? AND ${isNew}`)
+                .bind(at, path),
+            this.db
+                .prepare(`INSERT INTO revisions (path, author, content) SELECT ?, ?, ? WHERE ${isNew}`)
+                .bind(path, author, JSON.stringify(lesson), path),
             this.db
                 .prepare(
                     `INSERT INTO lessons (path, position, draft)
@@ -180,7 +185,6 @@ export class Lessons extends Drafts<Stored> {
                 .bind(at, path),
         ]);
 
-        // Somebody else made the same lesson since the menu was read.
         if (!added.at(-1)?.results.length) {
             throw new StudioError("exists");
         }
