@@ -158,6 +158,15 @@ describe("merging", () => {
         expect(merged(base, translated, moved)).toEqual(both);
     });
 
+    test("keeps one copy of a block that one moved and the other put in the place of a deleted one", () => {
+        const base = page(block("a"), block("b"), block("c"), block("d"));
+        const mine = page(block("b"), block("c"), block("d"), block("a"));
+        const theirs = page(block("b"), block("a"), block("d"));
+
+        expect(merged(base, mine, theirs)).toEqual({ value: page(block("b"), block("d"), block("a")), clashes: 0 });
+        expect(merged(base, theirs, mine)).toEqual({ value: theirs, clashes: 0 });
+    });
+
     test("notices a text that both split", () => {
         const base = page(block("one two"), block("b"));
         const mine = page(block("one"), block("two"), block("b"));

@@ -148,7 +148,11 @@ export function placesIn(before: Value[], after: Value[]): number[] {
     /** Pairs entries that were rewritten in place, which nothing but their position tells. */
     const closeGap = (i: number, j: number) => {
         const isSameLength = i - gapOld === j - gapNow;
-        const isRewritten = isSameLength && old.slice(gapOld, i).every(({ type }, n) => type === now[gapNow + n]!.type);
+        // An entry that moved here is not the new text of the one that was deleted.
+        const isMoved = now.slice(gapNow, j).some((each) => old.some((other) => likeness(other, each)));
+
+        const isRewritten =
+            isSameLength && !isMoved && old.slice(gapOld, i).every(({ type }, n) => type === now[gapNow + n]!.type);
 
         if (isRewritten) {
             for (let n = gapOld; n < i; n += 1) {
