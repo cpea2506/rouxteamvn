@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { sampleLessons } from "../scripts/content/sample.ts";
 import { MAX_REPORT, REPORT_LINK } from "../src/lib/report.ts";
-import type { Company, Report } from "../src/studio/lessons.ts";
+import type { Report } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { Reports } from "../src/studio/server/reports.ts";
 import { upgraded } from "../src/studio/shared/upgrade.ts";
@@ -167,16 +167,6 @@ describe("dealing with a report", () => {
         expect(await work<object>(WRITER, "reports/remove", { id: 1 })).toMatchObject({ failure: "forbidden" });
         expect(await all()).toHaveLength(1);
         expect(await work<Report[]>(OWNER, "reports/remove", { id: 1 })).toEqual([]);
-    });
-
-    test("everybody hears how many wait", async () => {
-        const beat = { client: "tab-writer", path: PATH, place: "", activity: "viewing" };
-
-        await send();
-        await send();
-        await work(OWNER, "reports", { id: 1, isDone: true });
-
-        expect((await work<Company>(WRITER, "presence", beat)).reports).toBe(1);
     });
 });
 

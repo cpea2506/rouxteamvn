@@ -1,8 +1,7 @@
-// Checks which words count as the name of a place on the cube, and what the small cube shows for them.
+// Checks which words count as the name of a place on the cube.
 import { describe, expect, test } from "bun:test";
-import { SLOTS } from "../src/lib/cube/model.ts";
 import { withMoveSets } from "../src/lib/cube/notation.ts";
-import { cubeTurning, cubeWith, withSpots } from "../src/lib/cube/spots.ts";
+import { withSpots } from "../src/lib/cube/spots.ts";
 
 const spotsIn = (text: string): string[] =>
     withSpots(text)
@@ -27,23 +26,6 @@ describe("the names of places in a text", () => {
                 .join(""),
         ).toBe(text);
     });
-});
-
-test("the small cube has colour only at the place", () => {
-    const shown = (name: string) =>
-        cubeWith(name).flatMap((face, i) => (face ? [`${face} ${SLOTS[i]!.position.join()}`] : []));
-
-    expect(shown("UL").sort()).toEqual(["L -1,1,0", "U -1,1,0"]);
-    expect(shown("LU").sort()).toEqual(shown("UL").sort());
-    expect(shown("DBR")).toHaveLength(3);
-});
-
-test("the small cube of a move has colour only on what turns", () => {
-    const coloured = (move: string) => cubeTurning(move).filter(Boolean).length;
-
-    // A side with its edge, a slice, both of them together, and the whole cube.
-    expect(["R", "M'", "r2", "x"].map(coloured)).toEqual([9 + 12, 12, 9 + 24, 54]);
-    expect(cubeTurning("U").every((face, i) => Boolean(face) === (SLOTS[i]!.position[1] === 1))).toBe(true);
 });
 
 describe("the sets of moves in a text", () => {

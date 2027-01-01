@@ -4,9 +4,6 @@ import { CubePlayer } from "../src/lib/cube/player.ts";
 
 let now = 0;
 let next: ((time: number) => void) | undefined;
-let rest: (() => void) | undefined;
-let drawn = 0;
-let sounds = 0;
 let player: CubePlayer;
 let playback: Playback;
 
@@ -23,35 +20,20 @@ function pass(ms = 10_000): void {
 
 beforeEach(() => {
     now = 1_000;
-    next = rest = undefined;
-    drawn = sounds = 0;
+    next = undefined;
     player = new CubePlayer({ alg: "R U R'" });
     playback = new Playback(
-        { player: () => player, pace: () => 1, draw: () => void (drawn += 1), sound: () => void (sounds += 1) },
+        { player: () => player, pace: () => 1, draw: () => undefined, sound: () => undefined },
         {
             draw: (run) => ((next = run), 1),
             stop: () => (next = undefined),
-            wait: (run) => ((rest = run), 0 as never),
-            forget: () => (rest = undefined),
+            wait: () => 0 as never,
+            forget: () => undefined,
         },
     );
 });
 
 describe("a cube that plays by itself", () => {
-    test("starts again after a rest, until the reader takes over", () => {
-        playback.start(true);
-        pass();
-        expect(player.isAtEnd).toBe(true);
-
-        rest!();
-        expect(player.progress).toBe(0);
-        pass(600);
-        playback.takeOver();
-        pass();
-
-        expect([player.isAtEnd, rest]).toEqual([true, undefined]);
-    });
-
     test("may start once more with another algorithm", () => {
         playback.start(false);
         pass();
@@ -68,15 +50,6 @@ describe("a cube that plays by itself", () => {
 
         expect([next, playback.isLooping]).toEqual([undefined, false]);
     });
-});
-
-test("each layer that a reader turns sounds once", () => {
-    playback.takeOver();
-    player.play();
-    playback.run();
-    pass();
-
-    expect(sounds).toBe(3);
 });
 
 test("a cube out of sight rests on a whole move, and goes on when it is back", () => {

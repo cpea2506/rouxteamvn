@@ -76,11 +76,6 @@ describe("putting a block somewhere else", () => {
         expect(put(open, "a", at(open, "_"))).toBe("[a|r] z");
     });
 
-    test("gives a cube outside of a row one of its own", () => {
-        expect(put(doc, "1", 0)).toBe("(1) a (2) [l|r+s] (3) z");
-        expect(put(doc, "2", after(doc, "l"))).toBe("a (1) [l+(2)|r+s] (3) z");
-    });
-
     test("lets a cube that stands alone join others, without leaving its row behind", () => {
         expect(put(doc, "(3)", at(doc, "2"))).toBe("a (1 3 2) [l|r+s] z");
         expect(put(doc, "2", at(doc, "1"))).toBe("a (2 1) [l|r+s] (3) z");

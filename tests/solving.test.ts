@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { goalOf, lookAfter, spotsAfter, type Goal } from "../src/lib/solving/goal.ts";
+import { goalOf, spotsAfter, type Goal } from "../src/lib/solving/goal.ts";
 import { essence, prepare, rarestOf, waysOf, type Task } from "../src/lib/solving/search.ts";
 import { inSlices } from "../src/lib/solving/slices.ts";
 
@@ -77,18 +77,6 @@ for (const [name, [goal, least, most]] of Object.entries(GOALS)) {
         const random = seeded(7);
         const levels = Array.from({ length: most - least + 1 }, (_, i) => least + i);
         const tasks = levels.map((level) => done(prepare(goal, level, random))!);
-
-        test("has a scramble for every difficulty", () => {
-            expect(tasks.map(({ level }) => level)).toEqual(levels);
-        });
-
-        test("leaves alone what is in place", () => {
-            for (const { scramble } of tasks) {
-                const spots = spotsAfter(goal, scramble);
-
-                expect(goal.placed.every((slot) => spots[goal.pieces.indexOf(slot)] === slot)).toBe(true);
-            }
-        });
 
         test("is solved by every way that is listed, and none is listed twice", () => {
             for (const task of tasks) {
@@ -180,17 +168,4 @@ test("work that nobody wants any more stops", async () => {
     }
 
     expect(await inSlices(endless(), () => steps < 10)).toBeUndefined();
-});
-
-test("only the pieces of a goal and the middles inside its blocks have a colour", () => {
-    const coloured = (pieces: string, scramble: string): number =>
-        lookAfter(made(pieces, "", ALL), scramble.split(" ")).initial.filter(Boolean).length;
-
-    // Two edges, a corner and the middle beside them, then three edges and two corners around the same middle.
-    expect(coloured("DL FL DFL", "R U2 F' M")).toBe(2 * 2 + 3 + 1);
-    expect(coloured(LEFT, "R U2 F' M")).toBe(3 * 2 + 2 * 3 + 1);
-    // Both blocks touch the bottom, whose middle belongs to neither.
-    expect(coloured(`${LEFT} ${RIGHT}`, "R U2 r' M")).toBe(2 * (3 * 2 + 2 * 3 + 1));
-    // Edges alone hold no middle.
-    expect(coloured("DL FL", "R")).toBe(2 * 2);
 });

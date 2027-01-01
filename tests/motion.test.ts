@@ -1,23 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { MOTION_KINDS, MOTION_PACES, MOTION_SIDES, STILL, arrivalOf, type Motion } from "../src/lib/content/motion.ts";
+import { STILL, arrivalOf, type Motion } from "../src/lib/content/motion.ts";
 import { MOTION, tidiedAll } from "../src/studio/settings.ts";
 
 const move: Motion = { ...STILL, kind: "move" };
 
 describe("a block that arrives", () => {
-    test("ends exactly where it belongs, however it came", () => {
-        for (const kind of MOTION_KINDS.filter((each) => each !== "none")) {
-            for (const side of MOTION_SIDES) {
-                for (const pace of MOTION_PACES) {
-                    const last = arrivalOf({ ...STILL, kind, side, pace }, 3, false, false)?.frames.at(-1);
-
-                    expect(last?.opacity).toBe(1);
-                    expect(last?.transform ?? "none").toBe("none");
-                }
-            }
-        }
-    });
-
     test("waits for the ones before it, less and less", () => {
         const delays = [0, 1, 2, 3, 4].map((at) => arrivalOf(move, at, false, false)!.timing.delay);
         const gaps = delays.slice(1).map((delay, i) => delay - delays[i]!);

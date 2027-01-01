@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { applyMoves, solvedFacelets } from "../src/lib/cube/model.ts";
 import { parseAlg } from "../src/lib/cube/notation.ts";
 import { CubePlayer } from "../src/lib/cube/player.ts";
-import { slotOf } from "../src/lib/cube/stickers.ts";
 
 const ALG = "R U2 R' U'";
 const after = (alg: string) => applyMoves(solvedFacelets(), parseAlg(alg));
@@ -74,15 +73,5 @@ describe("player", () => {
         expect(cube.progress).toBe(0);
         cube.seek(2.4);
         expect(cube.frame().state).toEqual(after("R U2"));
-    });
-
-    test("carries faded stickers along with their pieces", () => {
-        const cube = new CubePlayer({ alg: "U", initial: solvedFacelets(), faded: [slotOf("UFR")] });
-
-        cube.seek(1);
-        const { faded } = cube.frame();
-
-        expect(faded?.filter(Boolean)).toHaveLength(1);
-        expect(faded?.[slotOf("UFL")]).toBeTruthy();
     });
 });

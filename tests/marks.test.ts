@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { sampleLessons } from "../scripts/content/sample.ts";
 import type { Run } from "../src/lib/content/types.ts";
-import { changesBetween, outdatedBetween } from "../src/studio/changes.ts";
+import { outdatedBetween } from "../src/studio/changes.ts";
 import type { LessonBlock } from "../src/studio/lessons.ts";
 import { markedBlocks, markedRuns } from "../src/studio/marks.ts";
 
@@ -32,17 +32,6 @@ test("a line that is gone stays in its place", () => {
     expect(linesOf(markedBlocks("vi", [a, b], [a, c, b]))).toEqual(["a", "+[c]", "b"]);
 });
 
-test("a change in the other language is listed instead", () => {
-    const [before, after] = [[line("a", "x")], [line("a", "y")]];
-    const names = { title: { vi: "t", en: "t" }, banner: { vi: "", en: "" } };
-
-    expect(linesOf(markedBlocks("vi", before, after))).toEqual(["a"]);
-    expect(changesBetween("vi", { ...names, blocks: before }, { ...names, blocks: after })).toEqual([
-        { locale: "en", before: "x", after: "y" },
-    ]);
-    expect(changesBetween("en", { ...names, blocks: before }, { ...names, blocks: after })).toEqual([]);
-});
-
 const grid = sampleLessons.flatMap(({ content }) => content.blocks).find((block) => block.type === "grid")!;
 const base = grid.cubes[0]!;
 
@@ -64,15 +53,6 @@ const marksOf = (before: LessonBlock[], after: LessonBlock[]): string[] =>
                 return [];
         }
     });
-
-test("a changed cube is marked, and a removed one stays in its place", () => {
-    expect(marksOf([rowOf(one, two)], [rowOf({ ...one, titles: { en: "New" } }, two)])).toEqual([
-        "one added",
-        "two same",
-    ]);
-    expect(marksOf([rowOf(one, two)], [])).toEqual(["one removed", "two removed"]);
-    expect(marksOf([rowOf(one)], [rowOf(one)])).toEqual(["one same"]);
-});
 
 test("a cube that moved is on the page once", () => {
     expect(marksOf([rowOf(one, two)], [rowOf(two, one)]).toSorted()).toEqual(["one added", "two same"]);

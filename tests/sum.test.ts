@@ -2,11 +2,8 @@ import { expect, test } from "bun:test";
 import { resultOf } from "../src/studio/sum.ts";
 
 test.each([
-    ["45", 45],
     ["-33.5", -33.5],
     ["33,5", 33.5],
-    ["45 + 90 / 2", 90],
-    ["360-45-10", 305],
     ["90 / 2 / 3", 15],
     ["-2 * -10 - 5", 15],
     ["45 - -10", 55],

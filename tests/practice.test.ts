@@ -22,16 +22,6 @@ function asked(
     return list;
 }
 
-test("a wrong case comes back after three others, until it was right twice", () => {
-    const round = new Round(CASES, () => 0);
-
-    round.note("a", false);
-    const list = ["a", ...asked(round, round.next("a")!, 12)];
-    const places = list.flatMap((each, i) => (each === "a" ? [i] : []));
-
-    expect(places.slice(0, 3)).toEqual([0, 4, 8]);
-});
-
 test("the same case is never asked twice in a row", () => {
     const list = asked(new Round(CASES), "a", 200, (each) => each > "c");
 

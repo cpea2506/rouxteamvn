@@ -34,7 +34,7 @@ const hasWords = ({ lesson }: Trial): boolean =>
     );
 
 /** A case that cubers know by name, with the moves that set it up and the ones that solve it. */
-export const EXAMPLE = { name: "Sune", scramble: "R U2 R' U' R U' R'", alg: "R U R' U R U2 R'" } as const;
+const EXAMPLE = { name: "Sune", scramble: "R U2 R' U' R U' R'", alg: "R U R' U R U2 R'" } as const;
 
 export const STEPS: readonly Step[] = [
     {

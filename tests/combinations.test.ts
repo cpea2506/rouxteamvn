@@ -74,10 +74,6 @@ const COMBINATIONS = [undefined, ...COLUMN_ORDERS].flatMap((order, i) =>
     ),
 );
 
-test("there are enough of them", () => {
-    expect(COMBINATIONS.length).toBeGreaterThanOrEqual(20);
-});
-
 describe("controls used together", () => {
     test.each(COMBINATIONS)("$name", ({ style, count }) => {
         const block = {

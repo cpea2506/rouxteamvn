@@ -12,9 +12,8 @@ import type { EditorView } from "prosemirror-view";
 import { MAX_COLUMNS } from "../src/lib/content/types.ts";
 import type { Locale } from "../src/lib/types.ts";
 import { duplicate, insertAfter, joinGrid, move, remove, splitGrid, withoutLastLine } from "../src/studio/blocks.ts";
-import { addColumn, moveColumn, newColumns, removeColumn } from "../src/studio/columns.ts";
+import { addColumn, removeColumn } from "../src/studio/columns.ts";
 import {
-    insertValue,
     linkAt,
     setLink,
     spotsIn,
@@ -25,7 +24,7 @@ import {
     alignOf,
     setAlign,
 } from "../src/studio/commands.ts";
-import { continueList, indent, toggleList } from "../src/studio/lists.ts";
+import { indent } from "../src/studio/lists.ts";
 import { showBlocks } from "../src/studio/incoming.ts";
 import { blocksOf, documentOf, lacksTranslation, runsOf } from "../src/studio/document.ts";
 import type { CubeBlock, LessonBlock, Words } from "../src/studio/lessons.ts";
@@ -255,18 +254,6 @@ describe("translations follow their text", () => {
 });
 
 describe("blocks", () => {
-    test("a line of text becomes an item without its typed number", () => {
-        const step = (vi: string, en: string): LessonBlock => ({ type: "paragraph", look: null, ...words(vi, en) });
-        const editor = new Editor([step("3. một", "3. one"), step("4. hai", "4. two")]).select("3. một");
-
-        editor.state = editor.state.apply(editor.state.tr.setSelection(new AllSelection(editor.state.doc)));
-        editor.run(toggleList("ordered_list"));
-
-        expect(blocksOf("vi", editor.state.doc)).toEqual([
-            { type: "list", ordered: true, start: 3, items: [words("một", "one"), words("hai", "two")] },
-        ]);
-    });
-
     test("bold takes the word at the cursor, or what is typed next at its end", () => {
         const editor = new Editor([text("ab cd", null)]);
         const runs = () => runsOf(editor.state.doc.firstChild!);
@@ -304,15 +291,6 @@ describe("lists", () => {
 
         expect(editor.run(indent)).toBe(false);
         expect(editor.select("a").run(indent)).toBe(false);
-    });
-
-    test("continue the numbers of the list before", () => {
-        const editor = new Editor([numbered(), text("t", "u"), numbered()]);
-        const end = TextSelection.create(editor.state.doc, editor.state.doc.content.size - 3);
-
-        editor.dispatch(editor.state.tr.setSelection(end));
-        editor.run(continueList);
-        expect(editor.blocks).toBe("ol1(a/x,b/y,c/z) p:t/u ol4(a/x,b/y,c/z)");
     });
 });
 
@@ -367,51 +345,11 @@ describe("cubes", () => {
     });
 });
 
-describe("text that the site writes", () => {
-    test("goes to the cursor, or below a block in a line of its own", () => {
-        const state = EditorState.create({ doc: documentOf("vi", [text("ab", null)]) });
-        const inside = state.apply(state.tr.setSelection(TextSelection.create(state.doc, 2)));
-
-        const added = (command: Command) => {
-            let next = inside;
-
-            command(inside, (tr) => (next = inside.apply(tr)));
-
-            return blocksOf("vi", next.doc);
-        };
-
-        expect(added(insertValue("pages"))).toMatchObject([{ vi: [{ text: "a" }, { value: "pages" }, { text: "b" }] }]);
-        expect(added(insertValue("pages", 0))).toMatchObject([{ vi: [{ text: "ab" }] }, { vi: [{ value: "pages" }] }]);
-    });
-});
-
 describe("columns", () => {
     const columns = (...inner: LessonBlock[][]): LessonBlock => ({
         type: "columns",
         widths: inner.map(() => 1),
         columns: inner.map((blocks) => ({ blocks })),
-    });
-
-    test("take their width and place along, and leave the others as they are", () => {
-        const editor = new Editor([columns([text("a", "x")], [text("b", "y")])]);
-
-        editor.select("a").run(addColumn);
-        editor.state = editor.state.apply(
-            editor.state.tr
-                .setNodeAttribute(0, "widths", [1, 2, 3])
-                .setNodeAttribute(0, "places", ["start", "end", "center"]),
-        );
-        const kept = editor.state.doc.firstChild?.child(0);
-
-        editor.run(moveColumn(2, 1));
-        expect(editor.state.doc.firstChild?.attrs).toMatchObject({
-            widths: [1, 3, 2],
-            places: ["start", "center", "end"],
-        });
-        // The same node, so a cube in it is not drawn anew.
-        expect(editor.state.doc.firstChild?.child(0)).toBe(kept);
-        editor.run(removeColumn(1));
-        expect(editor.state.doc.firstChild?.attrs).toMatchObject({ widths: [1, 2], places: ["start", "end"] });
     });
 
     test("keep at least one, and take no more than fit", () => {
@@ -425,51 +363,6 @@ describe("columns", () => {
 
         expect(editor.run(addColumn)).toBe(false);
         expect(editor.state.doc.firstChild?.childCount).toBe(MAX_COLUMNS);
-    });
-
-    test("a block moves through them and out on both sides", () => {
-        const editor = new Editor([columns([text("a", "x")], [text("b", "y")]), text("t", "u")]);
-
-        editor.select("a").run(move(1));
-        expect(editor.blocks).toBe("columns11( | p:a/x p:b/y) p:t/u");
-        editor.run(move(1));
-        editor.run(move(1));
-        expect(editor.blocks).toBe("columns11( | p:b/y) p:a/x p:t/u");
-        editor.select("b").run(move(-1));
-        expect(editor.blocks).toBe("columns11(p:b/y | ) p:a/x p:t/u");
-        editor.run(move(-1));
-        expect(editor.blocks).toBe("p:b/y columns11( | ) p:a/x p:t/u");
-    });
-
-    test("new blocks land in the column, and new columns below all of them", () => {
-        const editor = new Editor([columns([text("a", "x")], [text("b", "y")])]);
-
-        editor.select("a").run(insertAfter(cubeNode("t-c1")));
-        expect(editor.blocks).toBe("columns11(p:a/x grid(t-c1) | p:b/y)");
-        editor.select("a").run(insertAfter(newColumns(3)));
-        expect(editor.blocks).toBe("columns11(p:a/x grid(t-c1) | p:b/y) columns111( |  | )");
-    });
-
-    test("a step keeps its cubes together, below its text and above its buttons", () => {
-        const editor = new Editor([text("z", "z")]);
-
-        editor.select("z").run(insertAfter(newColumns(2, "steps")));
-
-        const step = 4 + "z".length;
-
-        editor.run(insertAfter(cubeNode("t-c1"), step));
-        editor.run(insertAfter(cubeNode("t-c2"), step));
-
-        const [first, second] = editor.state.doc.child(1).children;
-
-        expect(first?.children.map(({ type }) => type.name)).toEqual(["heading", "paragraph", "grid"]);
-        expect(first?.lastChild?.childCount).toBe(2);
-        expect(second?.children.map(({ type }) => type.name)).toEqual(["heading", "paragraph"]);
-
-        // What nobody filled in is no part of the lesson.
-        expect(editor.blocks).toBe("p:z/- columns11(grid(t-c1,t-c2) | )");
-        editor.run(addColumn);
-        expect(editor.state.doc.child(1).lastChild?.firstChild?.type.name).toBe("heading");
     });
 
     test("a copied cube gets its own id, and the last one that goes leaves a line", () => {

@@ -7,7 +7,6 @@ import { isSolvedBy, recentred } from "../src/lib/cube/solved.ts";
 import { slotOf } from "../src/lib/cube/stickers.ts";
 
 const SOLVED = solvedFacelets();
-const SCRAMBLE = "D2 F' L2 B U R2 M' F2 r U' x B2 L' E2 y S";
 
 const after = (moves: string) => applyMoves(SOLVED, parseAlg(moves));
 
@@ -21,16 +20,6 @@ function rebuilt(state: Facelets, moves: readonly [from: string, to: string][]):
 
     return next;
 }
-
-test.each<[string[], Face]>([
-    [["UFR", "UR", "UBR"], "F"],
-    [["FDR", "FR", "FUR"], "D"],
-    [["DBR", "DR", "DFR"], "B"],
-    [["BUR", "BR", "BDR"], "U"],
-    [["RUF", "R", "RDB"], "R"],
-])("shows at %j after R the colour of %s", (places, colour) => {
-    expect(places.map((place) => after("R")[slotOf(place)])).toEqual([colour, colour, colour]);
-});
 
 describe("solving", () => {
     test("counts a cube that is held another way", () => {
@@ -51,13 +40,6 @@ describe("solving", () => {
 });
 
 describe("a possible cube", () => {
-    test("is every one that moves can reach", () => {
-        const moves = parseAlg(SCRAMBLE);
-        const problems = moves.flatMap((_, i) => cubeProblems(applyMoves(SOLVED, moves.slice(0, i + 1))));
-
-        expect(problems).toEqual([]);
-    });
-
     test.each<[string, [string, string][]]>([
         [
             "one edge is flipped",

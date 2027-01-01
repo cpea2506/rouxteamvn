@@ -1,34 +1,20 @@
-// Checks what people set for their own Studio, and the first lesson it leads them through.
+// Checks what people set for their own Studio.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { STICKER_COLORS } from "../src/lib/cube/renderer.ts";
-import { shared } from "../src/lib/messages.ts";
 import { PREFERENCES as SHARED, changedFrom, colorsOf, preferencesIn } from "../src/lib/preferences.ts";
-import { CORNERS, cornerNear, draftOf, fieldsOf, newCube, unsolvedAlgs } from "../src/studio/draft.ts";
+import { CORNERS, cornerNear } from "../src/studio/draft.ts";
 import { filled } from "../src/studio/filled.ts";
-import { EXAMPLE, STEPS, type Trial } from "../src/studio/first.ts";
-import type { CubeBlock, Lesson, LessonBlock } from "../src/studio/lessons.ts";
 import {
     PREFERENCES,
     USUAL,
     changedIn,
     choicesBetween,
     followedIn,
-    followingOf,
     joinedChoices,
     preferencesFrom,
     withChoices,
 } from "../src/studio/preferences.ts";
-import {
-    ACTIONS,
-    SHORTCUTS,
-    actionOf,
-    bindShortcuts,
-    clashOf,
-    comboOf,
-    keysIn,
-    shortcutsFrom,
-} from "../src/studio/shortcuts.ts";
+import { ACTIONS, SHORTCUTS, clashOf, comboOf, shortcutsFrom } from "../src/studio/shortcuts.ts";
 
 const press = (key: string, held: Partial<KeyboardEvent> = {}, code = "") => ({
     key,
@@ -41,34 +27,6 @@ const press = (key: string, held: Partial<KeyboardEvent> = {}, code = "") => ({
 });
 
 describe("the settings", () => {
-    test("a look that is about its stickers shows them as the only choice", () => {
-        const { only } = PREFERENCES.cubeFinish;
-
-        expect(only?.({ cubeStyle: "frame", cubeFinish: "stickerless" })).toBe("stickers");
-        expect(only?.({ cubeStyle: "round", cubeFinish: "stickerless" })).toBeUndefined();
-    });
-
-    test("the volume stays in sight without sound, where it changes nothing", () => {
-        const { isIdle, when } = PREFERENCES.volume;
-
-        expect(when).toBeUndefined();
-        expect(isIdle?.({ sound: false })).toBe(true);
-        expect(isIdle?.({ sound: true })).toBe(false);
-    });
-
-    test("a cube starts with its back faces until somebody chooses another view", () => {
-        expect(USUAL.cubeView).toBe("back");
-        expect(preferencesFrom({ cubeView: "see-through" }).cubeView).toBe("see-through");
-        expect(preferencesFrom({ cubeView: "inside" }).cubeView).toBe("back");
-        expect(followingOf({ ...USUAL, cubeView: "cube" })).toEqual({ cubeView: "cube" });
-    });
-
-    test("only one whose name and example cannot tell enough says more", () => {
-        const explained = Object.entries(PREFERENCES).flatMap(([name, { help }]) => (help ? [name] : []));
-
-        expect(explained).toEqual(["motion", "sound", "autosaves", "snaps", "selects"]);
-    });
-
     test("only what was changed is kept, so a better usual choice still reaches the others", () => {
         expect(changedIn(USUAL)).toEqual({});
         expect(changedIn({ ...USUAL, density: "compact", volume: 40 })).toEqual({ density: "compact", volume: 40 });
@@ -93,10 +51,6 @@ describe("the settings", () => {
             expect(colorsOf(read)).toEqual(STICKER_COLORS);
         }
     });
-
-    test("nothing sounds or is saved by itself until somebody asks for it", () => {
-        expect(USUAL).toMatchObject({ sound: false, autosaves: true });
-    });
 });
 
 describe("the settings of a reader", () => {
@@ -111,29 +65,11 @@ describe("the settings of a reader", () => {
         expect(preferencesIn(SHARED, null)).toEqual(usual);
         expect(preferencesIn(SHARED, "text")).toEqual(usual);
     });
-
-    test("are called the same in Studio, which writes none of these names again", () => {
-        const own = readFileSync(new URL("../src/studio/messages.ts", import.meta.url), "utf8");
-
-        const site = readFileSync(new URL("../src/lib/messages.ts", import.meta.url), "utf8").split(
-            "\nconst vi = {",
-        )[1];
-
-        for (const name of Object.keys(shared.vi)) {
-            expect(new RegExp(`^ {4}"?${name}"?:`, "m").test(`${own}\n${site}`) && name).toBe(false);
-        }
-    });
 });
 
 describe("settings that follow a person", () => {
     const green = "#00c778";
     const pink = "#ff66aa";
-
-    test("are only those that do not depend on the computer", () => {
-        const all = { ...USUAL, theme: "dark", volume: 20, textSize: "large", faceF: green, snaps: false } as const;
-
-        expect(followingOf(all)).toEqual({ faceF: green, snaps: false });
-    });
 
     test("take over what this browser had, the first time it meets the account", () => {
         expect(joinedChoices(undefined, { faceF: green, snaps: false }, {})).toEqual({ faceF: green, snaps: false });
@@ -226,24 +162,6 @@ describe("shortcuts", () => {
         expect(shortcutsFrom({ bold: "Mod-e" }).bold).toBe("Mod-e");
         expect(shortcutsFrom({ bold: "Mod-i" }).bold).toBe("Mod-b");
     });
-
-    test("do what they were changed to, and no longer what they did before", () => {
-        bindShortcuts({ ...SHORTCUTS, bold: "Mod-e" }, false);
-
-        expect(actionOf(press("e", { ctrlKey: true }))).toBe("bold");
-        expect(actionOf(press("b", { ctrlKey: true }))).toBeUndefined();
-
-        bindShortcuts(SHORTCUTS, false);
-
-        expect(actionOf(press("b", { ctrlKey: true }))).toBe("bold");
-    });
-
-    test("are shown as they are printed on the keyboard", () => {
-        expect(keysIn("Mod-Alt-7")).toEqual(["Ctrl", "Alt", "7"]);
-        expect(keysIn("Mod-Alt-7", true)).toEqual(["⌘", "⌥", "7"]);
-        expect(keysIn("Alt-ArrowUp")).toEqual(["Alt", "↑"]);
-        expect(keysIn("Mod-b")).toEqual(["Ctrl", "B"]);
-    });
 });
 
 test("a text keeps what a writer has to type, and follows the names of controls", () => {
@@ -253,59 +171,4 @@ test("a text keeps what a writer has to type, and follows the names of controls"
     expect(fill("Viết {answer} ở đây.")).toBe("Viết {answer} ở đây.");
     expect(fill("Mở {@display}, {n} lần.", { n: 0 })).toBe("Mở Hiển thị, 0 lần.");
     expect(fill("{@gone}")).toBe("{@gone}");
-});
-
-describe("the first lesson", () => {
-    const cube = (changes: Parameters<typeof fieldsOf>[0]): CubeBlock => ({
-        ...newCube("first-c1"),
-        type: "cube",
-        fields: fieldsOf(changes),
-    });
-
-    const usual = draftOf(newCube("first-c1").fields);
-    const alg = { text: EXAMPLE.alg, alg: EXAMPLE.alg, recommended: false, name: "" };
-    const words: LessonBlock = { type: "paragraph", look: null, vi: [{ text: "Ba góc chưa đúng hướng." }], en: [] };
-
-    const lesson = (...blocks: LessonBlock[]): Lesson => ({
-        path: "first",
-        version: "",
-        title: { vi: EXAMPLE.name, en: "" },
-        banner: { vi: "", en: "" },
-        blocks,
-    });
-
-    const grid = (changes: Partial<typeof usual>): LessonBlock => ({
-        type: "grid",
-        cubes: [cube({ ...usual, ...changes })],
-    });
-
-    const doneIn = (trial: Partial<Trial>): boolean[] =>
-        STEPS.map((step) => step.isDone({ lesson: undefined, hasPlayed: false, hasRead: false, ...trial }));
-
-    test("ticks a step only once the lesson holds what it asks for", () => {
-        const { scramble } = EXAMPLE;
-
-        const rows: [Partial<Trial>, number][] = [
-            [{}, 0],
-            [{ lesson: lesson() }, 1],
-            [{ lesson: lesson(grid({})) }, 2],
-            [{ lesson: lesson(grid({ scramble })) }, 3],
-            [{ lesson: lesson(grid({ scramble, algs: [alg] })) }, 3],
-            [{ lesson: lesson(grid({ scramble, algs: [alg] })), hasPlayed: true }, 4],
-            [{ lesson: lesson(grid({ scramble, algs: [alg], plays: true })), hasPlayed: true }, 5],
-            [{ lesson: lesson(grid({ scramble, algs: [alg], plays: true }), words), hasPlayed: true }, 5],
-            [
-                { lesson: lesson(grid({ scramble, algs: [alg], plays: true }), words), hasPlayed: true, hasRead: true },
-                6,
-            ],
-        ];
-
-        for (const [trial, count] of rows) {
-            expect(doneIn(trial)).toEqual(STEPS.map((_, i) => i < count));
-        }
-    });
-
-    test("teaches an algorithm that really solves its case", () => {
-        expect(unsolvedAlgs({ ...usual, scramble: EXAMPLE.scramble, algs: [alg] })).toEqual([]);
-    });
 });

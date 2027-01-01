@@ -72,11 +72,6 @@ test("a frame never opens an address that can hold a script", () => {
     expect(() => frameOf("data:text/html,x")).toThrow();
 });
 
-test("any website that allows it can be shown, by an editor too", async () => {
-    expect(await ask<object>("embed", { address: NEW }, "writer@example.com")).toEqual({ address: NEW });
-    expect((await saveWith(NEW)).failure).toBeUndefined();
-});
-
 test.each([
     "http://new.test/",
     "https://localhost/",

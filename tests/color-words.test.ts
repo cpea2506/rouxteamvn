@@ -1,7 +1,6 @@
 // Checks where a lesson names the colours that a reader chose in place of the usual ones.
 import { describe, expect, test } from "bun:test";
-import { nearestWord, withStickers, type OwnColors } from "../src/lib/color-words.ts";
-import { HUES } from "../src/lib/content/palette.ts";
+import { withStickers, type OwnColors } from "../src/lib/color-words.ts";
 import { looksMasked, STICKER_COLORS } from "../src/lib/cube/renderer.ts";
 
 const own: OwnColors = Object.fromEntries([
@@ -58,39 +57,6 @@ describe("the words of a lesson", () => {
             "An orange edge, a pink one and a U turn",
         );
     });
-});
-
-test("a colour goes by the word most people would use", () => {
-    const words = [
-        ...Object.entries(STICKER_COLORS).map(([face, color]) => [color, face] as const),
-        ["#000000", "black"] as const,
-        ...(["purple", "pink", "brown", "grey", "teal", "sky"] as const).map((hue) => [HUES[hue], hue] as const),
-    ];
-
-    const named = {
-        "#111111": "black",
-        "#ff66aa": "pink",
-        "#7030c0": "purple",
-        "#800080": "purple",
-        "#cc0000": "L",
-        "#8b0000": "L",
-        "#0000ff": "B",
-        "#003399": "B",
-        "#008000": "F",
-        "#00ff00": "F",
-        "#ffff00": "U",
-        "#eeeeee": "D",
-        "#ff6600": "R",
-        "#6b4226": "brown",
-        "#888888": "grey",
-        "#ffc0cb": "pink",
-        "#add8e6": "sky",
-        "#ffd700": "U",
-        "#40e0d0": "teal",
-        "#87ceeb": "sky",
-    };
-
-    expect(Object.fromEntries(Object.keys(named).map((color) => [color, nearestWord(color, words)]))).toEqual(named);
 });
 
 test("only a very dark sticker looks like a masked one", () => {

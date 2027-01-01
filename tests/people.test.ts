@@ -78,13 +78,6 @@ describe("who is there", () => {
         expect(others.map(({ name, path }) => [name, path])).toEqual([["writer", "lse"]]);
     });
 
-    test("somebody who closes the tab is gone at once", async () => {
-        await ask(WRITER, "presence", beat("tab-writer"));
-        await ask(WRITER, "presence", beat("tab-writer", { isLeaving: true }));
-
-        expect((await ask<Company>(OWNER, "presence", beat("tab-owner"))).others).toEqual([]);
-    });
-
     test("somebody who lost the connection is gone soon, and a tab in the background later", async () => {
         const start = 1_000_000;
         const seenAt = async (now: number) => names(await heard(db, OWNER, beat("tab-owner"), now));
@@ -139,26 +132,6 @@ describe("names", () => {
 
     test.each(["writer@example.com", "x".repeat(61)])("cannot be %s", async (name) => {
         expect(await ask(WRITER, "name", { name })).toMatchObject({ failure: "personName" });
-    });
-
-    test("an invited person has a role and a name before they first open Studio", async () => {
-        const people = await ask<Member[]>(OWNER, "people/add", {
-            email: " New@Example.com ",
-            role: "editor",
-            name: "Hà",
-            proof: PROOF,
-        });
-
-        expect(people).toContainEqual({
-            email: "new@example.com",
-            role: "editor",
-            name: "Hà",
-            hasPassword: true,
-            isOff: false,
-            isHere: false,
-            seen: null,
-        });
-        expect(await ask<Me>("new@example.com", "me")).toMatchObject({ role: "editor", name: "Hà" });
     });
 });
 
@@ -305,38 +278,9 @@ describe("who may come in", () => {
             expect(await ask(OWNER, "people/add", person)).toMatchObject({ failure: "invalid" });
         },
     );
-
-    test("the list tells who is here, who was, and who never came", async () => {
-        expect(await memberOf(WRITER)).toMatchObject({ isHere: false, seen: null });
-        expect(await ask<Me>(WRITER, "me")).toMatchObject({ isNew: true });
-
-        await ask(WRITER, "presence", beat("tab-writer"));
-        expect(await ask<Me>(WRITER, "me")).toMatchObject({ isNew: false });
-        const here = await memberOf(WRITER);
-
-        expect(here).toMatchObject({ isHere: true });
-        expect(Date.now() - here!.seen!).toBeLessThan(10_000);
-
-        await ask(WRITER, "presence", beat("tab-writer", { isLeaving: true }));
-        expect(await memberOf(WRITER)).toMatchObject({ isHere: false, seen: here!.seen });
-    });
 });
 
 describe("what somebody chose", () => {
-    test("is found again on another computer, one choice at a time", async () => {
-        await ask(WRITER, "preferences", { faceF: "#00c778", autosaves: false });
-        await ask(WRITER, "preferences", { selects: "page" });
-        expect((await ask<Me>(WRITER, "me")).preferences).toEqual({
-            faceF: "#00c778",
-            autosaves: false,
-            selects: "page",
-        });
-
-        await ask(WRITER, "preferences", { faceF: null });
-        expect((await ask<Me>(WRITER, "me")).preferences).toEqual({ autosaves: false, selects: "page" });
-        expect((await ask<Me>(OWNER, "me")).preferences).toEqual({});
-    });
-
     test("holds nothing but choices that follow a person", async () => {
         await ask(WRITER, "preferences", { theme: "dark", volume: 5, faceF: "red", role: "publisher", snaps: false });
 

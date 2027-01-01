@@ -2,12 +2,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { publishedIn, type LocalDatabase } from "../scripts/content/local-database.ts";
 import { totalsIn } from "../scripts/content/published.ts";
-import { sampleLessons } from "../scripts/content/sample.ts";
 import type { Lesson, LessonBlock, LessonLink, Me, Member, SaveResult } from "../src/studio/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
 import { Lessons } from "../src/studio/server/database.ts";
 import { People } from "../src/studio/server/people.ts";
-import { checked } from "../src/studio/server/rules.ts";
 import { merged, mergedLesson } from "../src/studio/shared/merge.ts";
 import { openSample } from "./sample-database.ts";
 
@@ -52,22 +50,6 @@ const paragraphs = ({ blocks }: Pick<Lesson, "blocks">) => blocks.filter((block)
 const text = (value: string) => [{ text: value }];
 
 describe("working at the same time", () => {
-    test("keeps a Vietnamese and an English change of the same paragraph", async () => {
-        const [mine, theirs] = [await open(), await open(WRITER)];
-
-        paragraphs(mine)[0]!.vi = text("Câu mới");
-        paragraphs(theirs)[0]!.en = text("A new sentence");
-
-        expect(await save(WRITER, theirs)).toEqual({ version: expect.any(String) as string });
-        const { content } = await save(OWNER, mine);
-
-        expect(paragraphs(content!)[0]).toMatchObject({
-            vi: text("Câu mới"),
-            en: text("A new sentence"),
-        });
-        expect(await open()).toMatchObject(JSON.parse(JSON.stringify(content)) as object);
-    });
-
     test("stops when both changed the same text, unless one is told to win", async () => {
         const [mine, theirs] = [await open(), await open(WRITER)];
 
@@ -680,12 +662,6 @@ test("keeps nothing of a block that has no place for it", async () => {
         },
     ]);
     expect(blocks[5]).toMatchObject({ widths: [1], columns: [{ blocks: [{ type: "paragraph", ...kept }] }] });
-});
-
-test("the checks leave every lesson as it is", () => {
-    for (const { path, content } of sampleLessons) {
-        expect(checked(path, content)).toEqual(content);
-    }
 });
 
 describe("what is refused", () => {

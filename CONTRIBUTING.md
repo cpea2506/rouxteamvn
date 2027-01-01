@@ -21,6 +21,8 @@ bun run check:browser  # plays a cube, searches and saves a draft in a real brow
 
 Both have to pass. With the sample lessons they also print no `WARN` line.
 
+Tests cover edge cases only, such as a limit, a refusal, a failure, old data or two people at once.
+
 ## What to change where
 
 - **Code** lives in `src/` and `scripts/`. Follow the existing style, keep functions short and

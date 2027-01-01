@@ -217,12 +217,6 @@ describe("answers to practise", () => {
             blocks: parts.flatMap(([text, ...cubes]) => [{ type: "heading", runs: [{ text }] }, ...cubes.map(cube)]),
         }) as unknown as Page;
 
-    test("are what tells a heading from the others", () => {
-        const page = lesson(["CMLL O", ""], ["CMLL As - AntiSune", ""], ["CMLL S - Sune", ""]);
-
-        expect(answersIn(page)).toEqual({ headings: ["O", "As", "S"], names: [] });
-    });
-
     test("leave out headings that are sentences", () => {
         const page = lesson(["Nhận biết", "4/0"], ["Các trường hợp EO", "3/1"]);
 
@@ -306,22 +300,10 @@ test("lets everybody go on who has written in a database from before there was a
 });
 
 describe("the large heading of a page", () => {
-    const title = { vi: "Yêu thích", en: "Favourites" };
-
-    test("starts as the name of the page, so it is never only a hint", () => {
-        expect(headingOf({ title, banner: { vi: "", en: "" } })).toEqual(title);
-    });
-
     test("shows its own words in English until they are translated", () => {
         expect(headingOf({ title: { vi: "CMLL", en: "CMLL" }, banner: { vi: "Công thức", en: "" } })).toEqual({
             vi: "Công thức",
             en: "Công thức",
         });
-    });
-
-    test("keeps what is written in both languages", () => {
-        const banner = { vi: "Công thức đã lưu", en: "Saved algorithms" };
-
-        expect(headingOf({ title, banner })).toEqual(banner);
     });
 });

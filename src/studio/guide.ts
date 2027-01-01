@@ -189,7 +189,7 @@ function propertyOf(field: Field): Property {
  * Reads what can be set from the same definition that the form follows, so the two never differ. What the form
  * keeps behind a button is left out, since it explains itself there.
  */
-export const propertiesOf = (fields: Fields): Property[] =>
+const propertiesOf = (fields: Fields): Property[] =>
     Object.values(fields)
         .filter(({ isAdvanced }) => !isAdvanced)
         .map(propertyOf);
