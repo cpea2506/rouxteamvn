@@ -2,7 +2,7 @@
     import { withStickers } from "./color-words.ts";
     import { shade } from "./content/palette.ts";
     import { stickers } from "./cube/colors.svelte.ts";
-    import { withMoves, withMoveSets } from "./cube/notation.ts";
+    import { withMoveSets } from "./cube/notation.ts";
     import { facesOf, withSpots } from "./cube/spots.ts";
     import type { Run } from "./content/types.ts";
     import { ownColors } from "./own-colors.svelte.ts";
@@ -47,11 +47,7 @@
 {#snippet words(text: string, isLinked = false)}{#each withStickers(text, own) as { text: part, sticker }}{#if sticker}<span class="named">{part}<span class="sticker" style:background={sticker}></span></span>{:else}{@render sets(part, isLinked)}{/if}{/each}{/snippet}
 
 <!-- prettier-ignore -->
-{#snippet sets(text: string, isLinked: boolean)}{#each withMoveSets(text) as { text: part, moves }}{#if moves}<span class="set">{#each moves as move, i}{i ? " " : ""}{#if isStill || isLinked}<span class="key">{move}</span>{:else}<button type="button" class="key" aria-haspopup="dialog" data-move={move}>{move}</button>{/if}{/each}</span>{:else}{@render played(part, isLinked)}{/if}{/each}{/snippet}
-
-<!-- No button element, since a drag that begins on one selects nothing, and readers copy algorithms. -->
-<!-- prettier-ignore -->
-{#snippet played(text: string, isLinked: boolean)}{#each withMoves(text) as { text: part, isMove, isFirst }}{#if !isMove}{@render places(part, isLinked)}{:else if isStill || isLinked}{part}{:else}<span role="button" class="move" tabindex={isFirst ? 0 : -1} aria-haspopup="dialog" data-move={part}>{part}</span>{/if}{/each}{/snippet}
+{#snippet sets(text: string, isLinked: boolean)}{#each withMoveSets(text) as { text: part, moves }}{#if moves}<span class="set">{#each moves as move, i}{i ? " " : ""}{#if isStill || isLinked}<span class="key">{move}</span>{:else}<button type="button" class="key" aria-haspopup="dialog" data-move={move}>{move}</button>{/if}{/each}</span>{:else}{@render places(part, isLinked)}{/if}{/each}{/snippet}
 
 <!-- prettier-ignore -->
 {#snippet places(text: string, isLinked: boolean)}{#each withSpots(text) as { text: part, isSpot }}{#if !isSpot || isStill || isLinked || !stickers.hasPlaces}{part}{:else}<button type="button" class="place" aria-haspopup="dialog" data-spot={part}>{@render letters(part)}</button>{/if}{/each}{/snippet}
@@ -92,8 +88,7 @@
         forced-color-adjust: none;
     }
 
-    .place,
-    .move {
+    .place {
         white-space: nowrap;
     }
 
@@ -101,16 +96,12 @@
         display: inline;
         padding: 0;
         border: 0;
+        border-radius: 3px;
         background: none;
         color: inherit;
         font: inherit;
-        user-select: text;
-    }
-
-    button,
-    .move {
-        border-radius: 3px;
         cursor: pointer;
+        user-select: text;
 
         @include hover-capable {
             &:hover {

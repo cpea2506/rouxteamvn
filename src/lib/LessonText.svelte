@@ -7,10 +7,9 @@
     import { t } from "./i18n.svelte.ts";
     import { href, route } from "./router.svelte.ts";
     import { nextEnd } from "./content/parts.ts";
-    import { figuresIn, flat } from "./content/figures.ts";
+    import { flat } from "./content/figures.ts";
     import { inGrids, present } from "./content/present.ts";
     import type { Page } from "./content/types.ts";
-    import { sizeOf } from "./cube/model.ts";
 
     interface Props {
         page: Page;
@@ -35,13 +34,6 @@
     const blocks = $derived(inGrids(present(page)));
     const showsTitle = $derived(!page.layout?.hides?.includes("title"));
     const isTitled = $derived(flat(blocks).some((block) => block.type === "heading" && block.level === 1));
-
-    /** Whether `r` in the text is the inner layer alone, as it is on a 4x4. */
-    const isBig = $derived.by(() => {
-        const figures = figuresIn(page.blocks);
-
-        return figures.length > 0 && figures.every(({ cube }) => sizeOf(cube.facelets) === 4);
-    });
 
     // The page a reader lands on was drawn whole, and going back leads to a place that has to exist.
     const isDirect =
@@ -68,11 +60,7 @@
     });
 </script>
 
-<article
-    class={{ growing: left, unruled: page.layout?.hides?.includes("rules") }}
-    data-big-cubes={isBig || undefined}
-    style:--accent={accent}
->
+<article class={{ growing: left, unruled: page.layout?.hides?.includes("rules") }} style:--accent={accent}>
     {#if showsTitle}
         <header>
             {@render top?.()}
