@@ -53,6 +53,8 @@
                     !isBot &&
                     navigator.onLine
                 ) {
+                    // The next page would only see this one, and visits count the website before it.
+                    sessionStorage.setItem("from", document.referrer);
                     location.replace(new URL(other.href).pathname + location.search + location.hash);
                 }
             } catch (e) {}

@@ -36,6 +36,19 @@ function waiting(): Visit[] {
     }
 }
 
+/** Returns the address before this one, which a page kept that only led on to the language of the reader. */
+function referrer(): string {
+    try {
+        const kept = sessionStorage.getItem("from");
+
+        sessionStorage.removeItem("from");
+
+        return kept ?? document.referrer;
+    } catch {
+        return document.referrer;
+    }
+}
+
 /** Returns the website that led here. Loading a page again leads nowhere new. */
 function sourceOf(): string | null {
     const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
@@ -47,11 +60,13 @@ function sourceOf(): string | null {
         return null;
     }
 
-    if (!URL.canParse(document.referrer)) {
+    const from = referrer();
+
+    if (!URL.canParse(from)) {
         return "";
     }
 
-    const { origin, hostname } = new URL(document.referrer);
+    const { origin, hostname } = new URL(from);
 
     return origin === location.origin ? null : hostname;
 }

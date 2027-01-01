@@ -194,12 +194,13 @@ describe("a visit sent by the site", () => {
 describe("the site", () => {
     const COUNTER = `${STUDIO}/api/visits`;
     const store = new Map<string, string>();
+    const session = new Map<string, string>();
     let isOnline = true;
     let isReached = true;
     let sent: Visit[][] = [];
     let asked: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
     let site: typeof import("../src/lib/visits.ts");
-    const own = ["document", "location", "localStorage", "navigator"] as const;
+    const own = ["document", "location", "localStorage", "sessionStorage", "navigator"] as const;
     const before = own.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
 
     beforeAll(async () => {
@@ -212,6 +213,10 @@ describe("the site", () => {
             localStorage: {
                 getItem: (key: string) => store.get(key) ?? null,
                 setItem: (key: string, value: string) => void store.set(key, value),
+            },
+            sessionStorage: {
+                getItem: (key: string) => session.get(key) ?? null,
+                removeItem: (key: string) => void session.delete(key),
             },
             navigator: {
                 maxTouchPoints: 0,
@@ -269,6 +274,23 @@ describe("the site", () => {
             [PATH, "www.google.com"],
             ["", null],
         ]);
+    });
+
+    test.each([
+        ["another website", "https://www.google.com/", "www.google.com"],
+        ["none", "", ""],
+    ])("knows that a reader came from %s when the page before only changed the language", async (_, from, source) => {
+        const landed = (await import(`../src/lib/visits.ts?from=${from}`)) as typeof site;
+        const google = document.referrer;
+
+        Object.assign(document, { referrer: `${SITE}/vi/` });
+        session.set("from", from);
+        landed.startVisits(COUNTER)();
+        landed.countVisit(PATH, false, "en");
+        Object.assign(document, { referrer: google });
+
+        expect(sent.flat().map((each) => each.source)).toEqual([source]);
+        expect(session.size).toBe(0);
     });
 
     test("sends nothing from a preview or a copy of the site", () => {

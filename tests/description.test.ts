@@ -5,8 +5,8 @@ import type { Page } from "../src/lib/content/types.ts";
 
 const VISITOR = { chosen: null as string | null, browser: "en-GB", agent: "", from: "", isOnline: true, page: "vi" };
 
-/** Runs the script that picks a language, and returns the address it leads to, or nothing where the page stays. */
-function ledTo(visitor: Partial<typeof VISITOR>): string | undefined {
+/** Runs the script that picks a language, and returns where it leads and what it keeps for the next page. */
+function ledTo(visitor: Partial<typeof VISITOR>): { next?: string; kept: Record<string, string> } {
     const { chosen, browser, agent, from, isOnline, page } = { ...VISITOR, ...visitor };
     const html = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
     const [, script = ""] = /%sveltekit\.head%\s*<script>([\s\S]*?)<\/script>/.exec(html) ?? [];
@@ -17,8 +17,10 @@ function ledTo(visitor: Partial<typeof VISITOR>): string | undefined {
     };
 
     let next: string | undefined;
+    const kept: Record<string, string> = {};
 
     const scope = {
+        sessionStorage: { setItem: (key: string, value: string) => (kept[key] = value) },
         localStorage: { getItem: () => chosen },
         navigator: { language: browser, userAgent: agent, onLine: isOnline },
         location: { host: "roux.test", search: "", hash: "#a", replace: (to: string) => (next = to) },
@@ -36,7 +38,7 @@ function ledTo(visitor: Partial<typeof VISITOR>): string | undefined {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call
     new Function(...Object.keys(scope), script)(...Object.values(scope));
 
-    return next;
+    return { next, kept };
 }
 
 test.each([
@@ -49,7 +51,13 @@ test.each([
     ["a link in Studio", { from: "https://studio.roux.test/" }, undefined],
     ["a page read offline", { isOnline: false }, undefined],
 ])("a link opens in the right language for %s", (_, visitor, address) => {
-    expect(ledTo(visitor)).toBe(address);
+    expect(ledTo(visitor).next).toBe(address);
+});
+
+test("a link in another language still tells which website it was on", () => {
+    expect(ledTo({ from: "https://www.google.com/" }).kept).toEqual({ from: "https://www.google.com/" });
+    expect(ledTo({}).kept).toEqual({ from: "" });
+    expect(ledTo({ page: "en" }).kept).toEqual({});
 });
 
 test("a long description ends at a word", () => {
