@@ -2,7 +2,7 @@
 import { isSettingName } from "../../lib/content/settings.ts";
 import { calledBy } from "../../lib/text.ts";
 import { ACTIVITIES, StudioError, type Beat, type Company } from "../shared/lessons.ts";
-import type { Database } from "./drafts.ts";
+import type { Database } from "./database.ts";
 
 /** How long a tab counts as open after it was last heard from. One in the background is throttled by its browser. */
 const PATIENCE = { active: 25_000, idle: 100_000 };

@@ -12,7 +12,7 @@ import {
     type Span,
 } from "../shared/lessons.ts";
 import { isFields } from "../shared/safe.ts";
-import type { Database } from "./drafts.ts";
+import type { Database } from "./database.ts";
 import { printOf } from "./tries.ts";
 
 /** Where visits are written, a data set of Analytics Engine. */

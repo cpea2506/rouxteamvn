@@ -1,7 +1,7 @@
 // Counts how often somebody asks for what a stranger may ask, such as to sign in.
 import { StudioError } from "../shared/lessons.ts";
 import { base64Of } from "../shared/password.ts";
-import type { Database } from "./drafts.ts";
+import type { Database } from "./database.ts";
 
 const TRIES_TIME = 15 * 60_000;
 

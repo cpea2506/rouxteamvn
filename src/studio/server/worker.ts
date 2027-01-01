@@ -2,7 +2,7 @@
 import { StudioError } from "../shared/lessons.ts";
 import { answer } from "./api.ts";
 import { backUp, type Store } from "./backup.ts";
-import type { Database } from "./drafts.ts";
+import type { Database } from "./database.ts";
 import { noteBackup } from "./notes.ts";
 import { Visits, type Counter } from "./visits.ts";
 

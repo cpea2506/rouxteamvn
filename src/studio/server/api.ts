@@ -18,8 +18,8 @@ import {
 } from "../shared/lessons.ts";
 import { followedIn } from "../shared/preferences.ts";
 import { isFields } from "../shared/safe.ts";
-import { Lessons } from "./database.ts";
-import type { Database } from "./drafts.ts";
+import { Lessons } from "./lessons.ts";
+import type { Database } from "./database.ts";
 import { findWebsite } from "./embeds.ts";
 import { lastBackup } from "./notes.ts";
 import { People, type Admitted } from "./people.ts";

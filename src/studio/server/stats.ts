@@ -5,7 +5,7 @@ import { SOURCE, TRANSLATIONS } from "../../lib/types.ts";
 import type { LessonStats, Words } from "../shared/lessons.ts";
 import { cubesIn, wordsIn } from "../shared/pages.ts";
 import { storedFrom } from "../shared/upgrade.ts";
-import type { Database } from "./drafts.ts";
+import type { Database } from "./database.ts";
 
 /** Tells whether a text still needs a translator, which moves and names in plain letters do not. */
 const isUntranslated = (words: Words): boolean =>

@@ -1,6 +1,6 @@
 // Remembers what Studio does by itself, so somebody hears about it once that stops.
 import type { Backup } from "../shared/lessons.ts";
-import type { Database } from "./drafts.ts";
+import type { Database } from "./database.ts";
 
 /** Days after which the weekly backup counts as missing. */
 const PATIENCE = 8;

@@ -1,7 +1,8 @@
 // Keeps the lesson database of this computer, which behaves like the one on Cloudflare.
 import { Database as Sqlite, type SQLQueryBindings } from "bun:sqlite";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { MAKERS, type Database, type Statement } from "../../src/studio/server/drafts.ts";
+import type { Database, Statement } from "../../src/studio/server/database.ts";
+import { MAKERS } from "../../src/studio/server/drafts.ts";
 import type { SettingName } from "../../src/lib/content/settings.ts";
 import { picturesIn } from "../../src/studio/server/rules.ts";
 import { storedFrom } from "../../src/studio/shared/upgrade.ts";

@@ -1,7 +1,8 @@
 import { SETTING_NAMES, isSettingName, type SettingName } from "../../lib/content/settings.ts";
 import { HOME, StudioError, type SettingLink, type SaveResult, type Setting } from "../shared/lessons.ts";
 import { SETTINGS, isWrong, leavesOf, pagesIn, tidiedAll } from "../shared/forms.ts";
-import { AUTHOR, Drafts, type Database } from "./drafts.ts";
+import { rowsOf, type Database } from "./database.ts";
+import { AUTHOR, Drafts } from "./drafts.ts";
 import { merged } from "../shared/merge.ts";
 import { withMenu } from "../shared/upgrade.ts";
 
@@ -36,7 +37,8 @@ export class SettingPages extends Drafts<Content> {
     protected readonly parse = (content: string) => withMenu(JSON.parse(content) as Content);
 
     async links(): Promise<SettingLink[]> {
-        const found = await this.rows<SettingLink>(
+        const found = await rowsOf<SettingLink>(
+            this.db,
             `SELECT s.path, CAST(s.draft AS TEXT) AS draft, CAST(s.published AS TEXT) AS published, ${AUTHOR}
        FROM settings s JOIN revisions r ON r.id = s.draft`,
         );

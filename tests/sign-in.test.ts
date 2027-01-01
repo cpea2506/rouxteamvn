@@ -6,7 +6,7 @@ import type { LocalDatabase } from "../scripts/content/local-database.ts";
 import { samplePictures } from "../scripts/content/sample.ts";
 import type { Me, Member } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
-import type { Database as Racing } from "../src/studio/server/drafts.ts";
+import type { Database as Racing } from "../src/studio/server/database.ts";
 import { SignIn, cookieOf } from "../src/studio/server/sign-in.ts";
 import worker from "../src/studio/server/worker.ts";
 import { isWeak, MIN_PASSWORD, newPassword, proofOf } from "../src/studio/shared/password.ts";

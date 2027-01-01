@@ -1,7 +1,7 @@
 // Lets people in with an address and a password, and knows their browser by a cookie from then on.
 import { StudioError } from "../shared/lessons.ts";
 import { base64Of } from "../shared/password.ts";
-import type { Database } from "./drafts.ts";
+import type { Database } from "./database.ts";
 import { countTry, printOf } from "./tries.ts";
 
 const COOKIE = "studio-session";

@@ -1,7 +1,7 @@
 // Keeps what the people in Studio want to get done, for all of them to see.
 import { calledBy } from "../../lib/text.ts";
 import { MAX_TASK, StudioError, type Task } from "../shared/lessons.ts";
-import type { Database } from "./drafts.ts";
+import type { Database } from "./database.ts";
 
 /** How many are listed, those that are left first and then the newest. */
 const MAX_LISTED = 200;

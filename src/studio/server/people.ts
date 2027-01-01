@@ -1,7 +1,7 @@
 // Keeps who may open Studio, what each of them may do and what they chose for themselves.
 import { StudioError, type Member, type Person, type PersonChange } from "../shared/lessons.ts";
 import type { Following } from "../shared/preferences.ts";
-import type { Database, Statement } from "./drafts.ts";
+import { rowsOf, type Database, type Statement } from "./database.ts";
 import { IS_THERE } from "./presence.ts";
 
 /** Somebody who may come in, with what they chose. */
@@ -18,15 +18,10 @@ const IS_FREE = "NOT EXISTS (SELECT 1 FROM people WHERE email = ?1)";
 export class People {
     constructor(private readonly db: Database) {}
 
-    private async rows<Found>(sql: string, ...values: unknown[]): Promise<Found[]> {
-        const statement = this.db.prepare(sql).bind(...values);
-
-        return (await statement.all<Found>()).results;
-    }
-
     /** Finds somebody who may come in, which leaves out those who are switched off or were never added. */
     async admitted(email: string): Promise<Admitted | undefined> {
-        const [person] = await this.rows<Person & { preferences: string; isNew: number }>(
+        const [person] = await rowsOf<Person & { preferences: string; isNew: number }>(
+            this.db,
             "SELECT email, role, name, preferences, seen IS NULL AS isNew FROM people WHERE email = ? AND NOT is_off",
             email,
         );
@@ -41,9 +36,8 @@ export class People {
     }
 
     async all(now = Date.now()): Promise<Member[]> {
-        const rows = await this.rows<
-            Person & { isOff: number; isHere: number; hasPassword: number; seen: number | null }
-        >(
+        const rows = await rowsOf<Person & { isOff: number; isHere: number; hasPassword: number; seen: number | null }>(
+            this.db,
             `SELECT email, role, name, seen, is_off AS isOff, password <> '' AS hasPassword,
          EXISTS (SELECT 1 FROM presence p WHERE p.email = people.email AND ${IS_THERE}) AS isHere
        FROM people ORDER BY coalesce(nullif(name, ''), email) COLLATE NOCASE`,
@@ -60,7 +54,8 @@ export class People {
 
     /** Adds a person with what is kept of their password. */
     async add({ email, role, name }: Person, password: string): Promise<void> {
-        const done = await this.rows(
+        const done = await rowsOf(
+            this.db,
             `INSERT INTO people (email, role, name, password, password_set) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (email) DO NOTHING RETURNING email`,
             email,
@@ -77,7 +72,11 @@ export class People {
 
     /** Changes a person, as long as somebody is left who can manage Studio. */
     async change({ email, role, name, isOff, address }: PersonChange, password?: string): Promise<void> {
-        if (address && address !== email && (await this.rows("SELECT 1 FROM people WHERE email = ?", address)).length) {
+        if (
+            address &&
+            address !== email &&
+            (await rowsOf(this.db, "SELECT 1 FROM people WHERE email = ?", address)).length
+        ) {
             throw new StudioError("personExists");
         }
 
@@ -133,7 +132,7 @@ export class People {
         ]);
 
         if (!done?.results.length) {
-            const isListed = (await this.rows("SELECT 1 FROM people WHERE email = ?", email)).length;
+            const isListed = (await rowsOf(this.db, "SELECT 1 FROM people WHERE email = ?", email)).length;
 
             throw new StudioError(isListed ? "lastPublisher" : "personGone");
         }
@@ -146,12 +145,13 @@ export class People {
         );
 
     async rename(email: string, name: string): Promise<void> {
-        await this.rows("UPDATE people SET name = ? WHERE email = ? RETURNING email", name, email);
+        await rowsOf(this.db, "UPDATE people SET name = ? WHERE email = ? RETURNING email", name, email);
     }
 
     /** Keeps what somebody chose. A choice that is null goes back to the usual one. */
     async choose(email: string, choices: object): Promise<void> {
-        await this.rows(
+        await rowsOf(
+            this.db,
             "UPDATE people SET preferences = json_patch(preferences, ?) WHERE email = ? RETURNING email",
             JSON.stringify(choices),
             email,

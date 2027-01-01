@@ -4,7 +4,7 @@ import { publishedIn, type LocalDatabase } from "../scripts/content/local-databa
 import { totalsIn } from "../scripts/content/published.ts";
 import type { Lesson, LessonBlock, LessonLink, Me, Member, SaveResult } from "../src/studio/shared/lessons.ts";
 import { answer } from "../src/studio/server/api.ts";
-import { Lessons } from "../src/studio/server/database.ts";
+import { Lessons } from "../src/studio/server/lessons.ts";
 import { People } from "../src/studio/server/people.ts";
 import { merged, mergedLesson } from "../src/studio/shared/merge.ts";
 import { openSample } from "./sample-database.ts";
