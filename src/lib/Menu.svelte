@@ -167,6 +167,7 @@
         width: auto;
         min-width: 40px;
         padding-inline: 6px;
+        border-radius: var(--radius-full);
 
         @include touch {
             min-width: $finger;
