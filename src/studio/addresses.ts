@@ -1,5 +1,6 @@
 // Gives the pages of Studio their addresses, which are routes in `studio/src/routes/`.
 import { isSettingName, type SettingName } from "../lib/content/settings.ts";
+import type { PageLink } from "./shared/lessons.ts";
 
 /** Pages of Studio itself, whose addresses no lesson can have. */
 export const OWN_PAGES = {
@@ -25,3 +26,22 @@ export const addressOf = (path: string): string => (isSettingName(path) ? SETTIN
 
 /** Returns the page that Studio opens at an address. */
 export const pathAt = (address: string): string => named(SETTING_PAGES, address) ?? address;
+
+interface Known {
+    /** The pages beside the lessons. */
+    pages: readonly PageLink[];
+    lessons: readonly PageLink[];
+}
+
+/** Returns the lesson or the page beside them that an address opens, or nothing where the open one stays. */
+export function openedBy(address: string, { pages, lessons }: Known): string | undefined {
+    if (ownPageAt(address)) {
+        return undefined;
+    }
+
+    const asked = pathAt(address);
+    const found = [...pages, ...lessons].find(({ path }) => path === asked);
+
+    // A page that others deleted stays on screen, for what was written in it to be copied.
+    return (found ?? (asked ? undefined : lessons[0]))?.path;
+}

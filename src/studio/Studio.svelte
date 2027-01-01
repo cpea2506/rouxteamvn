@@ -41,7 +41,7 @@
     import { isDropped } from "./carry.ts";
     import { blockIn, showCompany } from "./company.ts";
     import { LessonEditor } from "./editor.svelte.ts";
-    import { OWN_PAGES, addressOf, ownPageAt, pathAt } from "./addresses.ts";
+    import { OWN_PAGES, addressOf, openedBy, ownPageAt, pathAt } from "./addresses.ts";
     import "./editor.scss";
     import { drawRest } from "./filling.ts";
     import { closeIntro, startIntro, stopOf } from "./intro.svelte.ts";
@@ -83,6 +83,10 @@
     /** The lesson that the address leads to, or the page beside them. */
     const target = $derived(pathAt(route.path));
     const apart = $derived(ownPageAt(route.path));
+
+    const isKnown = (path: string): boolean =>
+        [...session.pages, ...session.lessons].some((each) => each.path === path);
+
     /** The page the address last asked for. */
     let requested = $state("");
     let wasApart = false;
@@ -93,8 +97,7 @@
      */
     const isBetween = $derived.by(() => {
         // A lesson that was just made is asked for before the list has it.
-        const isComing =
-            target === requested || [...session.pages, ...session.lessons].some(({ path }) => path === target);
+        const isComing = target === requested || isKnown(target);
 
         wasApart = Boolean(apart) || (wasApart && isComing && session.path !== target);
 
@@ -107,7 +110,7 @@
             !apart &&
             target !== session.path &&
             target !== requested &&
-            ![...session.pages, ...session.lessons].some(({ path }) => path === target),
+            !isKnown(target),
     );
 
     /** Whether the page that was open before is out of sight. */
@@ -168,7 +171,7 @@
 
     onNavigate(({ to }) => {
         const next = to ? read(to.url).path : route.path;
-        const opened = openedBy(next);
+        const opened = openedBy(next, session);
 
         isSamePage = next === route.path;
 
@@ -437,22 +440,9 @@
     $effect.pre(() => nameAddresses(addressesOf(session.lessons)));
     $effect(keepAddress);
 
-    /** Returns the lesson or the page beside them that an address opens, and nothing where that leaves the open one. */
-    function openedBy(path: string): string | undefined {
-        if (ownPageAt(path)) {
-            return undefined;
-        }
-
-        const asked = pathAt(path);
-        const found = [...session.pages, ...session.lessons].find((each) => each.path === asked);
-
-        // A page that others deleted stays on screen, for what was written in it to be copied.
-        return (found ?? (asked ? undefined : session.lessons[0]))?.path;
-    }
-
     // The address holds the lesson, so the back button and a page reload work as elsewhere.
     $effect(() => {
-        const path = openedBy(route.path);
+        const path = openedBy(route.path, session);
 
         if (session.isBusy || path === undefined || path === requested) {
             return;
@@ -489,7 +479,7 @@
         }
 
         const { url } = to;
-        const path = willUnload ? "" : openedBy(read(url).path);
+        const path = willUnload ? "" : openedBy(read(url).path, session);
 
         // Work of Studio itself, such as making a lesson, has asked before it leaves.
         if (path === undefined || path === session.path || path === requested) {
@@ -550,7 +540,7 @@
 
     // Follows the address before its page is loaded, since a screen reader is told the title right then.
     $effect(() => {
-        const path = openedBy(route.path) ?? session.path;
+        const path = openedBy(route.path, session) ?? session.path;
 
         const title = apart
             ? say(apart)

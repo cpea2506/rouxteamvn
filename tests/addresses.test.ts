@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { addressesOf, isReserved, pageAt } from "../src/lib/addresses.ts";
-import { OWN_PAGES, addressOf } from "../src/studio/addresses.ts";
+import { OWN_PAGES, addressOf, openedBy } from "../src/studio/addresses.ts";
 
 const page = (path: string, vi: string, en = "") => ({ path, title: { vi, en } });
 
@@ -49,4 +49,17 @@ test("no lesson takes the address of a page of Studio", () => {
     const own = [...Object.values(OWN_PAGES), addressOf("site")];
 
     expect(own.filter((address) => !isReserved(address))).toEqual([]);
+});
+
+test("Studio keeps what is open where an address leads to no page that is kept", () => {
+    const kept = (path: string) => ({ path, draft: "1", published: null, author: "" });
+    const known = { pages: [kept("site")], lessons: [kept("home"), kept("fb")] };
+
+    expect(openedBy("fb", known)).toBe("fb");
+    expect(openedBy("menu-and-footer", known)).toBe("site");
+    // Somebody else deleted it, and what was written there can still be copied.
+    expect(openedBy("fb/gone", known)).toBeUndefined();
+    expect(openedBy("guide/columns", known)).toBeUndefined();
+    expect(openedBy("", known)).toBe("home");
+    expect(openedBy("", { pages: [], lessons: [] })).toBeUndefined();
 });
