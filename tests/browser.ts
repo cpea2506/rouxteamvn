@@ -41,15 +41,22 @@ const BROWSER = {
     getSelection: () => null,
 };
 
+const OWN = [...Object.keys(BROWSER), "navigator"];
+const before = new Map(OWN.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+
 export async function startBrowser(): Promise<void> {
     await Bun.plugin(svelte);
     Object.defineProperty(globalThis, "navigator", { value: { language: "vi", userAgent: "" }, configurable: true });
     Object.assign(globalThis, BROWSER);
 }
 
-/** Takes it away again, since every test file shares it and the others expect to run without one. */
+/** Puts back what was there, since every test file shares it and may run after this one in any order. */
 export function stopBrowser(): void {
-    for (const name of Object.keys(BROWSER)) {
-        Reflect.deleteProperty(globalThis, name);
+    for (const [name, known] of before) {
+        if (known) {
+            Object.defineProperty(globalThis, name, known);
+        } else {
+            Reflect.deleteProperty(globalThis, name);
+        }
     }
 }

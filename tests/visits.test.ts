@@ -269,9 +269,12 @@ describe("the site", () => {
 
     afterEach(() => asked.mockRestore());
 
-    test("sends where a reader came from once", () => {
-        site.countVisit(PATH, false, "vi");
-        site.countVisit("", false, "en");
+    test("sends where a reader came from once", async () => {
+        const landed = (await import(`../src/lib/visits.ts?${PATH}`)) as typeof site;
+
+        landed.startVisits(COUNTER)();
+        landed.countVisit(PATH, false, "vi");
+        landed.countVisit("", false, "en");
         expect(sent.map(([each]) => [each?.path, each?.source])).toEqual([
             [PATH, "www.google.com"],
             ["", null],
