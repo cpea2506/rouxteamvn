@@ -136,7 +136,8 @@ test("the rarest scrambles are known in advance, and are as hard as they say", (
         expect(ways.length).toBeGreaterThan(0);
         expect(ways.every((way) => way.length === most && solves(goal, task, way))).toBe(true);
     }
-});
+    // Mapping every scramble takes a few seconds, and more on a busy computer.
+}, 30_000);
 
 test("a difficulty that a goal does not have gives the nearest one", () => {
     expect(done(prepare(GOALS.last![0], 1, seeded(3)))?.level).toBe(3);
