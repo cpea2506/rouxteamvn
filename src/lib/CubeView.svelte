@@ -1,7 +1,7 @@
 <script module lang="ts">
     import type { Arrow, ArrowEnd, ArrowStyle, Spot, ViewMode } from "./content/types.ts";
     import { DEFAULT_VIEW, MAX_PITCH, type View } from "./cube/view.ts";
-    import { CubePlayer } from "./cube/player.ts";
+    import { CubePlayer, type Fade } from "./cube/player.ts";
     import CubeControls, { blankControls } from "./CubeControls.svelte";
 
     export { blankCube };
@@ -55,6 +55,8 @@
         initial?: Facelets;
         /** Sticker positions at the start to fade, so the others stand out. */
         faded?: readonly number[];
+        /** What fades instead once some moves are done. */
+        fades?: readonly Fade[];
         /** Arrows between stickers, which show until the first move is made. */
         arrows?: readonly Arrow[];
         view?: View;
@@ -93,6 +95,7 @@
         alg = "",
         initial,
         faded,
+        fades,
         arrows = [],
         view = DEFAULT_VIEW,
         label,
@@ -182,7 +185,7 @@
 
     function createPlayer(): CubePlayer {
         try {
-            return new CubePlayer({ alg, initial, faded });
+            return new CubePlayer({ alg, initial, faded, fades });
         } catch {
             return new CubePlayer({ alg: "", initial, faded });
         }
@@ -360,7 +363,7 @@
 
     const isEdited = $derived(editor !== undefined);
     /** What the cube shows, as text, since an editor makes these anew while only the angle changes. */
-    const shown = $derived(JSON.stringify([alg, initial, faded, view]));
+    const shown = $derived(JSON.stringify([alg, initial, faded, fades, view]));
 
     $effect(() => {
         void shown;

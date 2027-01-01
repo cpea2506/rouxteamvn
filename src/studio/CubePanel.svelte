@@ -6,6 +6,7 @@
     import type { View } from "../lib/cube/view.ts";
     import { stickers } from "../lib/cube/colors.svelte.ts";
     import { CUBE_SIZES } from "../lib/cube/model.ts";
+    import { fadesOf } from "../lib/cube/snapshot.ts";
     import Algorithm from "./Algorithm.svelte";
     import Angle from "./Angle.svelte";
     import CubeTitle from "./CubeTitle.svelte";
@@ -19,7 +20,7 @@
         cornerNear,
         fieldsOf,
         draftOf,
-        fadedPlaces,
+        figureOf,
         mainAlg,
         nextStyle,
         placeAtStart,
@@ -64,7 +65,8 @@
 
     const draft = $derived(draftOf(cube.fields));
     const initial = $derived(startOf(draft));
-    const faded = $derived(fadedPlaces(draft));
+    const figure = $derived(figureOf(cube));
+    const faded = $derived(figure.cube.faded ?? []);
     const label = $derived(draft.title || say("cube"));
 
     /** Keeps a change only when the cube can still be saved, so the lesson always can. */
@@ -173,6 +175,7 @@
         alg={mainAlg(draft)}
         {initial}
         {faded}
+        fades={fadesOf(figure)}
         arrows={draft.arrows}
         {label}
         showMoves={false}

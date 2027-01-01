@@ -22,6 +22,7 @@ import {
 } from "../lib/cube/model.ts";
 import { isMove, parseAlg, straight } from "../lib/cube/notation.ts";
 import { isSolvedBy } from "../lib/cube/solved.ts";
+import type { Check } from "../lib/cube/right.ts";
 import { STICKER_NAMES, slotOf, slotsOfPiece } from "../lib/cube/stickers.ts";
 import { DEFAULT_VIEW, MAX_PITCH } from "../lib/cube/view.ts";
 import type { CubeBlock } from "./shared/lessons.ts";
@@ -51,6 +52,8 @@ export interface CubeDraft {
     showsScramble: boolean;
     /** Stickers that fade, named the way the grey ones are, so they stay with their pieces. */
     faded: number[];
+    /** What makes a piece fade by itself, at the start and again after each step. */
+    dims: Check[];
     /** Arrows between places at the start, whatever pieces are there. */
     arrows: Arrow[];
     /** How the still picture is drawn that readers get, or null for a cube they can turn and play. */
@@ -351,6 +354,7 @@ export function resized(draft: CubeDraft, size: CubeSize): Partial<CubeDraft> {
         scramble: isReadable(draft.scramble, size) ? draft.scramble : "",
         hidden: carried(draft.hidden),
         faded: carried(draft.faded),
+        dims: size === 3 ? draft.dims : [],
         arrows: [],
     };
 }
@@ -378,6 +382,7 @@ export function fieldsOf(draft: CubeDraft): CubeFields {
         hide: namesOf(draft.hidden, draft.size),
         view: [yaw, pitch].join(),
         faded: fadedPlaces(draft).join(),
+        dims: draft.dims.join(" "),
         arrows: writeArrows(draft.arrows, draft.size),
         still: draft.still ?? "",
         plays: draft.plays && draft.algs.length ? "true" : "",
@@ -391,7 +396,7 @@ export function fieldsOf(draft: CubeDraft): CubeFields {
 /** Reads what is kept of a cube, as the panel edits it. */
 export function draftOf(fields: CubeFields): CubeDraft {
     const spec = cubeSpec(fields);
-    const { size = 3, hide = [], arrows = [], still = null, frame = null } = spec;
+    const { size = 3, hide = [], dims = [], arrows = [], still = null, frame = null } = spec;
 
     const [yaw = DEFAULT_VIEW.yaw, pitch = DEFAULT_VIEW.pitch] = fields.view?.split(",").map(Number) ?? [];
 
@@ -411,6 +416,7 @@ export function draftOf(fields: CubeFields): CubeDraft {
         scramble: fields.scramble ?? "",
         showsScramble: fields.hidesScramble !== "true",
         faded: [],
+        dims,
         arrows,
         still,
         plays: fields.plays === "true",
@@ -465,6 +471,7 @@ export const newCube = (id: string, before?: CubeDraft, frame: CubeDraft["frame"
         scramble: "",
         showsScramble: true,
         faded: before?.faded ?? [],
+        dims: before?.dims ?? [],
         arrows: [],
         still: null,
         plays: false,

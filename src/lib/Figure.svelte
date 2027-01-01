@@ -8,7 +8,7 @@
     import { playedAlg } from "./content/algtext.ts";
     import type { FigureAlg, FigureData } from "./content/types.ts";
     import { favourites, learned } from "./reader-marks.svelte.ts";
-    import { lookOf } from "./cube/snapshot.ts";
+    import { fadesOf, lookOf } from "./cube/snapshot.ts";
     import { sizeOf } from "./cube/model.ts";
     import { isMove, isRotation, parseAlg, straight } from "./cube/notation.ts";
     import { Copying } from "./copying.svelte.ts";
@@ -383,6 +383,7 @@
                     bind:this={cube}
                     alg={played}
                     {...look}
+                    fades={fadesOf(figure, selected)}
                     {label}
                     size={cubeSize}
                     autoplay={figure.plays}

@@ -4,6 +4,7 @@ import { applyMoves, solvedFacelets, type CubeSize } from "../cube/model.ts";
 import { invertAlg, parseAlg } from "../cube/notation.ts";
 import { faceletString } from "../cube/snapshot.ts";
 import { DEFAULT_VIEW } from "../cube/view.ts";
+import { CHECKS, rightPlaces, type Check } from "../cube/right.ts";
 import { slotOf } from "../cube/stickers.ts";
 import {
     CUBE_FRAMES,
@@ -50,6 +51,8 @@ interface CaseSpec {
     view?: Partial<typeof DEFAULT_VIEW>;
     /** Sticker indices to fade. */
     faded?: number[];
+    /** Fades the pieces that pass these checks, at the start and again after each step. */
+    dims?: Check[];
     arrows?: Arrow[];
 }
 
@@ -69,6 +72,7 @@ const FIELD_NAMES: readonly string[] = [
     "hide",
     "view",
     "faded",
+    "dims",
     "arrows",
 ];
 
@@ -145,12 +149,28 @@ export function cubeSpec(fields: CubeFields): CaseSpec {
         start: fields.start,
         hide: names(fields.hide),
         faded: numbers(fields.faded),
+        dims: fields.dims ? CHECKS.filter((check) => names(fields.dims)?.includes(check)) : undefined,
         arrows: fields.arrows ? readArrows(fields.arrows, size) : undefined,
         view: {
             ...(yaw !== undefined && !Number.isNaN(yaw) ? { yaw } : {}),
             ...(pitch !== undefined && !Number.isNaN(pitch) ? { pitch } : {}),
         },
     };
+}
+
+/** Lists what is faded after some moves, chosen by hand or because it is right by then. */
+function fadedAfter({ size = 3, faded = [], dims = [] }: CaseSpec, setup: string, alg: string): number[] {
+    const moves = parseAlg(alg, size);
+    const state = applyMoves(applyMoves(solvedFacelets(size), parseAlg(setup, size)), moves);
+
+    const chosen = applyMoves(
+        state.map((_, slot) => (faded.includes(slot) ? "U" : null)),
+        moves,
+    );
+
+    const right = new Set(rightPlaces(state, dims));
+
+    return chosen.flatMap((mark, slot) => (mark || right.has(slot) ? [slot] : []));
 }
 
 /** Builds the cube a case describes, the same way on the site and in the editor. */
@@ -166,10 +186,18 @@ export function buildFigure(id: string, spec: CaseSpec): FigureData {
         parseAlg(alg, spec.size);
     }
 
+    const played = playedAlg(algs, spec.steps);
+    const setup = setupOf(spec, played);
+
     return {
         id,
         title: spec.title ? run(spec.title) : [],
-        algs,
+        algs: spec.dims?.length
+            ? algs.map((alg, i) => ({
+                  ...alg,
+                  faded: fadedAfter(spec, setup, spec.steps ? playedAlg(algs.slice(0, i + 1), true) : alg.alg),
+              }))
+            : algs,
         ...(spec.scramble && !spec.hidesScramble ? { scramble: spec.scramble } : {}),
         ...(spec.steps ? { steps: true } : {}),
         ...(spec.still ? { still: spec.still } : {}),
@@ -179,8 +207,8 @@ export function buildFigure(id: string, spec: CaseSpec): FigureData {
         cube: {
             ...DEFAULT_VIEW,
             ...spec.view,
-            facelets: startOf(spec, playedAlg(algs, spec.steps)),
-            ...(spec.faded ? { faded: spec.faded } : {}),
+            facelets: startOf(spec, played),
+            ...(spec.dims?.length ? { faded: fadedAfter(spec, setup, "") } : spec.faded ? { faded: spec.faded } : {}),
             ...(spec.arrows ? { arrows: spec.arrows } : {}),
         },
     };

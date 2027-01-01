@@ -7,11 +7,11 @@ interface Piece {
     slots: readonly number[];
 }
 
-const PIECES: readonly Piece[] = [...Map.groupBy(SLOTS.keys(), (i) => SLOTS[i]!.position.join())].map(
+export const PIECES: readonly Piece[] = [...Map.groupBy(SLOTS.keys(), (i) => SLOTS[i]!.position.join())].map(
     ([key, slots]) => ({ key, slots }),
 );
 
-const SOLVED = solvedFacelets();
+export const SOLVED = solvedFacelets();
 const OPPOSITE: Record<Face, Face> = { U: "D", D: "U", R: "L", L: "R", F: "B", B: "F" };
 const normalOf = (slot: number) => SLOTS[slot]!.normal;
 
@@ -65,7 +65,7 @@ function swapsIn(places: readonly number[]): number {
 }
 
 /** Returns how far a corner is twisted, 0 to 2, counted the same way round on every corner. */
-function twistOf(slots: readonly number[], colours: readonly Face[]): number {
+export function twistOf(slots: readonly number[], colours: readonly Face[]): number {
     const [x, y, z] = SLOTS[slots[0]!]!.position;
     const order = x * y * z > 0 ? [1, 2, 0] : [1, 0, 2];
     const vertical = slots[colours.findIndex((colour) => colour === "U" || colour === "D")]!;
@@ -74,7 +74,7 @@ function twistOf(slots: readonly number[], colours: readonly Face[]): number {
 }
 
 /** Tells whether an edge would have to be turned over with a quarter turn of F or B. */
-function isFlipped(slots: readonly number[], colours: readonly Face[]): boolean {
+export function isFlipped(slots: readonly number[], colours: readonly Face[]): boolean {
     const leading = (names: readonly Face[]) => names.findIndex((name) => name === "U" || name === "D");
 
     const lead = (names: readonly Face[]) =>

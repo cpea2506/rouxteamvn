@@ -19,6 +19,7 @@ import {
 } from "../lib/content/types.ts";
 import type { Localized } from "../lib/types.ts";
 import { CUBE_SIZES } from "../lib/cube/model.ts";
+import { CHECKS } from "../lib/cube/right.ts";
 import { STILL } from "../lib/content/motion.ts";
 import { PLACEHOLDER } from "../lib/content/values.ts";
 import type { WidgetKind } from "../lib/content/widgets.ts";
@@ -557,6 +558,14 @@ export const ENTRIES: Entry[] = [
                     about: w(
                         "Trả màu cho mọi ô thuộc kiểu đang chọn.",
                         "Gives every sticker of that kind its colour back.",
+                    ),
+                },
+                {
+                    label: "dims",
+                    values: CHECKS.map((check): StudioKey => `dims-${check}`),
+                    about: w(
+                        "Chỉ có trên 3x3. Chọn nhiều mục thì mỗi viên phải đúng mọi mục nói về nó.",
+                        "On a 3x3 only. With several, a piece has to pass each one about its kind.",
                     ),
                 },
             ),

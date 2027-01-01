@@ -16,12 +16,21 @@ const HALF_TURN_MS = 760;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
+/** Stickers to fade from a point on, in place of those before. */
+export interface Fade {
+    /** How many moves are done by then. */
+    after: number;
+    /** Sticker positions at that point. */
+    faded: readonly number[];
+}
+
 interface PlayerOptions {
     alg: string;
     /** Where the cube starts, otherwise the position that `alg` solves. */
     initial?: Facelets;
     /** Sticker positions at the start to fade, which then travel with their pieces. */
     faded?: readonly number[];
+    fades?: readonly Fade[];
 }
 
 /** Timeline of one algorithm, pure logic, no DOM, so it can be unit-checked. */
@@ -36,21 +45,26 @@ export class CubePlayer {
     isPlaying = false;
     private stopAt: number | null = null;
 
-    constructor({ alg, initial, faded }: PlayerOptions) {
+    constructor({ alg, initial, faded = [], fades = [] }: PlayerOptions) {
         const start = initial ?? applyMoves(solvedFacelets(), parseAlg(invertAlg(alg)));
 
         this.moves = parseAlg(alg, sizeOf(start));
         this.states = this.follow(start);
 
-        this.faded = faded?.length ? this.follow(start.map((_, slot) => (faded.includes(slot) ? "U" : null))) : [];
+        const marked = (slots: readonly number[]): Facelets =>
+            start.map((_, slot) => (slots.includes(slot) ? "U" : null));
+
+        const anew = new Map(fades.map((fade) => [fade.after, marked(fade.faded)]));
+
+        this.faded = faded.length || anew.size ? this.follow(marked(faded), anew) : [];
     }
 
-    /** Returns stickers, or marks laid out like them, as they are after each move. */
-    private follow(start: Facelets): Facelets[] {
+    /** Returns stickers, or marks laid out like them, as they are after each move, unless they are set anew. */
+    private follow(start: Facelets, anew?: ReadonlyMap<number, Facelets>): Facelets[] {
         const states = [start];
 
-        for (const move of this.moves) {
-            states.push(applyMove(states.at(-1) ?? start, move));
+        for (const [i, move] of this.moves.entries()) {
+            states.push(anew?.get(i + 1) ?? applyMove(states[i] ?? start, move));
         }
 
         return states;

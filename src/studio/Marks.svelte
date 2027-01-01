@@ -3,6 +3,7 @@
     import { MAX_SPOT } from "../lib/content/arrows.ts";
     import type { Arrow, ArrowEnd } from "../lib/content/types.ts";
     import { MASKED_COLOR, stickerColor } from "../lib/cube/renderer.ts";
+    import { CHECKS } from "../lib/cube/right.ts";
     import { STICKER_NAMES } from "../lib/cube/stickers.ts";
     import AmountField from "../lib/AmountField.svelte";
     import EntryList from "./EntryList.svelte";
@@ -188,6 +189,27 @@
         <p class="note bad" role="status">{say("problemGrey")}</p>
     {/if}
 </section>
+{#if draft.size === 3}
+    <section>
+        <h2>{say("dims")}</h2>
+        {#each CHECKS as check}
+            <label class="check">
+                <input
+                    type="checkbox"
+                    bind:checked={
+                        () => draft.dims.includes(check),
+                        (isOn) =>
+                            onchange({
+                                dims: CHECKS.filter((each) => (each === check ? isOn : draft.dims.includes(each))),
+                            })
+                    }
+                />
+                {say(`dims-${check}`)}
+            </label>
+        {/each}
+        <p class="note">{say("dimsHelp")}</p>
+    </section>
+{/if}
 
 <style lang="scss">
     @use "mixins" as *;
@@ -223,6 +245,10 @@
 
     .row {
         @include named-switch;
+    }
+
+    .check {
+        @include check;
     }
 
     .end {

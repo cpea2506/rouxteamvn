@@ -33,6 +33,8 @@ export interface FigureAlg {
     tags: string[];
     /** Name of a step, when the algorithms are parts of one solution. */
     name?: string;
+    /** Sticker positions to fade once these moves are done, where a cube works that out by itself. */
+    faded?: number[];
 }
 
 /** What is kept of a cube, which `cubeSpec` reads. */

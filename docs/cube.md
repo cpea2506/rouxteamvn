@@ -26,6 +26,7 @@ flowchart LR
 | [`grab.ts`](../src/lib/cube/grab.ts)         | Whether a press is a click or turns the cube     |
 | [`spin.ts`](../src/lib/cube/spin.ts)         | The turn that goes on after a flick              |
 | [`stickers.ts`](../src/lib/cube/stickers.ts) | Names such as `UFR`, and the stickers of a piece |
+| [`right.ts`](../src/lib/cube/right.ts)       | Which pieces are turned right or in their place  |
 | [`pieces.ts`](../src/lib/cube/pieces.ts)     | Which real piece a partly shown one can be       |
 
 ## State
@@ -151,6 +152,11 @@ People who ask their device for less motion get no autoplay, no flick, and steps
 - **Faded stickers** turn a darker shade of their own colours, so the rest stands out.
 - **The author chooses** what is grey or faded, by sticker, piece, layer or colour. The cube knows
   no solving method, so the same tools fit all of them. Marks are kept beside the state and moved with it.
+- **Correct pieces** can fade by themselves. A cube keeps which checks it uses, such as `edges corners` in its field
+  `dims`, and the build works out the stickers at the start and after each step or algorithm. What is still wrong
+  therefore stands out, and after the last move the next case shows. The checks are in
+  [`right.ts`](../src/lib/cube/right.ts) and judge a piece by the centres, so they name no method. A new kind of
+  check is one line there and its name in `src/studio/messages.ts`. They work on a 3x3 only.
 - **Partly shown pieces** are completed on a 3x3. Many diagrams show one sticker of an edge, and turning
   it would bring up a grey side. `completeShownPieces` looks for a real piece that fits what is shown and
   is not used elsewhere.
