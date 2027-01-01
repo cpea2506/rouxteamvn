@@ -91,20 +91,18 @@ export const readAlgs = (source: string, size: CubeSize = 3): FigureAlg[] =>
         .filter(Boolean)
         .map((part) => {
             const [text = "", moves] = part.replace(/^\*\s*/, "").split(/\s+=\s*/);
-            const parsed = parseAlgText(text, size);
 
             return {
                 text,
-                alg: moves ?? parsed?.alg ?? text,
+                alg: moves ?? parseAlgText(text, size) ?? text,
                 recommended: part.startsWith("*"),
-                tags: parsed?.tags ?? [],
             };
         });
 
 export const writeAlgs = (algs: Pick<FigureAlg, "text" | "alg" | "recommended">[], size: CubeSize = 3): string =>
     algs
         .map(({ text, alg, recommended }) => {
-            const isSame = (parseAlgText(text, size)?.alg ?? text) === alg;
+            const isSame = (parseAlgText(text, size) ?? text) === alg;
 
             return `${recommended ? "*" : ""}${text}${isSame ? "" : ` = ${alg}`}`;
         })

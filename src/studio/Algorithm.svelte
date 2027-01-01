@@ -53,7 +53,7 @@
         }),
     );
 
-    const movesOf = (text: string): string | undefined => (text ? parseAlgText(text, draft.size)?.alg : "");
+    const movesOf = (text: string): string | undefined => (text ? parseAlgText(text, draft.size) : "");
 
     const wrongMove = (text: string): string | undefined =>
         movesOf(tidyAlg(text, draft.size)) === undefined

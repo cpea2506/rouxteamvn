@@ -29,7 +29,6 @@ export interface FigureAlg {
     /** Moves as the cube plays them. */
     alg: string;
     recommended: boolean;
-    tags: string[];
     /** Name of a step, when the algorithms are parts of one solution. */
     name?: string;
     /** Sticker positions to fade once these moves are done, where a cube works that out by itself. */

@@ -31,7 +31,7 @@
 
     interface Token {
         text: string;
-        /** Position among the moves of the algorithm, or -1 for annotations such as "/COLL". */
+        /** Position among the moves of the algorithm, or -1 for remarks such as "→ 3/1F". */
         move: number;
     }
 
