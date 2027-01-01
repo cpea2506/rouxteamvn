@@ -1,4 +1,4 @@
-import { playedAlg, parseAlgText } from "../lib/content/algtext.ts";
+import { playedAlg } from "../lib/content/algtext.ts";
 import { buildFigure, cubeSpec, readAlgs, setupOf, writeAlgs } from "../lib/content/case.ts";
 import { PLAIN_ARROW, isSameEnd, writeArrows } from "../lib/content/arrows.ts";
 import type {
@@ -78,22 +78,11 @@ const MIN_COLOURED = 2;
 
 const SOLVED = { 3: solvedFacelets(3), 4: solvedFacelets(4) };
 
-/** Places between two moves without a space, as in `RUR'U'`. */
-const JOINT = /(?<=[\w')])(?=[(RLUDFBrludfbMESxyz])/g;
-
 /** Writes moves the way the lessons do, where two layers of a 3x3 are `r` and never `Rw`. */
 export function tidyAlg(text: string, size: CubeSize): string {
-    const typed = straight(text.trim()).replace(/[|=]/g, " ").replace(/\s+/g, " ");
-    const tidy = size === 3 ? typed.replace(/([RLUDFB])w/g, (_, face: string) => face.toLowerCase()) : typed;
+    const tidy = straight(text.trim()).replace(/[|=]/g, " ").replace(/\s+/g, " ");
 
-    // Nobody turns one side twice in a row, so a letter typed twice stays the mistake that it is.
-    if (parseAlgText(tidy, size) || /([a-z])\1/i.test(tidy)) {
-        return tidy;
-    }
-
-    const spaced = tidy.replace(JOINT, " ");
-
-    return parseAlgText(spaced, size) ? spaced : tidy;
+    return size === 3 ? tidy.replace(/([RLUDFB])w/g, (_, face: string) => face.toLowerCase()) : tidy;
 }
 
 /** Returns the first part of a text that is no move, if there is one. */
