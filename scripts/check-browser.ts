@@ -193,7 +193,14 @@ const trials: Record<string, Trial> = {
         const figure = page.locator("figure", { has: page.locator(".controls .primary") }).first();
         const canvas = figure.locator("canvas").first();
         const opener = figure.locator(".opener");
-        const picture = () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+
+        // The letters beside a cube show only under the pointer, so it leaves before each picture.
+        const picture = async () => {
+            await page.mouse.move(0, 0);
+            await page.waitForTimeout(500);
+
+            return canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+        };
 
         await figure.scrollIntoViewIfNeeded();
 
@@ -201,8 +208,6 @@ const trials: Record<string, Trial> = {
         if (await opener.isVisible()) {
             await opener.click();
         }
-
-        await page.waitForTimeout(500);
 
         const start = await picture();
 
@@ -220,11 +225,9 @@ const trials: Record<string, Trial> = {
 
         expect(start !== end, "The cube looks the same after the algorithm");
         await figure.getByRole("button", { name: messages.vi.stepForward, exact: true }).click();
-        await page.waitForTimeout(500);
         expect((await picture()) === end, "The cube stopped before its last move");
         await figure.getByRole("button", { name: messages.vi.resetCube, exact: true }).click();
         await figure.locator("button.active:is(.move, .sequence button)").waitFor({ state: "detached" });
-        await page.waitForTimeout(500);
         expect((await picture()) === start, "The cube did not go back to its start");
     },
     "cubes far below wait, and nothing moves once they are built": async (page, site) => {
@@ -439,7 +442,8 @@ const trials: Record<string, Trial> = {
         await page.keyboard.press("Escape");
         await popup.waitFor({ state: "hidden" });
 
-        await page.locator(".ProseMirror > p").first().press("End");
+        // The popup stays closed until the cursor has left the link.
+        await page.keyboard.press("End");
         await link.click();
         await popup.waitFor();
         expect(new URL(page.url()).pathname === pathname, "A press on a link leaves the lesson");
