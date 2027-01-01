@@ -337,12 +337,6 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
     /** An editor may only take back a lesson that nobody else has seen or worked on. */
     const maker = person.role === "publisher" ? undefined : email;
 
-    const publisher = () => {
-        if (person.role !== "publisher") {
-            throw new StudioError("forbidden");
-        }
-    };
-
     const me = async (name = person.name): Promise<Me> => ({
         ...person,
         name,
@@ -389,18 +383,6 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
         // These links stand on every page, so editors do not even see that they can be changed.
         case "GET /api/settings":
             return person.role === "publisher" ? settings.links() : [];
-        case "GET /api/setting":
-            publisher();
-
-            return settings.open(searchParams.get("path") ?? "", searchParams.get("version") ?? undefined);
-        case "POST /api/setting": {
-            publisher();
-            const { setting, isForced } = await body({ setting: "fields", isForced: "flag" });
-
-            having(setting, { ...COPY, content: "fields" });
-
-            return settings.save(setting as unknown as Setting, email, isForced);
-        }
         case "POST /api/create": {
             const { title, parent } = await body({ title: "fields", parent: "text" });
 
@@ -477,16 +459,29 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
 
             return lessons.menu(email);
         }
+    }
 
-        // From here on the public site changes, or who may change it, or something is lost.
+    // From here on the public site changes, or who may change it, or something is lost.
+    if (person.role !== "publisher") {
+        throw new StudioError("forbidden");
+    }
+
+    switch (`${request.method} ${pathname}`) {
+        case "GET /api/setting":
+            return settings.open(searchParams.get("path") ?? "", searchParams.get("version") ?? undefined);
+        case "POST /api/setting": {
+            const { setting, isForced } = await body({ setting: "fields", isForced: "flag" });
+
+            having(setting, { ...COPY, content: "fields" });
+
+            return settings.save(setting as unknown as Setting, email, isForced);
+        }
         case "POST /api/menu":
-            publisher();
             await lessons.reorder((await body({ paths: "texts" })).paths);
             await host.rebuild();
 
             return lessons.menu(email);
         case "POST /api/publish": {
-            publisher();
             const { versions } = await body({ versions: "fields" });
 
             having(versions, Object.fromEntries(Object.keys(versions).map((path) => [path, "text" as const])));
@@ -497,11 +492,8 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
         }
         // What was saved stays when the build fails, so it is only the build that starts again.
         case "POST /api/build":
-            publisher();
-
             return host.rebuild();
         case "POST /api/settings": {
-            publisher();
             const { path, version } = await body(COPY);
 
             await settings.publish(path, version);
@@ -510,16 +502,12 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
             return settings.links();
         }
         case "POST /api/reports/remove":
-            publisher();
             await reports.remove((await body({ id: "number" })).id);
 
             return reports.all();
         case "GET /api/people":
-            publisher();
-
             return people.all();
         case "POST /api/people/add": {
-            publisher();
             const { email: address, role, name = "", proof } = await bodyOf(request);
             const added = { email: addressIn(address), role: roleIn(role), name: nameIn(name) };
 
@@ -528,7 +516,6 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
             return people.all();
         }
         case "POST /api/people": {
-            publisher();
             const { proof, ...change } = await bodyOf(request);
             const known = changeIn(change, email);
 
@@ -542,7 +529,6 @@ async function work(request: Request, host: Host, person: Admitted): Promise<unk
             return people.all();
         }
         case "POST /api/people/remove":
-            publisher();
             await people.remove(addressIn((await body({ email: "text" })).email));
 
             return people.all();
