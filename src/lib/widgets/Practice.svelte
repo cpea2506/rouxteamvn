@@ -129,7 +129,9 @@
             return { text: algs.map(({ text }) => text).join(" "), alg: playedAlg(algs, true) };
         }
 
-        return algs.find(({ recommended }) => recommended) ?? algs[0];
+        const playable = algs.filter(({ alg }) => alg);
+
+        return playable.find(({ recommended }) => recommended) ?? playable[0] ?? algs[0];
     });
 
     // The pressed button is disabled or gone after an answer, which would drop the keyboard focus.

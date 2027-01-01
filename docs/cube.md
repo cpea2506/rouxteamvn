@@ -62,6 +62,10 @@ A case is stored as moves, never as a drawn position. Without a scramble, its st
 inverted algorithm applied, so the picture and the moves cannot disagree. With a scramble, the start is what the
 scramble gives, and Studio warns when the algorithm does not solve it.
 
+Words can stand in place of an algorithm. They are kept as `words =`, with no moves after the sign, and the start comes
+from the first algorithm that has moves, or is the solved cube. Studio takes a line for words when it has a word that no
+moves could spell and no two moves in a row. Anything else that it cannot read is a mistake in the moves.
+
 ## How to hold it
 
 The letters of the sides in sight stand beside the cube, with `F` in bold. They are always there on the small cube that a

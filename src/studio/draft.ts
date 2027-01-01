@@ -1,4 +1,4 @@
-import { playedAlg } from "../lib/content/algtext.ts";
+import { parseAlgText, playedAlg } from "../lib/content/algtext.ts";
 import { buildFigure, cubeSpec, readAlgs, setupOf, writeAlgs } from "../lib/content/case.ts";
 import { PLAIN_ARROW, isSameEnd, writeArrows } from "../lib/content/arrows.ts";
 import type {
@@ -81,9 +81,34 @@ const MIN_COLOURED = 2;
 
 const SOLVED = { 3: solvedFacelets(3), 4: solvedFacelets(4) };
 
+/** A word of two letters or more, one of which stands for no move. */
+const WORD = /(?=\S*\p{L}{2})\S*[^\P{L}RLUDFBMESrludfbxyzw]/u;
+
+/** Tells words from moves with a mistake, which have two moves in a row. */
+function isWords(text: string, size: CubeSize): boolean {
+    const tokens = text.split(/[\s()[\]]+/).filter(Boolean);
+    const isRow = tokens.some((token, i) => i && isMove(token, size) && isMove(tokens[i - 1]!, size));
+
+    return !isRow && WORD.test(text);
+}
+
+/** Returns the moves of a line, which are empty for words, or nothing where one has a mistake. */
+export const movesOf = (text: string, size: CubeSize): string | undefined =>
+    text ? (parseAlgText(text, size) ?? (isWords(text, size) ? "" : undefined)) : "";
+
 /** Writes moves the way the lessons do, where two layers of a 3x3 are `r` and never `Rw`. */
 export function tidyAlg(text: string, size: CubeSize): string {
-    const tidy = straight(text.trim()).replace(/[|=]/g, " ").replace(/\s+/g, " ");
+    const plain = text
+        .replaceAll("|", " ")
+        .replace(/^[*\s]+/, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (movesOf(plain, size) === "") {
+        return plain;
+    }
+
+    const tidy = straight(plain).replaceAll("=", " ").replace(/\s+/g, " ").trim();
 
     return size === 3 ? tidy.replace(/([RLUDFB])w/g, (_, face: string) => face.toLowerCase()) : tidy;
 }
@@ -175,7 +200,7 @@ export function unsolvedAlgs(draft: CubeDraft): number[] {
         return isSolvedBy(start, mainAlg(draft)) ? [] : [algs.length];
     }
 
-    return algs.flatMap(({ alg }, i) => (isSolvedBy(start, alg) ? [] : [i + 1]));
+    return algs.flatMap(({ alg }, i) => (!alg || isSolvedBy(start, alg) ? [] : [i + 1]));
 }
 
 export type Problem = "alg" | "title" | "grey" | "view";

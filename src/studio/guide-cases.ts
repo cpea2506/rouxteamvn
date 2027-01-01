@@ -125,6 +125,16 @@ export const CASES: Record<Topic, Case[]> = {
         ),
         on(
             [
+                "Gõ chữ vào ô công thức",
+                "Chữ hiện nguyên văn và rubik không chạy theo. Có hai bước xoay liền nhau thì Studio coi là công thức và báo chỗ gõ sai.",
+            ],
+            [
+                "You type words as an algorithm",
+                "They show as they are, and the cube does not play them. With two moves in a row, Studio reads an algorithm and points out the mistake.",
+            ],
+        ),
+        on(
+            [
                 "Công thức không giải hết scramble",
                 "Studio nhắc nhưng vẫn lưu được, vì nhiều bước giải chỉ xong một phần của rubik.",
             ],

@@ -1,12 +1,12 @@
 <script lang="ts">
     import { onMount, tick, untrack } from "svelte";
     import Icon from "../lib/Icon.svelte";
-    import { parseAlgText } from "../lib/content/algtext.ts";
     import { parseAlg } from "../lib/cube/notation.ts";
     import GrowingField from "./GrowingField.svelte";
     import {
         MAX_ALG,
         mainAlg,
+        movesOf,
         strayMove,
         tidyAlg,
         tidyName,
@@ -53,15 +53,14 @@
         }),
     );
 
-    const movesOf = (text: string): string | undefined => (text ? parseAlgText(text, draft.size) : "");
-
     const wrongMove = (text: string): string | undefined =>
-        movesOf(tidyAlg(text, draft.size)) === undefined
+        movesOf(tidyAlg(text, draft.size), draft.size) === undefined
             ? (strayMove(text, draft.size) ?? tidyAlg(text, draft.size))
             : undefined;
 
     const wrong = $derived(rows.map(({ text }) => wrongMove(text)).find(Boolean));
     const moveCount = $derived(parseAlg(mainAlg(draft), draft.size).length);
+    const words = $derived(draft.algs.flatMap(({ alg }, i) => (alg ? [] : [i + 1])));
     const unsolved = $derived(draft.scramble && moveCount ? unsolvedAlgs(draft) : []);
 
     onMount(() => {
@@ -94,7 +93,7 @@
 
     function type(row: Row, text: string): void {
         row.text = text;
-        const moves = movesOf(tidyAlg(text, draft.size));
+        const moves = movesOf(tidyAlg(text, draft.size), draft.size);
 
         if (moves !== undefined) {
             row.alg = moves;
@@ -135,7 +134,7 @@
         <button
             type="button"
             class="icon-button"
-            disabled={!moveCount}
+            disabled={!draft.algs.length}
             aria-label={say("addAlgorithm")}
             data-tip
             onclick={add}
@@ -240,6 +239,8 @@
             {say("unknownMove", { move: wrong })}
         {:else if unsolved.length}
             {draft.isStepped ? say("stepsUnsolved") : say("unsolved", { n: unsolved.join(", ") })}
+        {:else if words.length}
+            {say("onlyWords", { n: words.join(", ") })}
         {:else if draft.size === 4}
             {say("wideHelp")}
         {/if}

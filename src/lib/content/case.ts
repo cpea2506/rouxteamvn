@@ -90,10 +90,12 @@ export const readAlgs = (source: string, size: CubeSize = 3): FigureAlg[] =>
         .map((part) => part.trim())
         .filter(Boolean)
         .map((part) => {
-            const [text = "", moves] = part.replace(/^\*\s*/, "").split(/\s+=\s*/);
+            const written = part.replace(/^\*\s*/, "");
+            // The last sign counts, since words may hold one of their own, as in "=))".
+            const [, text = written, moves] = /^(.*)\s=\s*([^=]*)$/.exec(written) ?? [];
 
             return {
-                text,
+                text: text.trim(),
                 alg: moves ?? parseAlgText(text, size) ?? text,
                 recommended: part.startsWith("*"),
             };

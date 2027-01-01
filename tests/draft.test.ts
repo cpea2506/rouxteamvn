@@ -13,9 +13,11 @@ import {
     draftOf,
     fadedPlaces,
     inverted,
+    movesOf,
     problemOf,
     reachOf,
     startOf,
+    tidyAlg,
     toggled,
     unsolvedAlgs,
     type CubeDraft,
@@ -134,6 +136,41 @@ describe("marks", () => {
 
 test("has no other start than the moves of a cube", () => {
     expect(isCubeFields({ facelets: "U".repeat(54) })).toBe(false);
+});
+
+describe("words in place of an algorithm", () => {
+    test.each([
+        "daycunglatruonghopl4eday",
+        "Dễ ẹc =))",
+        "=)) quá dễ = ahihi",
+        "mặt U xong rồi",
+        "Bw là gì’",
+        "** a | bc",
+    ])("stay as they are in %s", (typed) => {
+        const text = tidyAlg(typed, 3);
+        const draft = { ...draftFrom({}), algs: [{ text, alg: "", recommended: false, name: "" }] };
+
+        expect(movesOf(text, 3)).toBe("");
+        expect(text).toBe(typed.replace("** a | bc", "a bc"));
+        expect(problemOf(draft)).toBeUndefined();
+        expect(draftOf(fieldsOf(draft)).algs).toEqual(draft.algs);
+    });
+
+    test.each(["R U R' Y", "R U R'U'", "RUR'U'", "R U3", "R U R' /COLL", "M' U2 rồi xong", "Rr", "L4E", "=))"])(
+        "are not moves with a mistake, such as %s",
+        (typed) => expect(movesOf(tidyAlg(typed, 3), 3)).toBeUndefined(),
+    );
+
+    test("leave the start to the first algorithm with moves", () => {
+        const draft = draftFrom({ alg: "ahihi = | R U R'" });
+
+        expect(startOf(draft)).toEqual(startOf(draftFrom({ alg: "R U R'" })));
+        expect(unsolvedAlgs(draft)).toEqual([]);
+        expect(startOf(draftFrom({ alg: "ahihi =" }))).toEqual(solvedFacelets());
+        expect(buildFigure("a", cubeSpec({ alg: "ahihi = | R U R'" })).cube.facelets).toBe(
+            buildFigure("a", cubeSpec({ alg: "R U R'" })).cube.facelets,
+        );
+    });
 });
 
 describe("a scramble", () => {

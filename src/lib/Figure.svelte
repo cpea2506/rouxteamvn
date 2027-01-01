@@ -145,7 +145,7 @@
             .replace(/(\.{3}|…)/g, " $1")
             .split(/\s+/)
             .filter(Boolean)
-            .map((token) => ({ text: token, move: isMove(token, size) ? move++ : -1 }));
+            .map((token) => ({ text: token, move: alg && isMove(token, size) ? move++ : -1 }));
 
         // The cube may start with a setup turn that the written algorithm leaves out, so the
         // written moves are matched against the end of the played sequence.

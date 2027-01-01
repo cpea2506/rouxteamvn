@@ -8,9 +8,9 @@ const REMARK = /\s*\((?=[^()]*\p{L}{3})[^()]*\)\s*$/u;
 // Trailing ellipsis that only says the sequence goes on.
 const ELLIPSIS = /\s*(?:\.{3}|…)\s*$/;
 
-/** Returns the moves a cube plays, which are the first way to solve it or every step in order. */
+/** Returns the moves a cube plays, which are its first way with moves or every step in order. */
 export const playedAlg = (algs: readonly { alg: string }[], isStepped = false): string =>
-    isStepped ? algs.map(({ alg }) => alg).join(" ") : (algs[0]?.alg ?? "");
+    isStepped ? algs.map(({ alg }) => alg).join(" ") : (algs.find(({ alg }) => alg)?.alg ?? "");
 
 /**
  * Returns the moves in a line as written on the source site, or nothing for prose.
