@@ -1,6 +1,7 @@
 // What a lesson may hold, asked of text that is pasted here and again of all that is kept.
 import { isPlayer } from "../../lib/content/embeds.ts";
 import { HUES } from "../../lib/content/palette.ts";
+import { ALIGNS, COLUMN_LOOKS, COLUMN_ORDERS, COLUMN_WIDTHS, IMAGE_SIZES, PLACES } from "../../lib/content/types.ts";
 import { isSiteValue } from "../../lib/content/values.ts";
 
 const matches =
@@ -8,7 +9,7 @@ const matches =
     (value: unknown): value is string =>
         typeof value === "string" && pattern.test(value);
 
-export const isWebAddress = matches(/^https:\/\/[^\s/]/);
+const isWebAddress = matches(/^https:\/\/[^\s/]/);
 
 /** Names inside a network, also with the dot at the end that hides what they are. */
 const PRIVATE = /^(localhost|[\d.]+|\[.*\]|[^.]+|.*\.(local|internal|localhost)?)$/;
@@ -26,7 +27,7 @@ export function isEmbed(value: unknown): value is string {
 
 /** Another website or a page of this one. A browser reads `//` and `/\` as another website. */
 export const isLink = matches(/^(https?:\/\/[^\s/]|\/(?![/\\]))/);
-export const isPictureFile = matches(/^[\w-][\w.-]*$/);
+const isPictureFile = matches(/^[\w-][\w.-]*$/);
 const isHex = matches(/^#[0-9a-f]{3,8}$/i);
 
 export const isColor = (value: unknown): value is string =>
@@ -47,3 +48,27 @@ export const isRun = (value: unknown): boolean =>
     (!value.href || isLink(value.href)) &&
     (!value.color || isColor(value.color)) &&
     (!value.value || isSiteValue(value.value));
+
+/** What is asked about a block, which anybody can have made up. */
+type Unknown<Name extends string> = Partial<Record<Name, unknown>>;
+
+export const isPictureBlock = ({ file, size, align }: Unknown<"file" | "size" | "align">): boolean =>
+    isPictureFile(file) && isOneOf(size, IMAGE_SIZES) && isOneOf(align, ALIGNS);
+
+export const isEmbedBlock = ({ src, openUrl }: Unknown<"src" | "openUrl">): boolean =>
+    isEmbed(src) && (!openUrl || isWebAddress(openUrl));
+
+const areOf = (values: unknown, known: readonly unknown[]): boolean =>
+    Array.isArray(values) && values.every((value) => known.includes(value));
+
+/** Tells whether columns stand in a way that can be chosen, without how their blocks arrive. */
+export const isColumnsStyle = ({
+    widths,
+    order,
+    look,
+    places,
+}: Unknown<"widths" | "order" | "look" | "places">): boolean =>
+    areOf(widths, COLUMN_WIDTHS) &&
+    isOneOf(order, COLUMN_ORDERS) &&
+    isOneOf(look, COLUMN_LOOKS) &&
+    (!places || areOf(places, PLACES));

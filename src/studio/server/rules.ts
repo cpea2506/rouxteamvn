@@ -5,11 +5,6 @@ import { plain } from "../../lib/content/runs.ts";
 import { flat } from "../../lib/content/figures.ts";
 import {
     ALIGNS,
-    COLUMN_LOOKS,
-    COLUMN_ORDERS,
-    COLUMN_WIDTHS,
-    PLACES,
-    IMAGE_SIZES,
     LOOKS,
     MAX_COLUMNS,
     MAX_DESCRIPTION,
@@ -46,7 +41,7 @@ import {
     tidiedAll,
     type Fields,
 } from "../shared/forms.ts";
-import { isColor, isEmbed, isId, isOneOf, isPictureFile, isRun, isWebAddress } from "../shared/safe.ts";
+import { isColor, isColumnsStyle, isEmbedBlock, isId, isOneOf, isPictureBlock, isRun } from "../shared/safe.ts";
 import { joinedText } from "../shared/merge.ts";
 import { bundleOf, headingOf, textIn, wordsIn, type Stored } from "../shared/pages.ts";
 import { upgraded } from "../shared/upgrade.ts";
@@ -83,9 +78,9 @@ function isSafe(block: LessonBlock): boolean {
         case "list":
             return true;
         case "image":
-            return isPictureFile(block.file) && isOneOf(block.size, IMAGE_SIZES) && isOneOf(block.align, ALIGNS);
+            return isPictureBlock(block);
         case "embed":
-            return isEmbed(block.src) && (!block.openUrl || isWebAddress(block.openUrl));
+            return isEmbedBlock(block);
         case "grid":
             return block.cubes.every(({ id, fields }) => isId(id) && isCubeFields(fields));
         case "widget":
@@ -94,14 +89,10 @@ function isSafe(block: LessonBlock): boolean {
             return (
                 block.columns.length > 0 &&
                 block.columns.length <= MAX_COLUMNS &&
+                isColumnsStyle(block) &&
                 block.widths.length === block.columns.length &&
-                block.widths.every((width) => COLUMN_WIDTHS.some((each) => each === width)) &&
-                isOneOf(block.order, COLUMN_ORDERS) &&
-                isOneOf(block.look, COLUMN_LOOKS) &&
+                (!block.places || block.places.length === block.columns.length) &&
                 (!block.motion || isWhole(MOTION, block.motion)) &&
-                (!block.places ||
-                    (block.places.length === block.columns.length &&
-                        block.places.every((place) => PLACES.includes(place)))) &&
                 block.columns.every(({ blocks }) =>
                     blocks.every((inner) => (inner.type as string) !== "columns" && isSafe(inner)),
                 )

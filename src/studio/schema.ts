@@ -1,29 +1,11 @@
 import { Schema, type DOMOutputSpec, type Node } from "prosemirror-model";
 import { isCubeFields } from "../lib/content/case.ts";
 import { boxStyle, shade } from "../lib/content/palette.ts";
-import {
-    ALIGNS,
-    COLUMN_LOOKS,
-    COLUMN_ORDERS,
-    COLUMN_WIDTHS,
-    IMAGE_SIZES,
-    MAX_COLUMNS,
-    PLACES,
-} from "../lib/content/types.ts";
+import { ALIGNS, MAX_COLUMNS } from "../lib/content/types.ts";
 import { columnsClass, columnsStyle, rowClasses } from "../lib/content/figures.ts";
 import { PLACEHOLDER, isSiteValue } from "../lib/content/values.ts";
 import { isWidgetKind } from "../lib/content/widgets.ts";
-import {
-    isColor,
-    isEmbed,
-    isFields,
-    isId,
-    isLink,
-    isOneOf,
-    isPictureFile,
-    isRun,
-    isWebAddress,
-} from "./shared/safe.ts";
+import { isColor, isColumnsStyle, isEmbedBlock, isFields, isId, isLink, isPictureBlock, isRun } from "./shared/safe.ts";
 import { MOTION, WIDGETS, hasWrongText } from "./shared/forms.ts";
 import { SOURCE, isLocale, localized } from "../lib/types.ts";
 
@@ -58,14 +40,6 @@ const readOther = (element: HTMLElement): unknown => {
 };
 
 const readAlign = ({ dataset: { align } }: HTMLElement): string | null => ALIGNS.find((each) => each === align) ?? null;
-
-const isColumnsStyle = ({ widths, order, look, places, motion }: Record<string, unknown>): boolean =>
-    Array.isArray(widths) &&
-    widths.every((width) => COLUMN_WIDTHS.some((each) => each === width)) &&
-    isOneOf(order, COLUMN_ORDERS) &&
-    isOneOf(look, COLUMN_LOOKS) &&
-    (!places || (Array.isArray(places) && places.every((place) => PLACES.some((each) => each === place)))) &&
-    (!motion || !hasWrongText(MOTION, motion));
 
 /** Writes all attributes on the element, so a copied block arrives as it left. */
 const whole = (name: string, isSafe: (attrs: Record<string, unknown>) => boolean) => ({
@@ -181,18 +155,14 @@ export const schema = new Schema({
             },
             atom: true,
             draggable: true,
-            ...whole(
-                "picture",
-                ({ file, alt, size, align }) =>
-                    isPictureFile(file) && isFields(alt) && isOneOf(size, IMAGE_SIZES) && isOneOf(align, ALIGNS),
-            ),
+            ...whole("picture", (attrs) => isPictureBlock(attrs) && isFields(attrs.alt)),
         },
         embed: {
             group: "block",
             attrs: { src: {}, openUrl: { default: "" } },
             atom: true,
             draggable: true,
-            ...whole("embed", ({ src, openUrl }) => isEmbed(src) && (!openUrl || isWebAddress(openUrl))),
+            ...whole("embed", isEmbedBlock),
         },
         grid: {
             group: "block",
@@ -218,7 +188,12 @@ export const schema = new Schema({
                     getAttrs: (element) => {
                         const attrs = readJson(element, "columns");
 
-                        return isFields(attrs) && isColumnsStyle(attrs) && attrs;
+                        const isSafe =
+                            isFields(attrs) &&
+                            isColumnsStyle(attrs) &&
+                            (!attrs.motion || !hasWrongText(MOTION, attrs.motion));
+
+                        return isSafe && attrs;
                     },
                 },
             ],
