@@ -12,7 +12,15 @@ import {
 } from "../../lib/content/types.ts";
 import { flat } from "../../lib/content/figures.ts";
 import { LOCALES, SOURCE, TRANSLATIONS, localized, type Locale } from "../../lib/types.ts";
-import { extrasOf, type CubeBlock, type Lesson, type LessonBlock, type Words } from "./lessons.ts";
+import {
+    captionIn,
+    extrasOf,
+    type Captioned,
+    type CubeBlock,
+    type Lesson,
+    type LessonBlock,
+    type Words,
+} from "./lessons.ts";
 
 /** What is stored of a lesson. Its address and version are columns of their own. */
 export type Stored = Omit<Lesson, "path" | "version">;
@@ -63,6 +71,12 @@ type Written = Exclude<DisplayBlock, Cube | { type: "gallery" | "columns" }>;
 
 const alignOf = ({ align }: { align?: Align }) => (align ? { align } : {});
 
+function captionOf(locale: Locale, block: Captioned) {
+    const caption = captionIn(locale, block);
+
+    return caption ? { caption } : {};
+}
+
 function writtenOf(locale: Locale, block: Exclude<LessonBlock, { type: "grid" | "columns" }>): Written {
     switch (block.type) {
         case "heading":
@@ -89,6 +103,7 @@ function writtenOf(locale: Locale, block: Exclude<LessonBlock, { type: "grid" | 
                 type: "image",
                 file: block.file,
                 ...(block.alt[locale] ? { alt: block.alt[locale] } : {}),
+                ...captionOf(locale, block),
                 ...(block.size ? { size: block.size } : {}),
                 ...alignOf(block),
                 ...markOf(block),
@@ -98,6 +113,7 @@ function writtenOf(locale: Locale, block: Exclude<LessonBlock, { type: "grid" | 
                 type: "embed",
                 src: block.src,
                 ...(block.openUrl ? { openUrl: block.openUrl } : {}),
+                ...captionOf(locale, block),
                 ...markOf(block),
             };
         // Holds every language, since its links and cubes are the same in each.

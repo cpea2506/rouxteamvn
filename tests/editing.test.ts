@@ -251,6 +251,14 @@ describe("translations follow their text", () => {
 
         expect(children.map((node) => lacksTranslation("en", node))).toEqual([true, false, false]);
     });
+
+    test("a caption without a translation is found, and a video without a caption stays without one", () => {
+        const video: LessonBlock = { type: "embed", src: "https://example.com/", openUrl: "" };
+        const doc = documentOf("en", [{ ...video, caption: { vi: "Cách xoay", en: "" } }, video]);
+
+        expect(doc.children.map((node) => lacksTranslation("en", node))).toEqual([true, false]);
+        expect(blocksOf("en", doc)[1]).toEqual(video);
+    });
 });
 
 describe("blocks", () => {

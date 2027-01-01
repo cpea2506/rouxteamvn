@@ -23,6 +23,7 @@ import { slug } from "../../lib/text.ts";
 import {
     HOME,
     StudioError,
+    captionOf,
     parentOf,
     type CubeBlock,
     type LessonBlock,
@@ -167,7 +168,7 @@ const RUN: Parts<Run> = { text: true, bold: true, italic: true, color: true, hre
 const CUBE: Parts<CubeBlock> = { type: true, id: true, fields: true, titles: true };
 const HEADING: Parts<Block<"heading">> = { ...WORDS, type: true, level: true, id: true, align: true };
 const PARAGRAPH: Parts<Block<"paragraph">> = { ...WORDS, type: true, look: true, color: true, align: true };
-const IMAGE: Parts<Block<"image">> = { type: true, file: true, alt: true, size: true, align: true };
+const IMAGE: Parts<Block<"image">> = { type: true, file: true, alt: true, caption: true, size: true, align: true };
 
 const COLUMNS: Parts<Block<"columns">> = {
     type: true,
@@ -235,10 +236,13 @@ function withIds(blocks: LessonBlock[]): LessonBlock[] {
 
                 return { type, ordered, start, items: items.map(itemOf) };
             }
-            case "image":
-                return { ...only(block, IMAGE), alt: localized((locale) => block.alt[locale]) };
+            case "image": {
+                const { caption: _, ...rest } = only(block, IMAGE);
+
+                return { ...rest, alt: localized((locale) => block.alt[locale]), ...captionOf(block) };
+            }
             case "embed":
-                return { type: "embed", src: block.src, openUrl: block.openUrl };
+                return { type: "embed", src: block.src, openUrl: block.openUrl, ...captionOf(block) };
             case "grid":
                 return {
                     type: "grid",

@@ -191,6 +191,26 @@
         border-radius: var(--radius);
     }
 
+    // A picture or an embed together with its caption.
+    :is(.picture, .frame) {
+        margin-block: 28px;
+
+        > :is(.photo, .embed) {
+            margin: 0;
+        }
+
+        // Wraps below a small picture instead of making its block wider.
+        > figcaption {
+            margin-top: 10px;
+            contain: inline-size;
+        }
+    }
+
+    .picture {
+        width: fit-content;
+        max-width: 100%;
+    }
+
     .small {
         width: 240px;
     }

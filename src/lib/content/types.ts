@@ -200,8 +200,8 @@ export type DisplayBlock =
     | { type: "heading"; level: HeadingLevel; id: string; runs: Run[]; align?: Align }
     | { type: "paragraph"; runs: Run[]; look?: Look; color?: string; align?: Align }
     | ({ type: "list" } & List)
-    | { type: "image"; file: string; alt?: string; size?: ImageSize; align?: Align; mark?: Mark }
-    | { type: "embed"; src: string; openUrl?: string; mark?: Mark }
+    | { type: "image"; file: string; alt?: string; caption?: string; size?: ImageSize; align?: Align; mark?: Mark }
+    | { type: "embed"; src: string; openUrl?: string; caption?: string; mark?: Mark }
     | FigureBlock
     /** Cubes that share a grid, also when there is only one. */
     | { type: "gallery"; id: string; figures: FigureData[] }

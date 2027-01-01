@@ -156,23 +156,8 @@ $step-picture: 280px;
         }
     }
 
-    .picture {
-        width: fit-content;
-        max-width: 100%;
-        margin-block: 28px;
-
-        .photo {
-            margin: 0;
-        }
-    }
-
     .frame {
         max-width: var(--measure);
-        margin: 28px 0;
-
-        .embed {
-            margin: 0;
-        }
     }
 
     // Leaves room between the number of a step and its text for the handle of a block.

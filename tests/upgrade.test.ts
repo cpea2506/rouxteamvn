@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { STILL } from "../src/lib/content/motion.ts";
 import type { Run } from "../src/lib/content/types.ts";
 import type { LessonBlock } from "../src/studio/shared/lessons.ts";
-import type { Stored } from "../src/studio/shared/pages.ts";
+import { bundleOf, type Stored } from "../src/studio/shared/pages.ts";
 import { upgraded } from "../src/studio/shared/upgrade.ts";
 
 const page = (...blocks: unknown[]): Stored =>
@@ -136,4 +136,14 @@ test("a cube keeps its English name, which had a field of its own, and no lines 
             { type: "cube", id: "c2", fields: {}, titles: {} },
         ],
     });
+});
+
+test("a caption from before a language was added shows the original there", () => {
+    const video = { type: "embed", src: "https://example.com/", openUrl: "" };
+    const lesson = upgraded(page({ ...video, caption: { vi: "Cách xoay" } }, video));
+    const { page: original, translations } = bundleOf("a", lesson);
+
+    expect(original.blocks[0]).toMatchObject({ caption: "Cách xoay" });
+    expect(translations.en?.blocks[0]).toMatchObject({ caption: "Cách xoay" });
+    expect(lesson.blocks[1]).toEqual(video as LessonBlock);
 });

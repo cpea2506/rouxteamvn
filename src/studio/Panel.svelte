@@ -3,6 +3,7 @@
     import Icon from "../lib/Icon.svelte";
     import { IMAGE_SIZES, MAX_DESCRIPTION } from "../lib/content/types.ts";
     import { i18n } from "../lib/i18n.svelte.ts";
+    import { SOURCE } from "../lib/types.ts";
     import ButtonPanel from "./ButtonPanel.svelte";
     import ColorPick from "../lib/ColorPick.svelte";
     import ColumnsPanel from "./ColumnsPanel.svelte";
@@ -158,20 +159,8 @@
                 onpick={(size) => editor.run(setAttrs(current.pos, { size }), false)}
             />
         </div>
-        <label>
-            <span>{say("alt")}</span>
-            <GrowingField
-                maxlength={200}
-                bind:value={
-                    () => current.node.attrs.alt[i18n.locale],
-                    (alt) =>
-                        editor.run(
-                            setAttrs(current.pos, { alt: { ...current.node.attrs.alt, [i18n.locale]: alt } }),
-                            false,
-                        )
-                }
-            />
-        </label>
+        {@render words(current, "alt")}
+        {@render words(current, "caption", current.node.attrs.caption[SOURCE])}
         {#if onreplace}
             <button type="button" class="chip" onclick={() => onreplace(current.pos)}>
                 {say("replace")}
@@ -183,8 +172,23 @@
         {#key current.pos}
             <EmbedField src={current.node.attrs.src} onchange={(link) => onembed(link, current.pos)} />
         {/key}
+        {@render words(current, "caption", current.node.attrs.caption[SOURCE])}
     </section>
 {/if}
+
+{#snippet words({ node, pos }: NonNullable<typeof current>, name: "alt" | "caption", placeholder?: string)}
+    <label>
+        <span>{say(name)}</span>
+        <GrowingField
+            maxlength={200}
+            {placeholder}
+            bind:value={
+                () => node.attrs[name][i18n.locale],
+                (text) => editor.run(setAttrs(pos, { [name]: { ...node.attrs[name], [i18n.locale]: text } }), false)
+            }
+        />
+    </label>
+{/snippet}
 
 {#snippet pagePart()}
     <Tabs

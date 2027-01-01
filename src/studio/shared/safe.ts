@@ -3,6 +3,7 @@ import { isPlayer } from "../../lib/content/embeds.ts";
 import { HUES } from "../../lib/content/palette.ts";
 import { ALIGNS, COLUMN_LOOKS, COLUMN_ORDERS, COLUMN_WIDTHS, IMAGE_SIZES, PLACES } from "../../lib/content/types.ts";
 import { isSiteValue } from "../../lib/content/values.ts";
+import { LOCALES } from "../../lib/types.ts";
 
 const matches =
     (pattern: RegExp) =>
@@ -52,11 +53,19 @@ export const isRun = (value: unknown): boolean =>
 /** What is asked about a block, which anybody can have made up. */
 type Unknown<Name extends string> = Partial<Record<Name, unknown>>;
 
-export const isPictureBlock = ({ file, size, align }: Unknown<"file" | "size" | "align">): boolean =>
-    isPictureFile(file) && isOneOf(size, IMAGE_SIZES) && isOneOf(align, ALIGNS);
+const isCaption = (value: unknown): boolean =>
+    value === undefined || (isFields(value) && LOCALES.every((locale) => typeof value[locale] === "string"));
 
-export const isEmbedBlock = ({ src, openUrl }: Unknown<"src" | "openUrl">): boolean =>
-    isEmbed(src) && (!openUrl || isWebAddress(openUrl));
+export const isPictureBlock = ({
+    file,
+    size,
+    align,
+    caption,
+}: Unknown<"file" | "size" | "align" | "caption">): boolean =>
+    isPictureFile(file) && isOneOf(size, IMAGE_SIZES) && isOneOf(align, ALIGNS) && isCaption(caption);
+
+export const isEmbedBlock = ({ src, openUrl, caption }: Unknown<"src" | "openUrl" | "caption">): boolean =>
+    isEmbed(src) && (!openUrl || isWebAddress(openUrl)) && isCaption(caption);
 
 const areOf = (values: unknown, known: readonly unknown[]): boolean =>
     Array.isArray(values) && values.every((value) => known.includes(value));

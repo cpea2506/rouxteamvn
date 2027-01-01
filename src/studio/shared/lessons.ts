@@ -14,7 +14,7 @@ import type {
 import type { Widget } from "../../lib/content/widgets.ts";
 import type { SettingName } from "../../lib/content/settings.ts";
 import type { NewReport } from "../../lib/report.ts";
-import type { Locale, Localized } from "../../lib/types.ts";
+import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../../lib/types.ts";
 import type { Following } from "./preferences.ts";
 
 /** Text in each language. A missing one means nobody has written it yet, so the original shows. */
@@ -35,12 +35,34 @@ export interface CubeBlock {
 
 export type WidgetBlock = { type: "widget"; mark?: Mark } & Widget;
 
+/** Words below a picture or an embed, left out while there are none. */
+export interface Captioned {
+    caption?: Localized<string>;
+}
+
+/** Returns a caption that has words, so that a lesson without one is kept as before there were any. */
+export const captionOf = ({ caption }: Captioned): Captioned =>
+    caption && LOCALES.some((locale) => caption[locale].trim())
+        ? { caption: localized((locale) => caption[locale]) }
+        : {};
+
+/** Returns the caption readers of a language see, which is the original while nobody has translated it. */
+export const captionIn = (locale: Locale, { caption }: Captioned): string =>
+    caption?.[locale].trim() || caption?.[SOURCE].trim() || "";
+
 export type LessonBlock =
     | ({ type: "heading"; level: HeadingLevel; id: string; align?: Align } & Words)
     | ({ type: "paragraph"; look: Look | null; color?: string; align?: Align } & Words)
     | { type: "list"; ordered: boolean; start: number; items: LessonItem[] }
-    | { type: "image"; file: string; alt: Localized<string>; size: ImageSize | null; align?: Align; mark?: Mark }
-    | { type: "embed"; src: string; openUrl: string; mark?: Mark }
+    | ({
+          type: "image";
+          file: string;
+          alt: Localized<string>;
+          size: ImageSize | null;
+          align?: Align;
+          mark?: Mark;
+      } & Captioned)
+    | ({ type: "embed"; src: string; openUrl: string; mark?: Mark } & Captioned)
     /** Cubes side by side, or a single one. */
     | { type: "grid"; cubes: CubeBlock[] }
     | WidgetBlock

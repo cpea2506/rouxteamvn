@@ -150,6 +150,7 @@ export const schema = new Schema({
             attrs: {
                 file: {},
                 alt: { default: localized(() => "") },
+                caption: { default: localized(() => "") },
                 size: { default: null },
                 align: { default: null },
             },
@@ -159,7 +160,7 @@ export const schema = new Schema({
         },
         embed: {
             group: "block",
-            attrs: { src: {}, openUrl: { default: "" } },
+            attrs: { src: {}, openUrl: { default: "" }, caption: { default: localized(() => "") } },
             atom: true,
             draggable: true,
             ...whole("embed", isEmbedBlock),

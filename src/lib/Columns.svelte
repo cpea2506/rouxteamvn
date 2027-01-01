@@ -76,7 +76,7 @@
     .step:not(.active) {
         cursor: pointer;
 
-        @include nudged(8px, "&::before, > :global(:not(.gallery, .photo, .buttons, .choose))");
+        @include nudged(8px, "&::before, > :global(:not(.gallery, .photo, .picture, .buttons, .choose))");
     }
 
     // A column with one title that leads somewhere can be pressed anywhere, apart from its other links.

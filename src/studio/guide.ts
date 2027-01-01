@@ -1011,6 +1011,7 @@ export const ENTRIES: Entry[] = [
         properties: [
             { label: "size", values: [...IMAGE_SIZES, "full"] },
             { label: "alt", values: ["kind-words"] },
+            { label: "caption", values: ["kind-words"] },
             { label: "align", values: ["align-start", "align-center", "align-end"] },
         ],
     },
@@ -1033,7 +1034,10 @@ export const ENTRIES: Entry[] = [
                 blocks: [{ type: "embed", src: "https://example.com/", openUrl: "" }],
             },
         ],
-        properties: [{ label: "embedLink", values: ["kind-website"], isRequired: true }],
+        properties: [
+            { label: "embedLink", values: ["kind-website"], isRequired: true },
+            { label: "caption", values: ["kind-words"] },
+        ],
     },
     {
         id: "values",

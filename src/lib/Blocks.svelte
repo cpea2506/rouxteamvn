@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { ClassValue } from "svelte/elements";
     import Blocks from "./Blocks.svelte";
     import Columns from "./Columns.svelte";
     import CopyLink from "./CopyLink.svelte";
@@ -8,7 +9,7 @@
     import { frameOf } from "./content/embeds.ts";
     import { boxStyle } from "./content/palette.ts";
     import { isLinked, toneOf, type Shown } from "./content/present.ts";
-    import type { FigureData } from "./content/types.ts";
+    import type { FigureData, Mark } from "./content/types.ts";
     import { countIn } from "./content/values.ts";
     import { inOwnColors } from "./own-colors.svelte.ts";
     import { plainText } from "./content/runs.ts";
@@ -91,27 +92,23 @@
             {#each block.items as item}<li><Runs runs={item} /></li>{/each}
         </svelte:element>
     {:else if block.type === "image"}
-        {const picture = $derived(pictureOf?.(block.file))}
-        <!-- Named one by one, since Svelte adds a script to a picture with a spread that the policy refuses. -->
-        <img
-            class={["photo", block.size, block.align, block.mark]}
-            src={picture?.src}
-            width={picture?.width}
-            height={picture?.height}
-            alt={block.alt ?? ""}
-            loading="lazy"
-        />
+        {#if block.caption}
+            <figure class={["picture", block.align, block.mark]}>
+                {@render photo(block)}
+                <figcaption class="caption">{block.caption}</figcaption>
+            </figure>
+        {:else}
+            {@render photo(block, [block.align, block.mark])}
+        {/if}
     {:else if block.type === "embed"}
-        {const frame = $derived(frameOf(block.src))}
-        <!-- Named one by one for the same reason, with the limits before the address. -->
-        <iframe
-            class={[frame.class, block.mark]}
-            title={frame.title ?? title}
-            sandbox={frame.sandbox}
-            src={frame.src}
-            loading="lazy"
-            allowfullscreen
-        ></iframe>
+        {#if block.caption}
+            <figure class={["frame", block.mark]}>
+                {@render embed(block.src)}
+                <figcaption class="caption">{block.caption}</figcaption>
+            </figure>
+        {:else}
+            {@render embed(block.src, block.mark)}
+        {/if}
     {:else if block.type === "gallery"}
         {const isRow = $derived(isList(block.figures))}
         <div class={["gallery", { alone: block.figures.length === 1, cases: isRow }]}>
@@ -130,10 +127,40 @@
     {/if}
 {/each}
 
+{#snippet photo({ file, alt, size }: Extract<Shown, { type: "image" }>, place?: ClassValue)}
+    {const picture = $derived(pictureOf?.(file))}
+    <!-- Named one by one, since Svelte adds a script to a picture with a spread that the policy refuses. -->
+    <img
+        class={["photo", size, place]}
+        src={picture?.src}
+        width={picture?.width}
+        height={picture?.height}
+        alt={alt ?? ""}
+        loading="lazy"
+    />
+{/snippet}
+
+{#snippet embed(src: string, mark?: Mark)}
+    {const frame = $derived(frameOf(src))}
+    <!-- Named one by one for the same reason, with the limits before the address. -->
+    <iframe
+        class={[frame.class, mark]}
+        title={frame.title ?? title}
+        sandbox={frame.sandbox}
+        src={frame.src}
+        loading="lazy"
+        allowfullscreen
+    ></iframe>
+{/snippet}
+
 <style lang="scss">
     @use "page" as *;
 
     @include page-text;
+
+    figure {
+        margin-inline: 0;
+    }
 
     // A heading has a line of its own above it, so the one over the first row would box it in.
     // Clips a pixel more than the line, which can lie between two.

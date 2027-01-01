@@ -13,9 +13,19 @@ export function searchEntries(path: string, title: string, all: DisplayBlock[]):
     const blocks = flat(all);
 
     const pageText = blocks
-        .flatMap((b) =>
-            b.type === "paragraph" ? [plainText(b.runs)] : b.type === "list" ? itemsOf(b).map(plainText) : [],
-        )
+        .flatMap((b) => {
+            switch (b.type) {
+                case "paragraph":
+                    return [plainText(b.runs)];
+                case "list":
+                    return itemsOf(b).map(plainText);
+                case "image":
+                case "embed":
+                    return b.caption ?? [];
+                default:
+                    return [];
+            }
+        })
         .join(" ");
 
     const entries: SearchEntry[] = [

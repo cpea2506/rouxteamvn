@@ -67,9 +67,9 @@ function textOf(locale: Locale, block: Exclude<LessonBlock, Columns>): string {
                 .filter(Boolean)
                 .join("\n");
         case "image":
-            return `${block.file} ${block.alt[locale]}`.trim();
+            return [`${block.file} ${block.alt[locale]}`.trim(), block.caption?.[locale]].filter(Boolean).join("\n");
         case "embed":
-            return block.src;
+            return block.caption?.[locale] ?? "";
         case "widget":
             return partOf(locale, block, true);
         case "grid":
@@ -86,15 +86,16 @@ function changesOf(
     after: Exclude<LessonBlock, Columns>,
 ): Change[] {
     const isWritten = after.type === "heading" || after.type === "paragraph" || after.type === "list";
+    const isMedia = after.type === "image" || after.type === "embed";
 
     const compare = (read: typeof textOf, locales: readonly Locale[] = LOCALES): Change[] =>
         locales.map((locale) => ({
-            ...(isWritten || after.type === "image" || after.type === "widget" ? { locale } : {}),
+            ...(isWritten || isMedia || after.type === "widget" ? { locale } : {}),
             before: before ? read(locale, before) : "",
             after: read(locale, after),
         }));
 
-    const isSwapped = after.type === "embed" || (before?.type === "image" && !isSameFile(before, after));
+    const isSwapped = isMedia && before !== undefined && !isSameMedia(before, after);
     const others = isWritten ? LOCALES.filter((locale) => locale !== shown) : LOCALES;
     const texts = isSwapped || (!before && !isWritten) ? [] : compare(textOf, others);
 
@@ -104,8 +105,9 @@ function changesOf(
     );
 }
 
-const isSameFile = (before: LessonBlock, after: LessonBlock): boolean =>
-    before.type === "image" && after.type === "image" && before.file === after.file;
+const isSameMedia = (before: LessonBlock, after: LessonBlock): boolean =>
+    (before.type === "image" && after.type === "image" && before.file === after.file) ||
+    (before.type === "embed" && after.type === "embed" && before.src === after.src);
 
 /** Compares each cube with itself, since a grid may hold dozens that did not change. */
 function cubesOf(shown: Locale, before: LessonBlock | undefined, { cubes }: Grid): Change[] {

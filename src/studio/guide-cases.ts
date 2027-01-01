@@ -446,10 +446,13 @@ export const CASES: Record<Topic, Case[]> = {
             ["You split a line in two", "The translation stays with one half. The other needs a new one."],
         ),
         on(
-            ["Đổi rubik, cột hoặc hình", "Áp dụng cho cả hai ngôn ngữ. Chỉ tên rubik và {@alt} là viết riêng."],
+            [
+                "Đổi rubik, cột hoặc hình",
+                "Áp dụng cho cả hai ngôn ngữ. Chỉ tên rubik, {@alt} và {@caption} là viết riêng.",
+            ],
             [
                 "You change a cube, a column or a picture",
-                "It changes in both languages. Only cube titles and {@alt} are separate.",
+                "It changes in both languages. Only cube titles, {@alt} and {@caption} are separate.",
             ],
         ),
     ],

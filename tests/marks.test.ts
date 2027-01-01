@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { sampleLessons } from "../scripts/content/sample.ts";
 import type { Run } from "../src/lib/content/types.ts";
-import { outdatedBetween } from "../src/studio/changes.ts";
+import { changesBetween, outdatedBetween } from "../src/studio/changes.ts";
 import type { LessonBlock } from "../src/studio/shared/lessons.ts";
 import { markedBlocks, markedRuns } from "../src/studio/marks.ts";
 
@@ -111,4 +111,23 @@ test("a translation is listed while only its original was rewritten", () => {
             [{ type: "paragraph", look: null, ...item("a2", null) }],
         ),
     ).toEqual([]);
+});
+
+test("a new caption is listed in its language, while another video says nothing about its own", () => {
+    const names = { title: { vi: "t", en: "t" }, banner: { vi: "", en: "" } };
+
+    const video = (src: string, vi = ""): LessonBlock => ({
+        type: "embed",
+        src,
+        openUrl: "",
+        ...(vi ? { caption: { vi, en: "" } } : {}),
+    });
+
+    const changes = (before: LessonBlock, after: LessonBlock) =>
+        changesBetween("vi", { ...names, blocks: [before] }, { ...names, blocks: [after] });
+
+    expect(changes(video("https://a.test/"), video("https://a.test/", "x"))).toEqual([
+        { locale: "vi", before: "", after: "x" },
+    ]);
+    expect(changes(video("https://a.test/"), video("https://b.test/", "x"))).toEqual([]);
 });

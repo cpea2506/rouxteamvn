@@ -5,7 +5,15 @@ import { hasVietnamese } from "../lib/text.ts";
 import { STILL } from "../lib/content/motion.ts";
 import { PLACEHOLDER } from "../lib/content/values.ts";
 import { LOCALES, SOURCE, localized, type Locale, type Localized } from "../lib/types.ts";
-import type { CubeBlock, Lesson, LessonBlock, LessonItem, WidgetBlock, Words } from "./shared/lessons.ts";
+import {
+    captionOf,
+    type CubeBlock,
+    type Lesson,
+    type LessonBlock,
+    type LessonItem,
+    type WidgetBlock,
+    type Words,
+} from "./shared/lessons.ts";
 import { marks, nodes, schema } from "./schema.ts";
 import { WIDGETS, lacksWords } from "./shared/forms.ts";
 import { textIn } from "./shared/pages.ts";
@@ -78,9 +86,8 @@ function nodeOf(locale: Locale, block: LessonBlock): Node {
         case "list":
             return listOf(locale, block.ordered, block.start, block.items);
         case "image":
-            return nodes.image.create({ file: block.file, alt: block.alt, size: block.size, align: block.align });
         case "embed":
-            return nodes.embed.create({ src: block.src, openUrl: block.openUrl });
+            return nodes[block.type].create({ ...block });
         case "grid":
             return nodes.grid.create(
                 null,
@@ -257,9 +264,18 @@ export function blocksOf(locale: Locale, frame: Node): LessonBlock[] {
                 return items.length ? [{ type: "list", ordered, start: attrs.order ?? 1, items }] : [];
             }
             case nodes.image:
-                return [{ type: "image", file: attrs.file, alt: attrs.alt, size: attrs.size, ...alignOf(attrs) }];
+                return [
+                    {
+                        type: "image",
+                        file: attrs.file,
+                        alt: attrs.alt,
+                        size: attrs.size,
+                        ...alignOf(attrs),
+                        ...captionOf(attrs),
+                    },
+                ];
             case nodes.embed:
-                return [{ type: "embed", src: attrs.src, openUrl: attrs.openUrl }];
+                return [{ type: "embed", src: attrs.src, openUrl: attrs.openUrl, ...captionOf(attrs) }];
             case nodes.widget:
                 return [widgetOf(node)];
             case nodes.columns:
@@ -293,6 +309,12 @@ export function lacksTranslation(locale: Locale, node: Node): boolean {
         const { kind, data } = widgetOf(node);
 
         return lacksWords(locale, WIDGETS[kind], data);
+    }
+
+    if (node.type === nodes.image || node.type === nodes.embed) {
+        const { caption } = node.attrs;
+
+        return !caption[locale].trim() && hasVietnamese(caption[SOURCE]);
     }
 
     if (!("other" in node.attrs) || !hasVietnamese(node.textContent)) {

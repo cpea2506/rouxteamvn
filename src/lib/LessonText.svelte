@@ -129,7 +129,7 @@
 
         // Reading text keeps a comfortable line, while cubes and the line over a heading use the whole column.
         :is(h1, .empty),
-        > :global(:is(h1, h3, h4, p, ul, ol, .moves, .note, .embed)) {
+        > :global(:is(h1, h3, h4, p, ul, ol, .moves, .note, .embed, .frame)) {
             max-width: var(--measure);
         }
     }

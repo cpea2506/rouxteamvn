@@ -6,7 +6,7 @@ import { REPORT_LINK } from "../../lib/report.ts";
 import type { ColumnLook, ColumnOrder, Run } from "../../lib/content/types.ts";
 import type { ButtonLink } from "../../lib/content/widgets.ts";
 import { SOURCE, localized, type Localized } from "../../lib/types.ts";
-import type { CubeBlock, LessonBlock, LessonItem, WidgetBlock, Words } from "./lessons.ts";
+import type { Captioned, CubeBlock, LessonBlock, LessonItem, WidgetBlock, Words } from "./lessons.ts";
 import { WIDGETS, tidiedAll } from "./forms.ts";
 import { textIn, type Stored } from "./pages.ts";
 
@@ -120,6 +120,12 @@ const cubeOf = ({ enTitle, enAlgs: _, algTexts: __, ...cube }: FormerCube): Cube
 /** Adds the languages that came after a text was kept. */
 const named = (text: Localized<string>): Localized<string> => localized((locale) => text[locale] ?? text[SOURCE]);
 
+/** Leaves the languages that came after a text was kept empty, where the original shows instead. */
+const filled = (text: Localized<string>): Localized<string> => localized((locale) => text[locale] ?? "");
+
+const captioned = <T extends Captioned>(block: T): T =>
+    block.caption ? { ...block, caption: filled(block.caption) } : block;
+
 const worded = <T extends Words>(text: T): T => ({ ...text, ...localized((locale) => text[locale] ?? null) });
 
 const itemOf = (item: LessonItem): LessonItem => ({
@@ -136,7 +142,9 @@ function blockOf(block: LessonBlock): LessonBlock {
         case "list":
             return { ...block, items: block.items.map(itemOf) };
         case "image":
-            return { ...block, alt: localized((locale) => block.alt[locale] ?? "") };
+            return { ...captioned(block), alt: filled(block.alt) };
+        case "embed":
+            return captioned(block);
         case "grid":
             return { ...block, cubes: block.cubes.map(cubeOf) };
         case "columns":

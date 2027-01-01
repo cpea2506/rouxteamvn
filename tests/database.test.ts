@@ -664,6 +664,19 @@ test("keeps nothing of a block that has no place for it", async () => {
     expect(blocks[5]).toMatchObject({ widths: [1], columns: [{ blocks: [{ type: "paragraph", ...kept }] }] });
 });
 
+test("keeps a caption with words in it, and no empty one", async () => {
+    const lesson = await open();
+    const embed = { type: "embed", src: "https://example.com/", openUrl: "" };
+
+    lesson.blocks = [
+        { ...embed, caption: { vi: " ", en: "" } },
+        { ...embed, caption: { vi: "", en: "Only here", extra: "x" } },
+    ] as unknown as LessonBlock[];
+
+    await save(OWNER, lesson);
+    expect((await open()).blocks).toEqual([embed, { ...embed, caption: { vi: "", en: "Only here" } }] as LessonBlock[]);
+});
+
 describe("what is refused", () => {
     test.each([
         ["a script as a link", { type: "paragraph", look: null, vi: [{ text: "x", href: "javascript:1" }], en: null }],
@@ -688,6 +701,10 @@ describe("what is refused", () => {
         [
             "a cube with a part of its own",
             { type: "grid", cubes: [{ type: "cube", id: "a", fields: { src: "x" }, titles: {} }] },
+        ],
+        [
+            "a caption that is no text",
+            { type: "embed", src: "https://example.com/", openUrl: "", caption: { vi: {}, en: "" } },
         ],
         ["a picture nobody added", { type: "image", file: "nope.png", alt: { vi: "", en: "" }, size: null }],
     ] as [string, object][])("%s", async (_name, block) => {

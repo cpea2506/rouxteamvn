@@ -4,6 +4,7 @@ import { NodeSelection } from "prosemirror-state";
 import type { EditorView, NodeView, NodeViewConstructor } from "prosemirror-view";
 import { mount, unmount } from "svelte";
 import { frameOf } from "../lib/content/embeds.ts";
+import { i18n } from "../lib/i18n.svelte.ts";
 import { ALIGNS, type SiteValue } from "../lib/content/types.ts";
 import { SOURCE, type Locale } from "../lib/types.ts";
 import { valueIn } from "../lib/content/values.ts";
@@ -16,6 +17,7 @@ import { store } from "./client.ts";
 import { nodes } from "./schema.ts";
 import { say } from "./messages.ts";
 import { panel } from "./panel.svelte.ts";
+import { captionIn } from "./shared/lessons.ts";
 import WidgetCard from "./WidgetCard.svelte";
 import { siteTotals, today } from "./widgets.ts";
 
@@ -110,11 +112,35 @@ const cube: NodeViewConstructor = (node, view, getPos): NodeView => {
     };
 };
 
+/** Shows a caption in the language of the page, which can change while the block stays as it is. */
+function captionOn(dom: HTMLElement, node: Node) {
+    const caption = document.createElement("figcaption");
+    let shown = $state.raw(node);
+
+    caption.className = "caption";
+
+    const destroy = $effect.root(() => {
+        $effect(() => {
+            caption.textContent = captionIn(i18n.locale, shown.attrs);
+
+            if (caption.textContent) {
+                dom.append(caption);
+            } else {
+                caption.remove();
+            }
+        });
+    });
+
+    return { show: (next: Node) => void (shown = next), destroy };
+}
+
 const image: NodeViewConstructor = (node): NodeView => {
     const dom = block("picture");
     const picture = document.createElement("img");
 
     dom.append(picture);
+
+    const caption = captionOn(dom, node);
 
     const draw = ({ attrs }: Node) => {
         dom.classList.remove(...ALIGNS);
@@ -134,10 +160,12 @@ const image: NodeViewConstructor = (node): NodeView => {
             }
 
             draw(next);
+            caption.show(next);
 
             return true;
         },
         ignoreMutation: () => true,
+        destroy: caption.destroy,
     };
 };
 
@@ -158,6 +186,8 @@ const embed: NodeViewConstructor = (node): NodeView => {
 
     dom.append(frame);
 
+    const caption = captionOn(dom, node);
+
     return {
         dom,
         update(next) {
@@ -170,6 +200,7 @@ const embed: NodeViewConstructor = (node): NodeView => {
             }
 
             shown = next;
+            caption.show(next);
 
             return true;
         },
@@ -183,6 +214,7 @@ const embed: NodeViewConstructor = (node): NodeView => {
             frame.inert = true;
         },
         ignoreMutation: () => true,
+        destroy: caption.destroy,
     };
 };
 
