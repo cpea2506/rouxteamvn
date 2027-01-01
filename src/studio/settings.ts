@@ -229,7 +229,7 @@ export const isUsual = (field: Field, value: unknown): boolean =>
 /** Tells whether a single value cannot be shown on the site. */
 export function isWrong(field: Field, value: unknown): boolean {
     const { type, isRequired } = field;
-    const written = type === "words" && isFields(value) ? textIn(value.vi) : textIn(value);
+    const written = type === "words" && isFields(value) ? textIn(value[SOURCE]) : textIn(value);
 
     switch (type) {
         case "answers":

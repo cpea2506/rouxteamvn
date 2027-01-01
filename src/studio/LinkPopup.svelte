@@ -1,13 +1,13 @@
 <script lang="ts">
     import { untrack } from "svelte";
-    import { i18n } from "../lib/i18n.svelte.ts";
+    import { said } from "../lib/i18n.svelte.ts";
     import { targetOf } from "../lib/links.ts";
     import { REPORT_LINK } from "../lib/report.ts";
     import { linkTo } from "../lib/router.svelte.ts";
     import { barsEnd, isBehindBars } from "../lib/scroll.ts";
     import { dropLink, linkAt, setLink, startLink, waitingText, type LinkRange } from "./commands.ts";
     import type { LessonEditor } from "./editor.svelte.ts";
-    import { addressOf, type LessonLink } from "./lessons.ts";
+    import { linkOf, type LessonLink } from "./lessons.ts";
     import LinkForm from "./LinkForm.svelte";
     import { say } from "./messages.ts";
 
@@ -42,13 +42,13 @@
     const name = $derived.by(() => {
         const { href = "" } = shown ?? {};
         const target = targetOf(href);
-        const title = lessons.find(({ path }) => target && addressOf(path) === `/${target.path}`)?.title;
+        const title = lessons.find(({ path }) => target && linkOf(path) === `/${target.path}`)?.title;
 
         if (!title) {
             return href.replace(/^https?:\/\/(www\.)?/, "");
         }
 
-        return `${title[i18n.locale] || title.vi}${target?.anchor ? " › …" : ""}`;
+        return `${said(title)}${target?.anchor ? " › …" : ""}`;
     });
 
     const hasFocus = (element?: Element): boolean => Boolean(element?.contains(document.activeElement));

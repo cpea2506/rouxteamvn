@@ -6,7 +6,7 @@
     import Credits from "../lib/Credits.svelte";
     import CloseButton from "../lib/CloseButton.svelte";
     import Skeleton from "../lib/Skeleton.svelte";
-    import { i18n, t } from "../lib/i18n.svelte.ts";
+    import { i18n, said, t } from "../lib/i18n.svelte.ts";
     import { STUDIO_NAME } from "../lib/identity.ts";
     import { provideWidgetSite } from "../lib/widgets/site.ts";
     import SpotCube from "../lib/SpotCube.svelte";
@@ -45,7 +45,7 @@
     import "./editor.scss";
     import { drawRest } from "./filling.ts";
     import { closeIntro, startIntro, stopOf } from "./intro.svelte.ts";
-    import { HOME, store, type Beginning, type Person } from "./lessons.ts";
+    import { HOME, sitePathOf, store, type Beginning, type Person } from "./lessons.ts";
     import { addEmbed, addPictures, type Target } from "./media.ts";
     import { say } from "./messages.ts";
     import { nameOfBlock } from "./naming.ts";
@@ -557,7 +557,7 @@
               ? t("notFoundTitle")
               : isSettingName(path)
                 ? say(`page-${path}`)
-                : session.titleOf(path) || editor.title[i18n.locale] || editor.title.vi;
+                : session.titleOf(path) || said(editor.title);
 
         document.title = title ? `${title} · ${STUDIO_NAME}` : STUDIO_NAME;
     });
@@ -880,7 +880,7 @@
             <Panel
                 {editor}
                 lessons={session.menu}
-                address={session.addresses[i18n.locale][editor.path === HOME ? "" : editor.path]}
+                address={session.addresses[i18n.locale][sitePathOf(editor.path)]}
                 isFixed={session.lesson?.isFixed ?? true}
                 canRemove={session.canRemove}
                 onreplace={(at) => choosePicture({ at, isReplacing: true })}

@@ -6,7 +6,7 @@ import { upgraded, withMenu } from "../../src/studio/shared/upgrade.ts";
 import { SETTING_NAMES, type SettingName, type Settings } from "../../src/lib/content/settings.ts";
 import type { PageBundle } from "../../src/lib/content/translations.ts";
 import { totalsOf, type Totals } from "../../src/lib/content/values.ts";
-import { HOME } from "../../src/studio/lessons.ts";
+import { sitePathOf } from "../../src/studio/lessons.ts";
 
 const FOLDER = new URL("../../content/published/", import.meta.url);
 const LESSONS = new URL("lessons.json", FOLDER);
@@ -92,12 +92,9 @@ export const publishedPictures = (): Picture[] =>
         bytes: readFileSync(new URL(`media/${file}`, FOLDER)),
     }));
 
-/** Returns the path a page is opened at, which the home page does without. */
-const addressOf = (path: string): string => (path === HOME ? "" : path);
-
 export const publishedBundles = (lessons: PublishedLesson[]): PageBundle[] =>
     lessons.map(({ path, created, creator = "", maintainer = "", content }) =>
-        bundleOf(addressOf(path), {
+        bundleOf(sitePathOf(path), {
             ...content,
             history: { creator, maintainer, updated: created.slice(0, 10) },
         }),

@@ -1,6 +1,6 @@
 // The steps of a first lesson, each ticked by what the lesson really holds.
 import { flat } from "../lib/content/figures.ts";
-import type { Localized } from "../lib/types.ts";
+import { LOCALES, type Localized } from "../lib/types.ts";
 import { draftOf, type CubeDraft } from "./draft.ts";
 import type { Lesson } from "./lessons.ts";
 
@@ -30,7 +30,7 @@ const hasWords = ({ lesson }: Trial): boolean =>
     flat(lesson?.blocks ?? []).some(
         (block) =>
             (block.type === "paragraph" || block.type === "heading") &&
-            [...(block.vi ?? []), ...(block.en ?? [])].some(({ text }) => text.trim()),
+            LOCALES.some((locale) => block[locale]?.some(({ text }) => text.trim())),
     );
 
 /** A case that cubers know by name, with the moves that set it up and the ones that solve it. */

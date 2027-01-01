@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { i18n } from "../lib/i18n.svelte.ts";
+    import { said } from "../lib/i18n.svelte.ts";
     import { targetOf } from "../lib/links.ts";
     import { REPORT_LINK } from "../lib/report.ts";
-    import { addressOf, type LessonLink } from "./lessons.ts";
+    import { linkOf, type LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {
@@ -17,7 +17,7 @@
     const WEB = "web";
 
     const pages = $derived([
-        ...lessons.map(({ path, title }) => ({ href: addressOf(path), name: title[i18n.locale] || title.vi })),
+        ...lessons.map(({ path, title }) => ({ href: linkOf(path), name: said(title) })),
         { href: REPORT_LINK, name: say("reportForm") },
     ]);
 

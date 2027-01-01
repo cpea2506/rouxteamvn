@@ -115,8 +115,11 @@ export const MAX_PICTURE = 1_900_000;
 /** The page at the address of the site itself, which is always there. */
 export const HOME = "home";
 
+/** Returns the path a page has on the site, where the home page has none. */
+export const sitePathOf = (path: string): string => (path === HOME ? "" : path);
+
 /** Returns where a page of this site is, as links to it are kept. */
-export const addressOf = (path: string): string => (path === HOME ? "/" : `/${path}`);
+export const linkOf = (path: string): string => `/${sitePathOf(path)}`;
 
 /** Returns the path of the lesson that holds this one, empty for a main item of the menu. */
 export const parentOf = (path: string): string => path.split("/").slice(0, -1).join("/");

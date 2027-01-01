@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import Skeleton from "../lib/Skeleton.svelte";
-    import { i18n } from "../lib/i18n.svelte.ts";
+    import { said } from "../lib/i18n.svelte.ts";
     import StatsLessons from "./StatsLessons.svelte";
     import StatsReaders from "./StatsReaders.svelte";
     import StudioPage from "./StudioPage.svelte";
@@ -32,7 +32,7 @@
     function nameOf(path: string): string {
         const title = session.menu.find((lesson) => lesson.path === path)?.title;
 
-        return (title && (title[i18n.locale] || title.vi)) || path;
+        return (title && said(title)) || path;
     }
 </script>
 

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { dismissible } from "../lib/dismiss.ts";
-    import { i18n } from "../lib/i18n.svelte.ts";
+    import { said } from "../lib/i18n.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
     import type { LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
@@ -37,14 +37,9 @@
         {#each lessons as { path, title, author, published } (path)}
             <li>
                 <label class="check">
-                    <input
-                        type="checkbox"
-                        value={path}
-                        aria-label={title[i18n.locale] || title.vi}
-                        bind:group={chosen}
-                    />
+                    <input type="checkbox" value={path} aria-label={said(title)} bind:group={chosen} />
                 </label>
-                <a href={href(path)} onclick={() => dialog?.close()}>{title[i18n.locale] || title.vi}</a>
+                <a href={href(path)} onclick={() => dialog?.close()}>{said(title)}</a>
                 <small>{published ? author : `${say("neverOnline")} · ${author}`}</small>
             </li>
         {/each}

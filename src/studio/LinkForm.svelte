@@ -1,8 +1,8 @@
 <script lang="ts">
     import { untrack } from "svelte";
-    import { i18n } from "../lib/i18n.svelte.ts";
+    import { said } from "../lib/i18n.svelte.ts";
     import { REPORT_LINK } from "../lib/report.ts";
-    import { addressOf, type LessonLink } from "./lessons.ts";
+    import { linkOf, type LessonLink } from "./lessons.ts";
     import { say } from "./messages.ts";
 
     interface Props {
@@ -39,7 +39,7 @@
         <select value="" onchange={({ currentTarget }) => onapply(currentTarget.value)}>
             <option value="" disabled>{say("choose")}</option>
             {#each lessons as { path, title } (path)}
-                <option value={addressOf(path)}>{title[i18n.locale] || title.vi}</option>
+                <option value={linkOf(path)}>{said(title)}</option>
             {/each}
             <option value={REPORT_LINK}>{say("reportForm")}</option>
         </select>

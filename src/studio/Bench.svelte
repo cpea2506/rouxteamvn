@@ -3,7 +3,7 @@
     import LessonText from "../lib/LessonText.svelte";
     import { pageIn } from "../lib/content/translations.ts";
     import { withValues, type Totals } from "../lib/content/values.ts";
-    import { i18n } from "../lib/i18n.svelte.ts";
+    import { i18n, said } from "../lib/i18n.svelte.ts";
     import { lessonColor } from "../lib/accent.ts";
     import type { WidgetSite } from "../lib/widgets/site.ts";
     import EmbedMenu from "./EmbedMenu.svelte";
@@ -108,7 +108,7 @@
         </div>
         <div class="sheet">
             {#if hasTitle && !isRead && editor.path}<p class="title">
-                    {editor.title[i18n.locale] || editor.title.vi}
+                    {said(editor.title)}
                 </p>{/if}
             <!-- The editor needs its place all the time, so it is only hidden while the page is read. -->
             <div

@@ -5,7 +5,7 @@ import type { EditorView, NodeView, NodeViewConstructor } from "prosemirror-view
 import { mount, unmount } from "svelte";
 import { frameOf } from "../lib/content/embeds.ts";
 import { ALIGNS, type SiteValue } from "../lib/content/types.ts";
-import type { Locale } from "../lib/types.ts";
+import { SOURCE, type Locale } from "../lib/types.ts";
 import { valueIn } from "../lib/content/values.ts";
 import type { WidgetSite } from "../lib/widgets/site.ts";
 import { isControl } from "./carry.ts";
@@ -120,7 +120,7 @@ const image: NodeViewConstructor = (node): NodeView => {
         dom.classList.remove(...ALIGNS);
         dom.classList.add(...[attrs.align].filter(Boolean));
         picture.src = store.pictureUrl(attrs.file);
-        picture.alt = attrs.alt.vi;
+        picture.alt = attrs.alt[SOURCE];
         picture.className = ["photo", attrs.size].filter(Boolean).join(" ");
     };
 

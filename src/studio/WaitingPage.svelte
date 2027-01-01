@@ -7,7 +7,7 @@
     import Tabs from "./Tabs.svelte";
     import Skeleton from "../lib/Skeleton.svelte";
     import { dayIn } from "../lib/content/values.ts";
-    import { i18n } from "../lib/i18n.svelte.ts";
+    import { i18n, said } from "../lib/i18n.svelte.ts";
     import { href } from "../lib/router.svelte.ts";
     import type { LessonLink, Waiting } from "./lessons.ts";
     import { addressOf } from "./addresses.ts";
@@ -68,7 +68,7 @@
     function titleOf(path: string): string | undefined {
         const title = lessons.find((lesson) => lesson.path === path)?.title;
 
-        return title && (title[i18n.locale] || title.vi);
+        return title && said(title);
     }
 
     const dayOf = (time: number): string => dayIn(i18n.locale, new Date(time).toLocaleDateString("sv"));

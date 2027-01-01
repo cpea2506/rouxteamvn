@@ -8,10 +8,10 @@ import { SOURCE, localized, type Localized } from "../lib/types.ts";
 import { LessonEditor } from "./editor.svelte.ts";
 import { type Alert, alertOf, attempt, isHalfWritten, isPassing, isShut, isUnsettling, textOf } from "./failures.ts";
 import {
-    HOME,
     StudioError,
     begin,
     parentOf,
+    sitePathOf,
     store,
     type Beginning,
     type Copies,
@@ -39,9 +39,6 @@ import { today } from "./widgets.ts";
 
 /** Longest a text can go unsaved while drafts save themselves, counted from the last change. */
 export const AUTOSAVE_MS = 10_000;
-
-/** Returns the path a page has on the site, where the home page has none. */
-const sitePathOf = (path: string): string => (path === HOME ? "" : path);
 
 /** What is open in Studio, and the work with the server around it, one piece at a time. */
 export class Session {
