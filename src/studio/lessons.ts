@@ -68,7 +68,7 @@ export interface Lesson {
     blocks: LessonBlock[];
 }
 
-const EXTRAS = ["description", "color", "layout", "credits"] as const;
+export const EXTRAS = ["description", "color", "layout", "credits"] as const;
 
 type Extras<T> = Partial<Pick<T, Extract<keyof T, (typeof EXTRAS)[number]>>>;
 

@@ -182,6 +182,37 @@ describe("a save from here", () => {
         expect(editor.receive(kept)).toBe(false);
     });
 
+    const SETTINGS: Required<Pick<Lesson, "description" | "color" | "layout" | "credits">> = {
+        description: "Mới",
+        color: "teal",
+        layout: { hides: ["pager"] },
+        credits: { isShown: true, creator: "Lan", maintainer: "" },
+    };
+
+    test.each(Object.keys(SETTINGS) as (keyof typeof SETTINGS)[])(
+        "takes over the %s of a page and goes back to none",
+        (name) => {
+            const value = SETTINGS[name];
+            const first = lesson("1", line("Một"));
+            const editor = open(first);
+
+            expect(editor.receive({ ...first, version: "2", [name]: value })).toBe(true);
+            expect([editor.lesson()[name], editor.isDirty]).toEqual([value, false]);
+
+            expect(editor.receive({ ...first, version: "3" })).toBe(true);
+            expect([editor.lesson()[name], editor.isDirty]).toEqual([undefined, false]);
+        },
+    );
+
+    test("keeps the space that somebody has just typed at the end of a description", () => {
+        const editor = open(lesson("1", line("Một")));
+
+        editor.setDescription("Cách ");
+        editor.sending()({ version: "2", content: { ...lesson("2", line("Một")), description: "Cách" } });
+
+        expect(editor.description).toBe("Cách ");
+    });
+
     test("gives new headings their ids without moving the cursor", () => {
         const editor = open(lesson("1", heading("Mở đầu", "")));
 
@@ -288,4 +319,12 @@ describe("columns", () => {
         type(editor, 1, "!");
         expect(blockAt(editor, 0)).toMatchObject({ widths: [1, 1], places: ["center", "start"] });
     });
+});
+
+test("another language leaves nothing to save", () => {
+    const editor = open({ ...lesson("1", line("Một", "One")), color: "teal" });
+
+    editor.switchTo("en");
+
+    expect([textAt(editor, 0), editor.isDirty]).toEqual(["One", false]);
 });

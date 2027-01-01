@@ -107,7 +107,7 @@ export const documentOf = (
     locale: Locale,
     blocks: LessonBlock[],
     names: Partial<Pick<Lesson, "title" | "banner" | "description" | "color" | "layout" | "credits">> = {},
-): Node => nodes.doc.create({ locale, ...names }, nodesOf(locale, blocks));
+): Node => nodes.doc.create({ ...names, locale }, nodesOf(locale, blocks));
 
 /** Lists the fields in one order, because runs are compared as text. */
 function runOf({ text, bold, italic, color, href, value }: Run): Run {

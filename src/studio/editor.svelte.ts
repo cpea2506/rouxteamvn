@@ -16,7 +16,7 @@ import { draftOf, newCube, type CubeDraft } from "./draft.ts";
 import { drawRest, fill } from "./filling.ts";
 import { hints } from "./hints.ts";
 import { keepOriginals, nameHeadings, showBlocks, writtenIn } from "./incoming.ts";
-import { extrasOf, type Lesson, type SaveResult } from "./lessons.ts";
+import { EXTRAS, extrasOf, type Lesson, type SaveResult } from "./lessons.ts";
 import { say } from "./messages.ts";
 import { chosenOf, focusAlg, focusButton, panel } from "./panel.svelte.ts";
 import { cubeIds, cubePrefixOf, nextId, pluginsOf, writeBelow } from "./plugins.ts";
@@ -195,9 +195,8 @@ export class LessonEditor {
     }
 
     open(lesson: Lesson, locale: Locale): void {
-        const { path, version, title, description, color, layout, credits, blocks } = lesson;
-        const banner = headingOf(lesson);
-        const doc = documentOf(locale, blocks, { title, banner, description, color, layout, credits });
+        const { path, version, blocks } = lesson;
+        const doc = documentOf(locale, blocks, { ...lesson, banner: headingOf(lesson) });
 
         this.path = path;
         this.version = version;
@@ -223,7 +222,7 @@ export class LessonEditor {
     }
 
     private remember(doc: Node): void {
-        const { locale, title, banner, description, color, layout, credits } = doc.attrs;
+        const { locale, title, banner } = doc.attrs;
         const blocks = blocksOf(locale, doc);
 
         this.base = {
@@ -233,10 +232,7 @@ export class LessonEditor {
             blocks,
         };
         // Reading a document drops its empty lines, so the one that was saved is kept as well.
-        this.saved = [
-            doc,
-            ...LOCALES.map((each) => documentOf(each, blocks, { title, banner, description, color, layout, credits })),
-        ];
+        this.saved = [doc, ...LOCALES.map((each) => documentOf(each, blocks, doc.attrs))];
     }
 
     /** Shows the other language as one more step of the history, so undo reaches past it. */
@@ -510,20 +506,13 @@ export class LessonEditor {
             }
         }
 
-        if ((now.description ?? "") !== (mine.description ?? "").trim()) {
-            tr.setDocAttribute("description", now.description ?? "");
-        }
+        for (const name of EXTRAS) {
+            const own = mine[name];
 
-        if (now.color !== mine.color) {
-            tr.setDocAttribute("color", now.color ?? "");
-        }
-
-        if (stable(now.layout) !== stable(mine.layout)) {
-            tr.setDocAttribute("layout", now.layout ?? null);
-        }
-
-        if (stable(now.credits) !== stable(mine.credits)) {
-            tr.setDocAttribute("credits", now.credits ?? null);
+            // A space at the end of what is being typed is not kept, and must not be taken away here.
+            if (stable(now[name]) !== stable(typeof own === "string" ? own.trim() || undefined : own)) {
+                tr.setDocAttribute(name, now[name] ?? nodes.doc.spec.attrs?.[name]?.default);
+            }
         }
 
         view.dispatch(tr);
